@@ -41,7 +41,7 @@ describe deliverables and may overlap. Complete inexpensive parts of all
 sections before devoting the machine to the slowest comparisons.
 
 - [x] **M0 · Planning.** Document scope, agent instructions, protocol and inputs.
-- [ ] **M1 · Preserve inputs.** Check hashes, dimensions, maps, site order,
+- [x] **M1 · Preserve inputs.** Check hashes, dimensions, maps, site order,
   ancestor checkpoints, target identities and exclusions. Record sources,
   commands and versions. Port preparation procedures with fixture tests.
   Mark full regeneration as unverified.
@@ -49,7 +49,7 @@ sections before devoting the machine to the slowest comparisons.
   bibliography, Click plotting interface and CSV schema. Draft the introduction,
   model, applications and methods. Check equations against tsls documentation
   and code. Install missing TeX tools. Verify rendering without local datasets.
-- [ ] **M3 · Validate cheap cases.** Implement shared metrics, tiny tests,
+- [x] **M3 · Validate cheap cases.** Implement shared metrics, tiny tests,
   historical matching and Beagle adapters. Smoke-test all workflows with
   existing small inputs. Compare overlapping results with PR 49. Estimate
   CPU time, memory and temporary storage per job from pilots.
@@ -131,3 +131,10 @@ checks, then runs jobs 12–42. Inspect data/work/queue.log and queue.jsonl.
 The final local output goes to data/work/summary for review. These files
 and all raw measurements are disposable until pushed. On a replacement VM
 follow README.md from the beginning with the same input manifest.
+
+**Input audit.** All source files are staged. The real-array QC command
+verified exclusion and donor pairing on every arm and counted 451 markers
+across the four initial windows. inputs.sha256 lists the exact snapshot.
+Full regeneration remains intentionally untested. Both historical matcher
+pilots loaded their full references. The first query in each case had a
+zero-error path, so avoid generalising from those timings.

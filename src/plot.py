@@ -10,7 +10,16 @@ from matplotlib.ticker import ScalarFormatter
 SOURCE = Path("plot_data")
 OUTPUT = Path("figures")
 COLOURS = {"tsls": "#06636b", "beagle": "#c15a24"}
-TASKS = ["viterbi", "imputation", "phasing", "joint", "threading", "matching", "rice"]
+TASKS = [
+    "viterbi",
+    "imputation",
+    "phasing",
+    "joint",
+    "threading",
+    "matching",
+    "rice",
+    "assays",
+]
 
 
 def load(name):
@@ -128,6 +137,39 @@ def bars(rows, metric, label):
     return fig
 
 
+def assays():
+    rows = load("array_qc")
+    fig, axes = plt.subplots(1, 3, figsize=(7, 2.1), layout="constrained")
+    regions = [r["arm"][3] + r["arm"][5].upper() for r in rows]
+    metrics = [
+        ("Matched markers", [int(r["markers"]) for r in rows]),
+        (
+            "Missing calls (%)",
+            [
+                100 * int(r["missing"]) / (int(r["markers"]) * int(r["targets"]))
+                for r in rows
+            ],
+        ),
+        (
+            "Discordant calls (%)",
+            [100 * int(r["discordant"]) / int(r["called"]) for r in rows],
+        ),
+    ]
+    for ax, (label, values) in zip(axes, metrics, strict=True):
+        style(ax, label)
+        ax.bar(regions, values, width=0.66, color="#06636b")
+        ax.set_ylim(0, max(values) * 1.25)
+        for i, v in enumerate(values):
+            ax.annotate(
+                f"{v:.1f}" if isinstance(v, float) else str(v),
+                (i, v),
+                textcoords="offset points",
+                xytext=(0, 3),
+                ha="center",
+            )
+    return fig
+
+
 @click.command()
 @click.argument("names", nargs=-1, type=click.Choice(TASKS + ["all"]))
 def main(names):
@@ -135,8 +177,13 @@ def main(names):
         {"font.size": 8, "pdf.fonttype": 42, "axes.labelcolor": "#23343d"}
     )
     OUTPUT.mkdir(exist_ok=True)
-    for task in TASKS[:5] if "all" in names or not names else names:
-        if task == "threading":
+    defaults = [*TASKS[:5], "assays"]
+    if (SOURCE / "matching.csv").exists():
+        defaults.append("matching")
+    for task in defaults if "all" in names or not names else names:
+        if task == "assays":
+            fig = assays()
+        elif task == "threading":
             fig = threading()
         elif task == "matching":
             fig = bars(

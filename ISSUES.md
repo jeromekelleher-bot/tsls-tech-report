@@ -17,6 +17,13 @@ their consequences and any work that can continue independently.
   chr_2.conca.bcf and chr_3.conca.bcf files. The BCF headers identify
   SHAPEIT5 but do not establish a public source. Local runs can proceed.
   An external reader needs access to the exact starting files.
+- **sc2ts reference v2.2, 18 December 2026.** The alignment matches
+  [Zenodo 16314739](https://zenodo.org/records/16314739). The supplied ARG
+  is v2.2 (MD5 `3d602bfe9502b27092288b76f68412f1`). The
+  [public collection](https://zenodo.org/records/23565250) lists v2.3,
+  v1.2 and v1 with different checksums. Please identify a public source
+  for v2.2 or advise on archiving it. Use the supplied v2.2 for all
+  measurements until then. No substitution has been made.
 
 ## Resolved
 

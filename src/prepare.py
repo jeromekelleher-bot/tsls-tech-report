@@ -3,13 +3,17 @@
 Adapted from tsls PR 49, verification/chr20/prepare.py (43acc70).
 """
 
+import csv
 import json
+import tomllib
 from pathlib import Path
 
 import click
 import numpy as np
 import tskit
 import zarr
+
+import rice
 
 ROOT = Path("data/canadian")
 SIZES = (10, 100, 1000, 10000, 100000)
@@ -126,14 +130,60 @@ def prepare(root, archive):
         print(n, len(t.edges))
 
 
+def audit_arm(arm):
+    folder = rice.ROOT / arm
+    panel = json.loads((rice.ROOT / "panel.json").read_text())
+    excluded = set(panel["paired"] + panel["masked"])
+    assert len(excluded) == 100
+    config = tomllib.loads((folder / "run.toml").read_text())
+    samples = config["source"][0]["samples"]
+    assert samples.startswith("^") and set(samples[1:].split(",")) == excluded
+    with (folder / "samples.tsv").open() as f:
+        donors = list(csv.DictReader(f, delimiter="\t"))
+    assert len(donors) == 37870
+    names = set()
+    for a, b in zip(donors[::2], donors[1::2], strict=True):
+        assert a["individual"] == b["individual"]
+        assert a["column"] == b["column"]
+        assert a["sample_id"] == b["sample_id"]
+        assert (a["phase"], b["phase"]) == ("0", "1")
+        names.add(a["sample_id"])
+    assert len(names) == 18935 and names.isdisjoint(excluded)
+    query = rice.queries(arm, n=50, stop=10000, paired=True)
+    truth = query.truth[:, ::2] + query.truth[:, 1::2]
+    known = query.observed >= 0
+    return {
+        "arm": arm,
+        "sites": len(query.pos),
+        "targets": len(query.names),
+        "markers": query.typed.sum(),
+        "called": known.sum(),
+        "missing": query.typed.sum() * len(query.names) - known.sum(),
+        "discordant": np.count_nonzero(truth[known] != query.observed[known]),
+    }
+
+
 @click.command()
+@click.option(
+    "--array-qc",
+    is_flag=True,
+    help="Verify donor exclusions and count observed array calls.",
+)
 @click.option(
     "--output",
     type=click.Path(path_type=Path),
     help="Create subsets in a new directory.",
 )
 @click.option("--root", type=click.Path(path_type=Path), default=ROOT)
-def main(output, root):
+def main(output, root, array_qc):
+    if array_qc:
+        rows = [audit_arm(arm) for arm in rice.ARMS]
+        path = Path("plot_data/array_qc.csv")
+        with path.open("w") as f:
+            writer = csv.DictWriter(f, fieldnames=rows[0], lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(rows)
+        return
     if output is not None:
         prepare(output, root / "simulated_chrom_20.ts.tsz")
         root = output

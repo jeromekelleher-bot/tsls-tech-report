@@ -332,6 +332,24 @@ Joint dosage & 0.0868 & 0.0904 & 28.23 & 4.20 & 15.10 \\
 \end{tabular}
 \end{table}
 
+\paragraph{Observed array calls.}
+Across the first 10,000 retained sites on each of the four rice arms,
+451 markers matched an HDRA assay by position and alleles
+(Figure~\ref{fig:array}). Of 22,550 potential calls on the 50
+paired accessions, 935 were missing. Among the remaining 21,615,
+767 (3.55\%) differed from WGS at the same marker. Discordance
+varied from 1.45\% on chromosome 3 left to 7.73\% on chromosome 2
+right. Thus an observed marker can give a misleading constraint
+even before considering the accuracy of imputation between markers.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/assays.pdf}
+\caption{Input quality in the four rice windows. L and R denote the left
+and right chromosome arms. Missingness uses all expected assay calls.
+Discordance uses only called genotypes and ignores phase.}
+\label{fig:array}
+\end{figure}
+
 \section{Threading samples into an ARG}
 
 Threading places a new haplotype into the graph by adding an edge from

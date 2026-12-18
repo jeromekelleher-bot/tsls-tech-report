@@ -1,0 +1,5 @@
+arm,sites,targets,markers,called,missing,discordant
+chr2-left-t24,10000,50,174,8392,308,284
+chr2-right-t40,10000,50,38,1812,88,140
+chr3-left-t34,10000,50,127,6152,198,89
+chr3-right-t30,10000,50,112,5259,341,254

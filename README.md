@@ -80,3 +80,22 @@ more expensive jobs. It does not prepare datasets or push results. Keep
 the VM alive until measurements finish and the summaries have been checked
 and pushed. The host needs room for a 28 GB uncompressed VCF at the largest
 Canadian panel size, in addition to the smaller panels and source files.
+
+## Provenance checks
+
+`sha256sum -c inputs.sha256` checks the exact staged inputs, including
+the supplied archives and local inference checkpoints. The original
+Canadian archive is listed under data/canadian/. Files regenerated on a
+new machine can differ in UUIDs, provenance timestamps or absolute paths.
+Validate the panel contents and metadata separately in this case.
+`uv run --locked python src/prepare.py --array-qc` checks donor pairing
+and target exclusion on each rice arm and rewrites plot_data/array_qc.csv
+from the HDRA matrix and WGS calls.
+
+The primary batches used Ubuntu on an AWS m7a.xlarge with an AMD EPYC
+9R14, Python 3.12.3, the default extension build with GCC 13.3.0 and
+OpenJDK 21.0.13.1. The source versions and Python packages are locked.
+We validated the 10- and 100-haplotype comparisons against the
+[PR 49 tables](https://github.com/jeromekelleher-bot/tsls/blob/43acc70040bc8c944a8ab10a82a81015d7444c6f/verification/chr20/summary.csv).
+Haplotype and dosage RMSE and site-centred squared correlation agreed
+to within 1e-10 for both methods on the two overlapping tasks.

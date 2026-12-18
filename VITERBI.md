@@ -49,3 +49,20 @@ engine.
   probability ratio per mismatch. Report exact parent and breakpoint
   agreement separately from agreement in score (absolute tolerance 1e-8).
   Inspect any score disagreement before attributing it to rounding.
+
+## Archive provenance
+
+The supplied alignment matches the MD5 digest of the
+[public VCZ](https://zenodo.org/records/16314739). Download it with
+
+```bash
+mkdir -p data/sc2ts
+curl -fL https://zenodo.org/records/16314739/files/viridian_mafft_2024-10-14_v1.vcz.zip \
+    -o data/sc2ts/viridian_mafft_2024-10-14_v1.vcz.zip
+```
+
+The reference used here is the supplied v2.2 archive. Its last provenance
+record identifies sc2ts 1.0.3.dev56 and metadata minimisation. See
+[ISSUES.md](ISSUES.md) for the public access question. The one-query
+smoke runs both selected exact matches. They establish compatibility
+only and are excluded from the timing series.

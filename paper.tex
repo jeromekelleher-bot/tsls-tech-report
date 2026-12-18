@@ -171,11 +171,15 @@ matcher. Path scores and exact segment agreement answer different questions,
 since several paths can have the same maximum weight.
 
 Across eight simulated target haplotypes, increasing the panel from 10
-to 100 reduced the number of mismatches from 5,773 to 591 and the
-number of inferred parent changes from 22,233 to 6,067.
-Matching time nevertheless rose from 0.62 to 1.52 seconds
-(Figure~\ref{fig:viterbi}). The number of output segments alone is
-therefore a poor proxy for computational cost in this comparison.
+to 100,000 haplotypes increased matching time after indexing from 0.62
+to 81.12 seconds (Figure~\ref{fig:viterbi}). This is a 130-fold increase
+in time for a 10,000-fold increase in panel size. Peak process memory
+rose from 203 to 2,532\,MiB. Over the same range, the number of inferred
+changes of parent fell from 22,233 to 303 and the number of mismatches
+from 5,773 to 25. Thus a much larger reference yielded shorter path
+descriptions while increasing the cost of finding them. These measurements
+hold the number of sites fixed. They do not capture the additional cost
+of variants discovered only in the larger panels.
 
 \begin{figure}[htbp]
 \centering
@@ -232,6 +236,11 @@ haplotypes. Time per haplotype includes reference export for Beagle.}
 \label{fig:imputation}
 \end{figure}
 
+At 1,000 haplotypes, allele RMSE fell to 0.0745 for \tsls{} and
+0.0786 for Beagle. The absolute difference was smaller than at 100
+haplotypes, while the difference in batch time increased. Including
+export, the two runs took 23.34 and 8.10 seconds respectively.
+
 In rice the phased allele RMSEs were nearly identical, 0.0565 for
 \tsls{} and 0.0567 for Beagle. The paired interval for the difference
 spanned $-0.0069$ to $0.0022$. Summing the allele probabilities gave
@@ -277,6 +286,9 @@ made 1,135 switches and Beagle made 1,376 (Figure~\ref{fig:phasing}).
 At 10 reference haplotypes, changing the rank from two to four to
 eight gave 3,821, 3,804 and 3,812 switches, respectively. The extra
 computation at rank eight gave no clear gain on these targets.
+At 1,000 haplotypes and rank four, the switch error rate was 0.183\%
+for \tsls{} compared with 0.207\% for Beagle. The paired difference
+was $-0.024$ percentage points (interval $-0.039$ to $-0.009$).
 
 \begin{figure}[htbp]
 \centering
@@ -317,6 +329,11 @@ to dense phasing.
 Error is measured in copies of the alternate allele per hidden genotype.}
 \label{fig:joint}
 \end{figure}
+
+With 1,000 reference haplotypes the dosage RMSEs were 0.109 for
+\tsls{} and 0.119 for Beagle. The joint analysis took 43.52 seconds
+for \tsls{} and 16.54 seconds for Beagle including export. Thus the
+method with the lower observed error took longer on this panel.
 
 Masking the same chromosome 2 window to the array left 37 informative links.
 The two methods differed by one switch (12 for \tsls{}, 13 for Beagle).
@@ -406,6 +423,13 @@ the reference, restricting the interval without simplifying the node
 table and validating the new leaves.}
 \label{fig:threading}
 \end{figure}
+
+At the largest panel size, matching the same two WGS haplotypes
+required six edges and no terminal mutations. One stochastic draw changed
+the assigned parent at 2,817 of 4,096 haplotype--site combinations
+without moving any breakpoint. The projected array calls required
+eight terminal mutations and reduced the summed squared dosage error
+from 19 to 13. The gain is specific to this one diploid and interval.
 
 The rice example illustrates a different source of ambiguity. On the
 first 2,048 sites of chromosome 2 left, both WGS haplotypes of the first

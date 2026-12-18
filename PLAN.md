@@ -19,6 +19,11 @@ Do not start a second queue. Keep the VM and draft branch available until
 the series has finished. The two data access questions in
 [ISSUES.md](ISSUES.md) do not block these runs.
 
+**Checkpoint 21 passed.** The queue pushed the five Viterbi and threading
+panel sizes and all three Beagle comparisons through 1,000 reference
+haplotypes. The overlapping 1,000-haplotype metrics also matched PR 49.
+The next checkpoints cover additional rice arms and the historical engines.
+
 **Next review.** Inspect the job log and successful checkpoints. Check
 path scores, new CSVs and figures against the methods, report any failed
 cells, and update the interpretation of results. Complete the independent

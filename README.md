@@ -95,7 +95,7 @@ from the HDRA matrix and WGS calls.
 The primary batches used Ubuntu on an AWS m7a.xlarge with an AMD EPYC
 9R14, Python 3.12.3, the default extension build with GCC 13.3.0 and
 OpenJDK 21.0.13.1. The source versions and Python packages are locked.
-We validated the 10- and 100-haplotype comparisons against the
+We validated the 10-, 100- and 1,000-haplotype comparisons against the
 [PR 49 tables](https://github.com/jeromekelleher-bot/tsls/blob/43acc70040bc8c944a8ab10a82a81015d7444c6f/verification/chr20/summary.csv).
 Haplotype and dosage RMSE and site-centred squared correlation agreed
 to within 1e-10 for both methods on the two overlapping tasks.

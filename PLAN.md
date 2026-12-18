@@ -2,16 +2,10 @@
 
 ## Current handoff
 
-**M0 · Draft for review.** Scope and operating instructions are written.
-No data have been staged, no datasets regenerated and no experiments started.
-No jobs are running for this report. Branch `report-plan` targets upstream
-`main`. Keep the draft PR open for successive milestones.
-
-**Next action after review.** Inventory the existing inputs below, starting
-with the temporary Canadian subsets. Check space, copy the required files
-into ignored `data/`, verify them and publish a small provenance manifest.
-Locate the real HDRA calls. Work on the build and manuscript independently
-of any missing inputs.
+**M1 and M2 in progress.** M0 merged in PR #1. Continue on branch `report`.
+See [ISSUES.md](ISSUES.md) for issues requiring attention. Staging checks
+are in data/work/stage.log. No dataset generation has been run.
+Next verify staged checksums and complete the benchmark pilots.
 
 ## Paper outline
 

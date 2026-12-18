@@ -152,3 +152,12 @@ test accuracy to choose settings.
 
 For each amendment record date, rationale, affected rows and whether results
 must be rerun. Keep the four-target PR 49 baseline identifiable throughout.
+
+## Benchmark freeze, 18 December 2026
+
+Use tsls c3bcc601dea2d000507b11c117b9190e15c65b78 and the historical
+extension at 1d70724f05f33fd8ac2b44543a745e0d3a54dc1b. Pin both in uv.lock.
+Use the four primary target pairs in stored order. For Canadian Viterbi,
+phasing and threading use the same conserving transition and mismatch
+settings as imputation. Use one single-thread batch per cell initially,
+record the full process peak and mark timings as descriptive.

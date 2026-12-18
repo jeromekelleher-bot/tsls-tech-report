@@ -74,3 +74,52 @@ class TestBeagle:
         panel.alleles[0] = ["C", "A"]
         with pytest.raises(ValueError, match="marker"):
             beagle.read(panel, "imputation", tmp_path)
+
+    def test_tuned(self, panel, tmp_path, monkeypatch):
+        monkeypatch.setattr(beagle.rice, "write_map", lambda arm, path: None)
+        beagle.export_all(panel, tmp_path, tuned=True)
+        assert not (tmp_path / "ref.vcf").exists()
+        for task in ("phasing", "imputation", "joint"):
+            command = beagle.java_command(tmp_path, task)
+            assert "chrom=2:1-100" in command
+            assert "em=false" in command
+            assert "seed=73" in command
+            assert "ne=3000000" in command
+            assert ("impute=false" in command) == (task == "phasing")
+            assert ("ap=true" in command) == (task == "imputation")
+            assert any(item.endswith("donors.bref3") for item in command)
+            with (tmp_path / f"{task}.vcf").open() as f:
+                rows = [line for line in f if not line.startswith("#")]
+            assert len(rows) == (100 if task == "phasing" else 50)
+        beagle.export(panel, "phasing", tmp_path)
+        assert "ref=ref.vcf" in beagle.java_command(tmp_path, "phasing")
+
+    def test_gp(self, panel, tmp_path):
+        assert "gp=true" in beagle.java_command(tmp_path, "joint", gp=True)
+        assert "gp=true" not in beagle.java_command(tmp_path, "joint")
+        output = tmp_path / "joint-beagle.vcf.gz"
+        with gzip.open(output, "wt") as f:
+            print("#CHROM POS ID REF ALT QUAL FILTER INFO FORMAT Q0 Q1", file=f)
+            for j, h in enumerate(panel.truth):
+                info = "." if panel.typed[j] else "IMP"
+                calls = []
+                for a, b in h.reshape(2, 2):
+                    gp = ["0", "0", "0"]
+                    gp[a + b] = "1"
+                    calls.append(f"{a}|{b}:{a + b}:{','.join(gp)}")
+                print(
+                    2,
+                    j + 1,
+                    ".",
+                    "A",
+                    "C",
+                    ".",
+                    "PASS",
+                    info,
+                    "GT:DS:GP",
+                    *calls,
+                    file=f,
+                )
+        result = beagle.read(panel, "joint", tmp_path)
+        assert result["gp"].shape == (100, 2, 3)
+        np.testing.assert_array_equal(result["gp"].argmax(axis=2), result["dosage"])

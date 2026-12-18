@@ -2,12 +2,15 @@
 
 import gzip
 import hashlib
+import json
 import shutil
 import subprocess
 from contextlib import ExitStack
 from pathlib import Path
 
 import numpy as np
+
+import rice
 
 JAR = Path("data/beagle/beagle.jar")
 SHA256 = "7319f4af9638be05c18dcc1bfb8fb41a58a09293507ebf0d54617d0e40df5a70"
@@ -36,18 +39,51 @@ def observations(panel, task):
     return panel.truth[:, ::2] + panel.truth[:, 1::2]
 
 
-def export_all(panel, folder):
+def export_all(panel, folder, *, tuned=False):
     tasks = ["joint"]
     if panel.observed is None:
         tasks.extend(["imputation", "phasing"])
-    write_inputs(panel, tasks, folder)
+    write_inputs(panel, tasks, folder, tuned=tuned)
 
 
-def export(panel, task, folder):
-    write_inputs(panel, [task], folder)
+def export(panel, task, folder, *, tuned=False):
+    write_inputs(panel, [task], folder, tuned=tuned)
 
 
-def write_inputs(panel, tasks, folder):
+def tuned_inputs(panel, tasks, folder):
+    """Use the precomputed donor bref3, restricting the panel to queried sites."""
+    chrom = chromosome(panel)
+    positions = panel.ts.sites_position.astype(np.int64)
+    rice.write_map(panel.arm, folder / "chr.map")
+    for task in tasks:
+        indices = (
+            np.arange(len(positions))
+            if task == "phasing"
+            else np.flatnonzero(panel.typed)
+        )
+        with (folder / f"{task}.vcf").open("wb") as stream:
+            header(stream, chrom, "Q", panel.truth.shape[1] // 2)
+            if task == "imputation":
+                codes = 2 * panel.truth[:, ::2] + panel.truth[:, 1::2]
+                table = PHASED
+            else:
+                codes = observations(panel, task)
+                table = UNPHASED
+            for j in indices:
+                a, b = panel.alleles[j]
+                prefix = (
+                    f"{chrom}\t{positions[j]}\t.\t{a}\t{b}\t.\tPASS\t.\tGT".encode()
+                )
+                stream.write(prefix + table[codes[j]].tobytes() + b"\n")
+    region = f"{chrom}:{positions[0]}-{positions[-1]}"
+    settings = {"arm": panel.arm, "region": region}
+    (folder / "tuned.json").write_text(json.dumps(settings))
+
+
+def write_inputs(panel, tasks, folder, *, tuned=False):
+    if tuned:
+        return tuned_inputs(panel, tasks, folder)
+    (folder / "tuned.json").unlink(missing_ok=True)
     ts = panel.ts
     chrom = chromosome(panel)
     positions = ts.sites_position.astype(np.int64) + int(panel.canadian)
@@ -91,10 +127,35 @@ def write_inputs(panel, tasks, folder):
                 stream.write(prefix + calls.tobytes() + b"\n")
 
 
-def execute(folder, task):
+def execute(folder, task, *, gp=False):
     with JAR.open("rb") as f:
         if hashlib.file_digest(f, "sha256").hexdigest() != SHA256:
             raise ValueError("Unexpected Beagle JAR")
+    command = java_command(folder, task, gp=gp)
+    with (folder / f"{task}.log").open("w") as f:
+        subprocess.run(
+            command, cwd=folder, stdout=f, stderr=subprocess.STDOUT, check=True
+        )
+
+
+def java_command(folder, task, *, gp=False):
+    settings = folder / "tuned.json"
+    reference = "ref.vcf"
+    extra = []
+    if settings.exists():
+        config = json.loads(settings.read_text())
+        reference = (rice.ROOT / config["arm"] / "donors.bref3").resolve()
+        extra = [
+            f"chrom={config['region']}",
+            "seed=73",
+            "em=false",
+            "ne=3000000",
+            "err=0.08",
+            "cluster=0.0005",
+            "imp-states=1600",
+        ]
+        if task == "phasing":
+            extra.append("impute=false")
     command = [
         "java",
         "-XX:ActiveProcessorCount=1",
@@ -102,17 +163,16 @@ def execute(folder, task):
         "-jar",
         str(JAR.resolve()),
         f"gt={task}.vcf",
-        "ref=ref.vcf",
+        f"ref={reference}",
         "map=chr.map",
         f"out={task}-beagle",
         "nthreads=1",
     ]
     if task == "imputation":
         command.append("ap=true")
-    with (folder / f"{task}.log").open("w") as f:
-        subprocess.run(
-            command, cwd=folder, stdout=f, stderr=subprocess.STDOUT, check=True
-        )
+    if gp:
+        command.append("gp=true")
+    return command + extra
 
 
 def read(panel, task, folder):
@@ -120,39 +180,48 @@ def read(panel, task, folder):
     pairs = panel.truth.shape[1] // 2
     dosage = np.empty((panel.ts.num_sites, pairs))
     phase = np.empty_like(dosage, dtype=np.int8)
-    prob = np.empty_like(panel.truth, dtype=float)
+    gp = None
+    if task == "imputation":
+        prob = np.empty_like(panel.truth, dtype=float)
     typed = (
         np.ones(panel.ts.num_sites, dtype=bool) if task == "phasing" else panel.typed
     )
     counts = observations(panel, task)
     chrom = chromosome(panel)
+    positions = panel.ts.sites_position
     with gzip.open(folder / f"{task}-beagle.vcf.gz", "rt") as f:
         for line in f:
             if line.startswith("#CHROM"):
                 if line.split()[9:] != [f"Q{i}" for i in range(pairs)]:
                     raise ValueError("Unexpected Beagle target order")
                 break
-        for site, line in zip(panel.ts.sites(), f, strict=True):
-            j = site.id
+        for j, line in zip(range(panel.ts.num_sites), f, strict=True):
             fields = line.split()
             if panel.alleles is None:
+                site = panel.ts.site(j)
                 alleles = site.ancestral_state, site.mutations[0].derived_state
             else:
                 alleles = tuple(panel.alleles[j])
             if (
                 fields[0] != chrom
-                or int(fields[1]) != site.position + int(panel.canadian)
+                or int(fields[1]) != positions[j] + int(panel.canadian)
                 or tuple(fields[3:5]) != alleles
             ):
                 raise ValueError(f"Unexpected Beagle marker at site {j}")
             if ("IMP" in fields[7].split(";")) == typed[j]:
                 raise ValueError(f"Unexpected Beagle mask at site {j}")
             keys = fields[8].split(":")
+            if j == 0 and "GP" in keys:
+                gp = np.empty((*dosage.shape, 3), dtype=np.float32)
+            if ("GP" in keys) != (gp is not None):
+                raise ValueError(f"Inconsistent GP fields at site {j}")
             for i, call in zip(range(pairs), fields[9:], strict=True):
                 values = dict(zip(keys, call.split(":"), strict=True))
                 left, right = map(int, values["GT"].split("|"))
                 dosage[j, i] = float(values.get("DS", left + right))
                 phase[j, i] = left
+                if gp is not None:
+                    gp[j, i] = values["GP"].split(",")
                 if not typed[j] and "DS" not in values:
                     raise ValueError("Missing imputed dosage")
                 if typed[j] and counts[j, i] >= 0 and left + right != counts[j, i]:
@@ -165,5 +234,12 @@ def read(panel, task, folder):
         np.testing.assert_allclose(
             prob[:, ::2] + prob[:, 1::2], dosage, atol=0.011, rtol=0
         )
-        return {"dosage": dosage, "probabilities": prob}
-    return {"dosage": dosage, "phase": phase}
+        result = {"dosage": dosage, "probabilities": prob}
+    else:
+        result = {"dosage": dosage, "phase": phase}
+    if gp is not None:
+        for i in range(0, len(gp), 10000):
+            block = gp[i : i + 10000]
+            np.testing.assert_allclose(block.sum(axis=2), 1, atol=0.016, rtol=0)
+        result["gp"] = gp
+    return result

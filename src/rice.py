@@ -2,11 +2,13 @@
 
 import csv
 import gzip
+import hashlib
 import json
 import random
 import re
 import subprocess
 import tarfile
+import tempfile
 import tomllib
 import zipfile
 from dataclasses import dataclass
@@ -40,6 +42,125 @@ class Queries(Calls):
     typed: np.ndarray
     names: list[str]
     observed: np.ndarray
+
+
+@dataclass
+class SiteIndex:
+    """Minimal reference metadata for jobs using the existing bref3 panel."""
+
+    sites_position: np.ndarray
+    num_samples: int = 37_870
+
+    @property
+    def num_sites(self):
+        return len(self.sites_position)
+
+
+def site_index(query):
+    return SiteIndex(query.pos)
+
+
+def donor_frequency(arm, masked, paired, root=ROOT):
+    """Count genomic ALT in the donor panel by subtracting excluded calls."""
+    panel = json.loads((root / "panel.json").read_text())
+    if masked.names != panel["masked"] or paired.names != panel["paired"]:
+        raise ValueError("Donor frequencies require all 100 held-out samples")
+    np.testing.assert_array_equal(masked.pos, paired.pos)
+    rows = np.load(root / arm / "site_to_vcz.npy")[: len(masked.pos)]
+    with zarr.storage.ZipStore(root / f"{arm[:4]}.vcz.zip", mode="r") as archive:
+        store = zarr.open_group(store=archive, mode="r")
+        np.testing.assert_array_equal(store["variant_position"][:][rows], masked.pos)
+        count = store["variant_AC"][:][rows, 0]
+        np.testing.assert_array_equal(store["variant_AN"][:][rows], 38_070)
+    count -= masked.truth.sum(axis=1, dtype=np.int32)
+    count -= paired.truth.sum(axis=1, dtype=np.int32)
+    if count.min() < 0 or count.max() > 37_870:
+        raise ValueError("Inconsistent donor allele count")
+    return count / 37_870
+
+
+@dataclass
+class GeneticMap:
+    bp: np.ndarray
+    cm: np.ndarray
+
+
+def nam_map(arm, root=ROOT):
+    """Allocate published chromosome lengths across 300 kb NAM event bins."""
+    chrom = int(arm[3])
+    length, total_cm = {2: (35_937_250, 151.9), 3: (36_413_819, 166.8)}[chrom]
+    events = root / "recombination_samples.txt"
+    with events.open("rb") as f:
+        digest = hashlib.file_digest(f, "sha256").hexdigest()
+    if digest != "4e496322a4eeafd6c1c17a150415018097f64b9655b84d91326a6ef2ea2c09b7":
+        raise ValueError("Unexpected NAM event file")
+    chromosomes, positions = np.loadtxt(
+        events, skiprows=1, usecols=(0, 1), dtype=int, unpack=True
+    )
+    bp = np.append(np.arange(0, length, 300_000), length)
+    selected = positions[chromosomes == chrom]
+    counts = np.histogram(selected, bp)[0]
+    if counts.sum() != len(selected) or counts.min() == 0:
+        raise ValueError("Invalid chromosome coverage")
+    cm = np.r_[0, counts.cumsum()] * (total_cm / len(selected))
+    # Match the pilot's HapMap rounding and one-based PLINK start.
+    bp[0] = 1
+    return GeneticMap(bp, np.array([float(f"{c:.12f}") for c in cm]))
+
+
+def genetic_map(arm, positions, root=ROOT):
+    genetic = nam_map(arm, root)
+    return np.interp(positions, genetic.bp, genetic.cm)
+
+
+def write_map(arm, path, root=ROOT):
+    genetic = nam_map(arm, root)
+    with path.open("w") as f:
+        for i, (bp, cm) in enumerate(zip(genetic.bp, genetic.cm, strict=True)):
+            print(arm[3], f"m{i}", cm, bp, file=f)
+
+
+def cached_queries(arm, n=50, stop=None, paired=False, *, cache_key, root=ROOT):
+    """Cache query arrays under a digest covering the code and source data."""
+    cache = root / "cache" / cache_key
+    cache.mkdir(parents=True, exist_ok=True)
+    path = cache / f"{arm}-{n}-{stop}-{paired}.npz"
+    if not path.exists():
+        query = queries(arm, n=n, stop=stop, paired=paired, root=root)
+        with tempfile.NamedTemporaryFile(dir=cache, delete=False) as f:
+            np.savez(f, **vars(query))
+        Path(f.name).replace(path)
+        return query
+    with np.load(path) as arrays:
+        return Queries(
+            arrays["pos"],
+            arrays["alleles"],
+            arrays["truth"],
+            arrays["typed"],
+            arrays["names"].tolist(),
+            arrays["observed"],
+        )
+
+
+def reference(arm, sites=None, *, cache_key, root=ROOT):
+    """Cache only prefix extracts. A complete arm uses the original file."""
+    source = root / arm / "result.trees"
+    if sites is None:
+        return tskit.load(source)
+    cache = root / "cache" / cache_key
+    cache.mkdir(parents=True, exist_ok=True)
+    path = cache / f"{arm}-{sites}.trees"
+    if path.exists():
+        return tskit.load(path)
+    ts = tskit.load(source)
+    if sites < ts.num_sites:
+        ts = ts.keep_intervals([[0, ts.sites_position[sites]]], simplify=False)
+    if ts.num_sites != sites:
+        raise ValueError("Incorrect site count")
+    with tempfile.NamedTemporaryFile(dir=cache, delete=False) as f:
+        ts.dump(f)
+    Path(f.name).replace(path)
+    return ts
 
 
 def read_calls(store, rows, columns):
@@ -481,6 +602,70 @@ def infer(arm):
         check=True,
     )
     validate(out, json.loads(panel_path.read_text()))
+
+
+@cli.command()
+@click.argument("arm", type=click.Choice(list(ARMS)))
+def bref(arm):
+    """Stream donor calls to the historical bref3 encoder in tree-site order."""
+    jar = Path("data/beagle/bref3.jar")
+    with jar.open("rb") as f:
+        digest = hashlib.file_digest(f, "sha256").hexdigest()
+    if digest != "6166426f63b2c1cfed9e2cda2f9ba59ef3b3c19fdfc988a9ec6036358457e3f2":
+        raise ValueError("Unexpected bref3 JAR")
+    out = ROOT / arm / "donors.bref3"
+    if out.exists():
+        raise click.ClickException(f"{out} already exists")
+    cmd = ["java", "-XX:ActiveProcessorCount=6", "-Xmx14g", "-jar", jar]
+    with (
+        zarr.storage.ZipStore(ROOT / f"{arm[:4]}.vcz.zip", mode="r") as archive,
+        tempfile.NamedTemporaryFile(dir=out.parent, delete=False) as dest,
+        subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=dest) as proc,
+    ):
+        store = zarr.open_group(store=archive, mode="r")
+        with proc.stdin as stream:
+            donor_vcf(arm, store, stream)
+        if proc.wait() != 0:
+            raise click.ClickException("bref3 conversion failed")
+    Path(dest.name).replace(out)
+
+
+def donor_vcf(arm, store, stream):
+    """Encode complete donor pairs directly from phased VCZ calls."""
+    chrom = arm[3]
+    length = int(store["contig_length"][0])
+    panel = json.loads((ROOT / "panel.json").read_text())
+    excluded = set(panel["paired"] + panel["masked"])
+    ids = list(store["sample_id"][:])
+    columns = [i for i, name in enumerate(ids) if name not in excluded]
+    if len(columns) != 18_935:
+        raise ValueError("Incorrect donor panel size")
+    names = "\t".join(ids[i] for i in columns)
+    stream.write(
+        (
+            f"##fileformat=VCFv4.2\n##contig=<ID={chrom},length={length}>\n"
+            '##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">\n'
+            f"#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\t{names}\n"
+        ).encode()
+    )
+    rows = np.load(ROOT / arm / "site_to_vcz.npy")
+    positions = store["variant_position"][:][rows]
+    alleles = store["variant_allele"][:][rows]
+    table = np.array([b"\t0|0", b"\t0|1", b"\t1|0", b"\t1|1"])
+    gt = store["call_genotype"]
+    width = gt.chunks[0]
+    for start in range(rows[0] // width * width, rows[-1] + 1, width):
+        a, b = np.searchsorted(rows, [start, start + width])
+        block = gt[start : start + width][:, columns, :]
+        calls = block[rows[a:b] - start]
+        if np.any((calls < 0) | (calls > 1)):
+            raise ValueError("Expected complete biallelic calls")
+        for j in range(a, b):
+            ref, alt = alleles[j]
+            prefix = f"{chrom}\t{positions[j]}\t.\t{ref}\t{alt}\t.\t.\t.\tGT".encode()
+            pair = calls[j - a]
+            code = 2 * pair[:, 0] + pair[:, 1]
+            stream.write(prefix + table[code].tobytes() + b"\n")
 
 
 if __name__ == "__main__":

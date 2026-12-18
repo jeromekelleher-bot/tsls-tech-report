@@ -1,0 +1,5 @@
+job,wall_s,peak_mib,cpu_s,arm,n,task,sites,pairs,rank,real,model,index_s,breakpoints,mismatches,solve_s
+10-all-masked/viterbi-tsls,7.78,205.921875,7.67,10,10,viterbi,123285,50,4,False,conserving,0.05295179696986452,266725,65338,7.088222215010319
+100-all-masked/viterbi-tsls,18.61,292.76953125,18.5,100,100,viterbi,123285,50,4,False,conserving,0.12968857598025352,70806,5996,17.719998587970622
+1000-all-masked/viterbi-tsls,65.32,548.21484375,65.03,1000,1000,viterbi,123285,50,4,False,conserving,0.3858295269892551,29128,1278,63.541263544990215
+replay/sc2ts-input-wgs-penalty-3-legacy-release-offset-0-queries-3,185.11,5022.8828125,184.7,,,,,,,,,,,,

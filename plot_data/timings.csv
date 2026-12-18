@@ -26,7 +26,11 @@ job,wall_s,peak_mib,cpu_s,arm,n,task,sites,pairs,rank,real,model,index_s,solve_s
 1000-all-masked/imputation-score,19.03,814.21875,19.02,,,,,,,,,,,,
 1000-all-masked/imputation-tsls,268.6,650.9296875,268.57,1000,1000,imputation,123285,50,4,False,conserving,0.38549967302242294,267.0496900569997,,
 1000-all-masked/joint-beagle,64.62,539.3359375,76.89,,,,,,,,,,,,
+1000-all-masked/joint-score,21.55,524.85546875,21.54,,,,,,,,,,,,
 1000-all-masked/joint-tsls,499.66,756.93359375,499.61,1000,1000,joint,123285,50,4,False,conserving,0.3845726050203666,498.1203078759718,,
+1000-all-masked/phasing-beagle,187.4,552.8203125,199.86,,,,,,,,,,,,
+1000-all-masked/phasing-score,12.41,491.4453125,12.4,,,,,,,,,,,,
+1000-all-masked/phasing-tsls,625.92,692.234375,625.86,1000,1000,phasing,123285,50,4,False,conserving,0.3833604240207933,624.4028480449924,,
 1000-all-masked/viterbi-tsls,65.32,548.21484375,65.03,1000,1000,viterbi,123285,50,4,False,conserving,0.3858295269892551,63.541263544990215,29128,1278
 10000-all-masked/viterbi-tsls,247.22,1181.94921875,247.12,10000,10000,viterbi,123285,50,4,False,conserving,1.2211164780310355,243.483815176005,7609,664
 chr2-left-t24-10000-masked/export,1.86,274.5234375,1.99,,,,,,,,,,,,

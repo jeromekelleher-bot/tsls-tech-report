@@ -1,0 +1,80 @@
+# Working on the tsls technical report
+
+Read this file, [PLAN.md](PLAN.md) and [PROTOCOL.md](PROTOCOL.md) at the
+start of each session. Follow the user's latest decisions and the applicable
+workspace instructions. Update these documents when decisions change.
+
+## Scope
+
+Write a concise academic account of what upstream tsls does, when it works
+and what it costs. Use the rice prototype to identify final methods and
+limitations. Leave its development history and new algorithm research out
+of the report. Explain each application before presenting measurements.
+Put stochastic Viterbi in the final threading section.
+
+Every application needs a French Canadian panel-size comparison and an
+estimated rice ARG example. Use the uploaded sc2ts data for the additional
+Viterbi comparison. Keep threading illustrative. Preserve negative results
+and explain differences in data, assumptions and available truth.
+
+## Starting and resuming work
+
+1. Check the branch, draft PR, working tree, running jobs and last handoff.
+   Reconcile the task list with actual files and completed outputs. Keep
+   unrelated changes intact. Resume the existing report branch and PR.
+2. Select the cheapest useful unfinished work across the whole paper. Give
+   precedence to dependencies that unlock multiple sections. Advance other
+   sections when an input or upstream feature is unavailable.
+3. Before a production run, record the design in the protocol, validate a
+   small case, commit the runner and estimate resources. Keep expensive
+   panels, large batches and parameter sweeps for the final pass.
+4. Save progress at each coherent milestone. Update the handoff in PLAN.md
+   with completed work, active jobs and their output locations, unresolved
+   issues and the next concrete action. Keep machine-specific logs in data/.
+   Commit and push regularly to the bot fork. Never merge the PR.
+
+One coordinator owns the protocol, benchmark queue and manuscript integration.
+When dividing work, give each worker bounded files, a specific deliverable
+and acceptance checks. Have a separate review pass trace results to inputs
+and check scientific claims. Do not let workers independently alter the
+benchmark design or launch competing timed jobs.
+
+## Data and execution boundaries
+
+- Copy the required existing inputs into data/. Resolve symlinks, verify
+  checksums and keep source files intact. Never commit large inputs, raw
+  predictions, individual-level genotypes or local environments.
+- Port preparation code, including rice inference and Canadian subset
+  generation. Do not rerun these procedures on the real datasets in this
+  phase. Test on tiny fixtures. Reproduction starts with downloading the
+  published Canadian simulation. Never attempt to simulate it again.
+- Use the latest upstream tsls from Git at the benchmark freeze. Record
+  the resolved revision and use it throughout. Isolate historical comparators.
+  No runtime imports from sibling repositories, temporary paths or private
+  development builds. Flag upstream gaps explicitly.
+- Before launching jobs check available RAM, disk and CPU. Run one timed
+  batch at a time on an otherwise idle host. Use spare capacity for compatible
+  work outside timed intervals. Write results atomically and resume only
+  when input hashes, settings, code and environment agree. Keep failures
+  visible. Never silently shrink a workload, change a mask or replace data.
+- Record protocol changes, rationale, affected rows and required reruns.
+  Escalate changes to scientific scope or unavailable required inputs.
+  Continue independent work. Never select settings on the evaluation data
+  or discard an unfavourable comparison.
+
+## Implementation and review
+
+Use the flat structure in PLAN.md and follow tskit Python conventions.
+Prefer a few cohesive modules, module-level imports, explicit None checks,
+named intermediate steps and dataclasses for structured results. Use uv
+for Python commands. Keep plotting in src/plot.py with Click entry points.
+Read committed CSVs for every data figure. Keep data preparation and
+experiments out of the default paper build.
+
+Organise quick tests in pytest classes with fixtures. Run focused tests
+while working and the full suite before handoff once it exists. No plot
+snapshot tests. Inspect the built PDF for legibility, citations, units,
+cross-references and clipping. Trace quantitative statements to a result
+table or cited source. Distinguish measured, reproduced, inherited and
+unverified results in the handoff. Report what was pushed and what remains
+only on the disposable VM.

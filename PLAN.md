@@ -2,12 +2,28 @@
 
 ## Current handoff
 
-**M3 and M4 in progress, PR #2.** Branch `report`. The paper builds from
-committed CSVs. Canadian panels passed validation. Primary runs for 10
-and 100 haplotypes, rank checks and small threading runs are complete.
-Rice staging and first-arm runs are ongoing. See data/work/stage.log,
-data/work/rice-first.log and [ISSUES.md](ISSUES.md). No dataset generation
-has been run. Next verify the rice pilots, then extend measured coverage.
+**M4 in progress, [draft PR #2](https://github.com/jeromekelleher/tsls-tech-report/pull/2).**
+The report branch contains the manuscript, measurements and reproduction
+code. The first 11 jobs covered the two smallest Canadian panels, a rank
+comparison and a chromosome 2 rice window. Both full-reference historical
+pilots succeeded. Input staging and digest verification finished on
+18 December. No large dataset generation procedure has been rerun.
+
+The remaining queue runs in tmux session `report-queue`. Check
+`data/work/queue.log` and `data/work/queue.jsonl` before starting anything.
+A local wrapper invokes src/pipeline.py, tests new aggregate rows against
+previous results and builds the paper at checkpoints 21, 30, 33, 38 and
+42. Only aggregate CSVs passing these checks are eligible for automatic
+commits and pushes to origin/report. A failed check leaves results local.
+Do not start a second queue. Keep the VM and draft branch available until
+the series has finished. The two data access questions in
+[ISSUES.md](ISSUES.md) do not block these runs.
+
+**Next review.** Inspect the job log and successful checkpoints. Check
+path scores, new CSVs and figures against the methods, report any failed
+cells, and update the interpretation of results. Complete the independent
+audit before treating the manuscript as final. The queue never merges
+the PR or edits the scientific conclusions.
 
 ## Paper outline
 
@@ -108,11 +124,9 @@ as they become available.
 
 ## Queue and review checkpoints
 
-The numbered queue in src/pipeline.py covers all five panels and the
-prespecified windows on four rice arms. Jobs 1–10 have finished. Job 11
-uses the first 10,000 chromosome 2 left sites. Record completion of the
-remaining batches in data/work/queue.jsonl and review before adding rows.
-Temporary or failed work must never appear as an observed zero in a figure.
+The numbered queue covers all five panels and the prespecified windows
+on four rice arms. Temporary or failed work must never appear as an
+observed zero in a figure.
 For every rice arm check consecutive entries of samples.tsv have the same
 sample and individual with phases 0 and 1 before exporting a Beagle VCF.
 This check passed for all four original files on 18 December.
@@ -122,15 +136,6 @@ the manuscript. It found an issue with undefined estimates inheriting
 values from a larger group. This was corrected and regression tested
 before analysing the real HDRA subset. Any pooled rice uncertainty should
 combine sufficient statistics by accession across arms before resampling.
-
-**First rice comparison complete (job 11).** The draft includes the first
-10,000 sites of chromosome 2 left for four masked targets. The two
-historical single-query pilots are diagnostics only. The tmux session
-`report-queue` on the original VM waits for the remaining staged data
-checks, then runs jobs 12–42. Inspect data/work/queue.log and queue.jsonl.
-The final local output goes to data/work/summary for review. These files
-and all raw measurements are disposable until pushed. On a replacement VM
-follow README.md from the beginning with the same input manifest.
 
 **Input audit.** All source files are staged. The real-array QC command
 verified exclusion and donor pairing on every arm and counted 451 markers

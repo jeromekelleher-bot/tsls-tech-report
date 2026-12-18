@@ -2,10 +2,12 @@
 
 ## Current handoff
 
-**M1 and M2 in progress.** M0 merged in PR #1. Continue on branch `report`.
-See [ISSUES.md](ISSUES.md) for issues requiring attention. Staging checks
-are in data/work/stage.log. No dataset generation has been run.
-Next verify staged checksums and complete the benchmark pilots.
+**M3 and M4 in progress, PR #2.** Branch `report`. The paper builds from
+committed CSVs. Canadian panels passed validation. Primary runs for 10
+and 100 haplotypes, rank checks and small threading runs are complete.
+Rice staging and first-arm runs are ongoing. See data/work/stage.log,
+data/work/rice-first.log and [ISSUES.md](ISSUES.md). No dataset generation
+has been run. Next verify the rice pilots, then extend measured coverage.
 
 ## Paper outline
 
@@ -43,7 +45,7 @@ sections before devoting the machine to the slowest comparisons.
   ancestor checkpoints, target identities and exclusions. Record sources,
   commands and versions. Port preparation procedures with fixture tests.
   Mark full regeneration as unverified.
-- [ ] **M2 · Build and write.** Establish the locked environment, LaTeX build,
+- [x] **M2 · Build and write.** Establish the locked environment, LaTeX build,
   bibliography, Click plotting interface and CSV schema. Draft the introduction,
   model, applications and methods. Check equations against tsls documentation
   and code. Install missing TeX tools. Verify rendering without local datasets.
@@ -78,7 +80,7 @@ data or documented public sources. At planning time the VM had four vCPUs,
 | Rice WGS | `~/chr_{2,3}.conca.bcf` and indexes, `../rice-data/chr{2,3}.vcz.zip` |
 | Rice inference | `../rice-data/run/dev/` including panel.json and runs chr2-left-t24, chr2-right-t40, chr3-left-t34, chr3-right-t30 |
 | Rice donor panels | Verify result.trees, ancestor-checkpoint, samples.tsv, site_to_vcz.npy and run.toml for each arm against the prototype |
-| HDRA | `../rice-arg-prototype/provenance/hdra/` has pair IDs, download checksums and conversion code. Converted matrix location unresolved |
+| HDRA | `../rice-arg-prototype/provenance/hdra/` has pair IDs, download checksums and conversion code. Use the checked GEO matrix directly |
 | sc2ts ARG | `~/sc2ts_viridian_v2.2.trees.tsz` |
 | sc2ts alignment | `~/viridian_mafft_2024-10-14_v1.vcz.zip` |
 | Beagle | `/tmp/fc/beagle.jar` and `../rice-arg-prototype/work/beagle.jar`. Verify build and hash before selecting one |

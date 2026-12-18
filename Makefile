@@ -1,13 +1,10 @@
 .DEFAULT_GOAL := paper.pdf
 PYTHON := uv run --locked python
-NAMES := viterbi imputation phasing joint threading assays
+NAMES := viterbi matching imputation rice phasing joint threading assays
 FIGURES := $(addprefix figures/,$(addsuffix .pdf,$(NAMES)))
 .PHONY: figures test summarise check-canadian clean
 
-ifneq ($(wildcard plot_data/matching.csv),)
-FIGURES += figures/matching.pdf
-figures/matching.pdf: plot_data/matching.csv
-endif
+figures/matching.pdf: plot_data/matching-pilot.csv
 
 paper.pdf: paper.tex paper.bib $(FIGURES) figures/rice-rows.tex
 	latexmk -pdf -interaction=nonstopmode -halt-on-error paper.tex

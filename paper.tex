@@ -1,7 +1,11 @@
 \documentclass[11pt,a4paper]{article}
 \usepackage[margin=28mm]{geometry}
 \usepackage{amsmath,amssymb,graphicx,booktabs}
-\usepackage[section]{placeins}
+\usepackage[font=small,labelfont=bf]{caption}
+\renewcommand{\topfraction}{0.88}
+\renewcommand{\bottomfraction}{0.75}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.68}
 \usepackage[hidelinks]{hyperref}
 \newcommand{\tsls}{\texttt{tsls}}
 \setlength{\emergencystretch}{2em}
@@ -27,9 +31,9 @@ panel size using a simulated human chromosome. Estimated rice genealogies
 provide a complementary setting in which the reference history and the
 phase of the target sequences are themselves inferred.
 
-\section{Copying model and study design}
+\section{Results}
 
-\subsection{States and transition weights}
+\subsection{Copying from a reference genealogy}
 
 A tree sequence records parent--child relationships over genomic intervals.
 At site $j$, let $S_j$ contain each node incident to an edge in the local
@@ -68,89 +72,17 @@ The third forces a new draw in that case, giving a conventional hidden
 Markov model whenever each site has a copying state. In the first two
 models, normalised path weights condition on survival through the region.
 
-\subsection{Observations and recombination}
+We examined how the cost and accuracy of inference changed with the
+number of available reference haplotypes. In a fixed-query control series
+we varied the size of a simulated French Canadian reference panel from
+10 to 100,000 haplotypes while holding four target diploids and 141,504
+sites on chromosome 20 constant. For rice we tested prediction in windows
+of 10,000 sites on each arm of chromosomes 2 and 3. Each estimated rice
+ARG represented the same 18,935 diploid accessions. We compared predicted
+alleles, genotypes and phase with Beagle using identical observations.
+Only \tsls{} had access to the genealogy.
 
-At a site with $A_j$ alleles, a donor emits its own allele with weight
-$m_j=1-(A_j-1)\mu_j$ and each alternative with weight $\mu_j$. A missing
-observation contributes the same weight $m_j$ to every state. This factor
-cancels from relative path weights when positive.
-
-For humans we use $r_j=1-\exp(-4N_e d_j/H)$ for distance $d_j$ in Morgans, where $H$ counts reference haplotypes and
-$N_e=10\,000$. For rice prediction we use a uniform switch hazard of
-$10^{-5}$ per base pair. To give Beagle the corresponding map we invert the same equation at
-$H=37{,}870$. This effective map is a modelling choice rather than an
-estimate of local rice recombination rates. The respective mismatch probabilities are
-$0.0005$ and $0.001$. The prediction experiments use the conserving model.
-For matching, one can instead specify how strongly to penalise a change
-of parent relative to a mismatch. For persistent states and denominator
-$D=N$ or $n_j$, the switch-to-stay weight ratio is
-$(r_j/D)/(1-r_j+r_j/D)$ and the mismatch-to-match ratio is $\mu_j/m_j$.
-Thus identical recombination probabilities can imply different switch
-penalties in graphs of different sizes.
-
-\subsection{Reference panels and targets}
-
-\paragraph{Simulated human data.}
-We use chromosome 20 from the published French Canadian
-simulation \cite{canada}. We reserve eight diploids, then take nested
-panels of 10, 100, 1,000, 10,000 and $100\,000$ haplotypes, keeping
-homologues together. The primary comparison uses the first four reserved
-diploids. We retain sites segregating in the smallest panel with one
-mutation in the largest panel including the reserved targets. This yields
-141,504 sites, of which a common random mask exposes 28,402 for the
-simulated array. Holding sites fixed isolates the effect of panel size
-but favours common variants. Dense genotypes here refer to all retained
-sites.
-
-\paragraph{Rice.}
-We use four ARGs estimated with \texttt{tsinfer} \cite{tsinfer} for the two
-arms of chromosomes 2 and 3. Each reference contains 18,935 diploids.
-We excluded the same 100 accessions before ancestor generation and
-matching. Fifty accessions provide whole-genome sequence (WGS) calls
-for constructing pseudo-arrays. The other 50 have both WGS and
-high-density rice array (HDRA) data \cite{hdra,pairs}. We align probes by
-position and both alleles. Nine paired accessions have a close reference
-match by a chromosome 2 genotype screen. This relatedness may facilitate
-prediction. The rice prototype used part of chromosome 2 and the
-pseudo-array targets to explore matching parameters. We therefore
-distinguish these comparisons from evaluation on the separate HDRA pairs.
-
-\paragraph{Comparisons.}
-We compare predictions with Beagle 5.5 \cite{impute,phase} using the same
-reference haplotypes, map and target observations. Beagle receives the
-targets together. The \tsls{} algorithms process them independently with
-a shared index and have access to the reference genealogy. We distinguish
-the cost of exporting a reference VCF from that of running Beagle.
-For predictions $x_i$ and observations $y_i$ over $M$ hidden calls,
-we report root mean square error
-$\mathrm{RMSE}=\sqrt{\sum_i(x_i-y_i)^2/M}$.
-For site-centred squared correlation we subtract the corresponding
-within-site mean from each variable before pooling across sites.
-
-\paragraph{Measurement.}
-We time a single batch per configuration on a four-vCPU AMD EPYC host
-with 15\,GiB of RAM, using one inference thread. Batch time includes
-startup, input, index construction and output. For Beagle we add the
-full cost of exporting a shared VCF to each task and take the larger
-of the two peak resident memory measurements. We also retain timings
-without export. A target is one haplotype for matching and phased
-imputation, and one diploid for the other tasks. These timings describe
-the measured batches and do not estimate timing variability.
-Shaded regions show the central 95\% of 10,000 bootstrap resamples
-of individuals, paired across methods. With four simulated targets these
-describe only the variation within a small set of genomes conditional
-on one genealogy and mask.
-
-\paragraph{Reporting conventions.}
-We use the smallest two simulated panels as worked examples. Figures
-show the panel sizes measured for each application. For rice, each
-evaluation window comprises the first 10,000 retained sites of an arm.
-We illustrate the results on chromosome 2 left, including 174 HDRA
-markers. We use four pseudo-array targets from the held-out set.
-Threading uses the first 2,048 sites of each interval. Time to load
-the full tree sequence can dominate these short runs.
-
-\section{Viterbi matching}
+\subsection{Viterbi matching}
 
 The Viterbi algorithm finds a single path of maximum weight. If $e_j(v)$
 is the emission weight of the observation at site $j$, the best prefix
@@ -170,7 +102,7 @@ ARG. We compare the same queries with the historical \texttt{tsinfer}
 matcher. Path scores and exact segment agreement answer different questions,
 since several paths can have the same maximum weight.
 
-Across eight simulated target haplotypes, increasing the panel from 10
+Across the eight simulated target haplotypes, increasing the panel from 10
 to 100,000 haplotypes increased matching time after indexing from 0.62
 to 81.12 seconds (Figure~\ref{fig:viterbi}). This is a 130-fold increase
 in time for a 10,000-fold increase in panel size. Peak process memory
@@ -181,34 +113,58 @@ descriptions while increasing the cost of finding them. These measurements
 hold the number of sites fixed. They do not capture the additional cost
 of variants discovered only in the larger panels.
 
-\begin{figure}[htbp]
+
+\begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/viterbi.pdf}
-\caption{Viterbi matching across chromosome 20. The left panel
-includes batch overhead. The right panel times matching the eight
-haplotypes after index construction.}
+\caption{\textbf{Scaling properties of the Viterbi algorithm.}
+We matched the same eight dense haplotypes at 141,504 sites against
+nested simulated French Canadian chromosome 20 ARGs under the conserving
+model with mismatch probability 0.0005, the chromosome map and
+$N_e=10\,000$. Time per haplotype
+includes setup. Peak resident memory, matching time after indexing
+and the number of changes of parent refer to the full batch.
+Each point represents one single-threaded run.}
 \label{fig:viterbi}
 \end{figure}
 
-On the estimated rice ARG, matching eight held-out haplotypes to
+In the chromosome 2 left rice window, matching eight held-out haplotypes to
 37,870 reference haplotypes took 0.91 seconds after setup and gave 42
 parent changes and 47 mismatches. Preparing the short interval from the
 full reference dominated the 22.65-second batch. This distinction matters
 when an application reuses an index across many batches.
 
-\IfFileExists{figures/matching.pdf}{
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.94\linewidth]{figures/matching.pdf}
-\caption{Matching time for the historical engine divided by that for
-\tsls{}, summed over the same queries and excluding index construction.
-Rice labels give mismatch probabilities at recombination probability
-0.01. Viral labels give the mismatch penalty used to set switch odds.
-Values above one favour \tsls{}.}
-\end{figure}
-}{}
+A separate comparison measured the cost of replacing the matching
+engine in an existing inference workflow (Figure~\ref{fig:matching}).
+In a pilot on the left arm of rice chromosome 2, \tsls{} matched four
+haplotypes against the inferred ancestors 4.1 to 6.4 times faster than
+a historical port of the \texttt{tsinfer} HMM. All twelve comparisons
+agreed in score. One path differed at the largest mismatch probability.
+Index construction took about 16 seconds with \tsls{} and 2.6 seconds
+with the port, so the saving for a single small batch was more modest.
 
-\section{Imputation}
+On the Viridian v2.2 SARS-CoV-2 ARG, matching two genomes took 3.2 to
+6.4 seconds with \tsls{} and 111 to 388 seconds with the port. Both
+genomes matched a single parent without mismatches at all three penalties.
+The pilot measures the cost of finding exact matches in a large graph.
+It gives little information about the cost of matching recombinant
+genomes.
+
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth]{figures/matching.pdf}
+\caption{\textbf{Matching speed relative to a historical port of the
+\texttt{tsinfer} HMM.} Each bar divides the port's total matching time
+by the \tsls{} time for a single paired batch, excluding indexing.
+Left, four rice haplotypes across 963,125 ancestor sites with recombination
+probability 0.01. Right, two aligned SARS-CoV-2 genomes at 29,565 sites
+on a graph of 3,409,262 nodes. The penalty expresses the cost of switching
+parents in units of mismatches. The dashed line marks equal time.}
+\label{fig:matching}
+\end{figure}
+
+\subsection{Imputation of phased haplotypes}
 
 Given phased observations, we can average over paths. Let $\alpha_j(v)$
 and $\beta_j(v)$ be the forward and backward weights at $v$, and $a_j(v)$
@@ -223,31 +179,56 @@ the two probabilities for a diploid gives its predicted dosage. Supplying
 phase at the typed sites isolates imputation from the task of resolving
 heterozygotes.
 
-At 100 reference haplotypes the allele RMSE was 0.109 for \tsls{}
-and 0.123 for Beagle (Figure~\ref{fig:imputation}). The paired difference
-was $-0.015$ (bootstrap interval $-0.016$ to $-0.013$).
-The lower error came at a higher computational cost at this panel size.
+Both methods predicted the hidden alleles more accurately as the
+reference panel grew (Figure~\ref{fig:imputation}). With 100 reference
+haplotypes, allele RMSE was 0.109 for \tsls{} and 0.123 for Beagle.
+With 100,000 haplotypes the errors fell to 0.0265 and 0.0273.
+The paired difference at the largest size was $-0.00080$ (95\% bootstrap
+interval $-0.00202$ to $0.00017$). Thus the four targets gave limited
+evidence for a difference at this scale. The full batch took 613 seconds
+with \tsls{} and 450 seconds with Beagle, of which 205 seconds were
+spent exporting the reference and queries.
 
-\begin{figure}[htbp]
+
+\begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/imputation.pdf}
-\caption{Phased imputation of 113,102 masked sites on each of eight
-haplotypes. Time per haplotype includes reference export for Beagle.}
+\caption{\textbf{Imputation with known phase on simulated chromosome 20.}
+Each of eight haplotypes carries 28,402 typed and 113,102 masked sites.
+The conserving model averages over paths on the reference ARG. Beagle
+uses the phased reference haplotypes. Time per haplotype includes setup
+and Beagle export. Peak memory is per batch. Dosage RMSE measures
+errors in allele copies per diploid. Centred $r^2$ compares haplotype
+probabilities with alleles. Shading gives 95\% bootstrap intervals over
+four diploids.}
 \label{fig:imputation}
 \end{figure}
 
-At 1,000 haplotypes, allele RMSE fell to 0.0745 for \tsls{} and
-0.0786 for Beagle. The absolute difference was smaller than at 100
-haplotypes, while the difference in batch time increased. Including
-export, the two runs took 23.34 and 8.10 seconds respectively.
+In rice, the difference between methods varied across chromosome arms
+(Figure~\ref{fig:rice}). For the four pseudo-array targets, dosage RMSE on
+chromosome 2 left was 0.0865 for \tsls{} and 0.0864 for Beagle. On
+chromosome 3 right the corresponding values were 0.0704 and 0.0767
+(paired difference $-0.00635$, interval $-0.01374$ to $-0.00228$).
+Beagle completed each paired run faster. On chromosome 2 right, Beagle
+encountered a window containing only one position, preventing a paired
+comparison under these settings.
 
-In rice the phased allele RMSEs were nearly identical, 0.0565 for
-\tsls{} and 0.0567 for Beagle. The paired interval for the difference
-spanned $-0.0069$ to $0.0022$. Summing the allele probabilities gave
-dosage RMSEs of 0.0865 and 0.0864. This short interval provides little
-evidence for a difference between the methods.
 
-\section{Phasing}
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth]{figures/rice.pdf}
+\caption{\textbf{Phased pseudo-array imputation in estimated rice ARGs.}
+Four held-out diploids supplied phased WGS alleles at matching array
+markers in the first 10,000 sites of each arm (L, left and R, right).
+Both methods used 37,870 reference haplotypes and a uniform effective
+map. The \tsls{} model conserved probability. Bars show single-batch
+timings per haplotype including setup and export, and peak batch memory.
+Points show hidden dosage RMSE and centred allele $r^2$ with 95\%
+intervals from resampling accessions. Beagle did not complete arm 2R.}
+\label{fig:rice}
+\end{figure}
+
+\subsection{Phasing dense genotypes}
 
 To model unphased WGS, we remove phase from dense diploid genotypes.
 Two homologues move independently under the copying model, but observing
@@ -272,29 +253,30 @@ still influence the distributions.
 
 To decode phase, we place allele 1 at the next observed heterozygote
 on the opposite homologue if the inferred probability of the same
-orientation is below one half. We count a switch when the inferred
-orientation relative to the reference
-phase changes between consecutive jointly heterozygous calls within an
-individual and region. Dividing by the number of such links gives the
-switch error rate. A global exchange of homologues leaves the score
-unchanged. In rice this measures disagreement with stored WGS phase,
-whereas simulation provides known phase.
+orientation is below one half. We evaluated these relative orientations at 171,454
+consecutive pairs of heterozygotes across the four simulated individuals
+(Figure~\ref{fig:phasing}). With 100 reference haplotypes, \tsls{}
+made 1,135 switches and Beagle made 1,376. With 100,000 haplotypes the
+counts were two and zero, respectively. At that size the dense phasing
+batch took 1,608 seconds with \tsls{} and 2,129 seconds with Beagle
+including export. Beagle alone took 1,925 seconds. Both processes
+peaked at about 5.1\,GiB.
 
-Removing phase from the dense genotypes provided 171,454 informative
-links across four individuals. At 100 reference haplotypes, \tsls{}
-made 1,135 switches and Beagle made 1,376 (Figure~\ref{fig:phasing}).
-At 10 reference haplotypes, changing the rank from two to four to
-eight gave 3,821, 3,804 and 3,812 switches, respectively. The extra
-computation at rank eight gave no clear gain on these targets.
-At 1,000 haplotypes and rank four, the switch error rate was 0.183\%
-for \tsls{} compared with 0.207\% for Beagle. The paired difference
-was $-0.024$ percentage points (interval $-0.039$ to $-0.009$).
+At ten reference haplotypes, retaining two, four or eight components
+gave 3,821, 3,804 and 3,812 switches, respectively. Increasing the rank
+therefore gave no consistent reduction in error in this small panel.
 
-\begin{figure}[htbp]
+
+\begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/phasing.pdf}
-\caption{Phasing dense simulated genotypes at all retained sites. Each
-batch contains four diploids. The primary comparison uses rank four.}
+\caption{\textbf{Phasing after removal of all phase labels.}
+The same four simulated diploids supplied dense genotypes at 141,504
+sites for each nested reference. We compare rank-four conserving
+inference with Beagle. Time per diploid includes setup and export.
+Peak memory and switch counts refer to the batch. The rate divides
+the count by 171,454 informative links. Shading gives 95\% intervals
+from resampling diploids.}
 \label{fig:phasing}
 \end{figure}
 
@@ -303,7 +285,7 @@ initial chromosome 2 left window. Relative to the stored phase, \tsls{} made 50 
 Beagle made 53. These disagreement rates include any errors in the
 original sequence phasing.
 
-\section{Joint phasing and imputation}
+\subsection{Joint phasing and imputation of array genotypes}
 
 For an unphased array, the same diploid recursion incorporates missing
 genotypes between observed markers. Combining forward and backward
@@ -315,34 +297,47 @@ pseudo-arrays with actual HDRA measurements also introduces assay
 disagreement and missing calls. The two sets of accessions differ, so their
 error difference cannot be attributed solely to the assay.
 
-At 100 reference haplotypes the joint analysis gave dosage RMSE
-0.159 for \tsls{} and 0.178 for Beagle (Figure~\ref{fig:joint}).
-Switch error rates on the 34,265 typed links were 3.48\% and
-3.88\%, respectively. The longer distances between informative sites
-on the array change the interpretation of a per-link error rate relative
-to dense phasing.
+At 100 reference haplotypes the simulated arrays gave dosage RMSEs
+of 0.159 for \tsls{} and 0.178 for Beagle. At 100,000 haplotypes
+these fell to 0.0375 and 0.0386 (Figure~\ref{fig:joint}).
+The paired difference was $-0.00109$ (interval $-0.00289$ to $0.00033$).
+The two methods made zero and one switches, respectively, among 34,265
+typed links. The array leaves longer intervals between informative
+heterozygotes than the dense data, so switch rates per link describe
+different genomic distances. Joint inference took 1,466 seconds for
+\tsls{} and 674 seconds for Beagle including export. Peak memory was
+5.06 and 3.22\,GiB, respectively.
 
-\begin{figure}[htbp]
+
+\begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/joint.pdf}
-\caption{Joint inference from 28,402 typed markers per diploid.
-Error is measured in copies of the alternate allele per hidden genotype.}
+\caption{\textbf{Joint inference from unphased simulated arrays.}
+At each reference size, four diploids supplied allele counts at 28,402
+typed markers. Rank-four conserving inference and Beagle predicted
+452,408 hidden genotypes. Time per diploid includes setup and export.
+Memory is the batch peak. RMSE and centred $r^2$ compare predicted
+dosages with hidden allele counts. Shading gives 95\% intervals from
+resampling diploids.}
 \label{fig:joint}
 \end{figure}
 
-With 1,000 reference haplotypes the dosage RMSEs were 0.109 for
-\tsls{} and 0.119 for Beagle. The joint analysis took 43.52 seconds
-for \tsls{} and 16.54 seconds for Beagle including export. Thus the
-method with the lower observed error took longer on this panel.
+In the chromosome 2 left rice window the four unphased pseudo-arrays
+provided only 37 informative links. The methods differed by one switch
+(12 for \tsls{} and 13 for Beagle). The 50 accessions with observed
+HDRA data provided no informative links in this window. Their WGS calls
+nevertheless allowed comparison of imputed genotypes (Table~\ref{tab:rice}).
 
-Masking the same chromosome 2 window to the array left 37 informative links.
-The two methods differed by one switch (12 for \tsls{}, 13 for Beagle).
-The observed dosage errors differed more than when phase was supplied
-(Table~\ref{tab:rice}). Beagle completed each of the three tasks faster
-even after accounting for the shared export. The observed difference
-includes the cost of loading and extracting a window from the full
-tree sequence for each \tsls{} batch.
-\begin{table}[htbp]
+In all three windows with paired results on measured HDRA calls,
+\tsls{} had lower dosage RMSE than Beagle under the uniform map.
+For chromosome 2 left, RMSE was 0.0572 versus 0.1243 (difference
+$-0.0670$, interval $-0.0749$ to $-0.0599$). Excluding nine accessions
+with close matches in the donor panel gave 0.0612 versus 0.1298.
+These results compare the methods in short intervals under a particular
+map and parameterisation. They do not establish the size of the
+difference across a chromosome.
+
+\begin{table}
 \centering
 \caption{Paired comparisons in the measured rice windows. L and R
 denote chromosome arms. Error is dosage RMSE on hidden sites for
@@ -362,25 +357,7 @@ Input & Arm & $n$ & \tsls{} & Beagle & \tsls{} & Beagle \\
 \end{tabular}
 \end{table}
 
-\paragraph{Observed array calls.}
-Across the first 10,000 retained sites on each of the four rice arms,
-451 markers matched an HDRA assay by position and alleles
-(Figure~\ref{fig:array}). Of 22,550 potential calls on the 50
-paired accessions, 935 were missing. Among the remaining 21,615,
-767 (3.55\%) differed from WGS at the same marker. Discordance
-varied from 1.45\% on chromosome 3 left to 7.73\% on chromosome 2
-right. Thus an observed marker can give a misleading constraint
-even before considering the accuracy of imputation between markers.
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figures/assays.pdf}
-\caption{Input quality in the four rice windows. L and R denote the left
-and right chromosome arms. Missingness uses all expected assay calls.
-Discordance uses only called genotypes and ignores phase.}
-\label{fig:array}
-\end{figure}
-
-\section{Threading samples into an ARG}
+\subsection{Threading samples into an ARG}
 
 Threading places a new haplotype into the graph by adding an edge from
 its copying parent over each inferred segment. Terminal mutations restore
@@ -392,7 +369,7 @@ phasing and imputation onto these paths using minimal terminal changes.
 This projection stores a hard call at each site and discards marginal
 uncertainty.
 
-\subsection{Ambiguity in optimal placements}
+\paragraph{Ambiguity in optimal placements.}
 
 Stochastic Viterbi traceback selects a final node uniformly among nodes
 with the best computed score. At each preceding site it draws uniformly
@@ -414,17 +391,17 @@ with one under direct inheritance (Figure~\ref{fig:threading}).
 A placement that better predicts genotypes can thus carry a higher
 mutation burden.
 
-\begin{figure}[htbp]
+\begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/threading.pdf}
-\caption{Placement of one simulated diploid. Array workflows observe
-395 of the first 2,048 sites. WGS uses all sites. Time includes loading
+\caption{\textbf{Placement of one simulated diploid on chromosome 20.} Array workflows observe
+395 of the first 2,048 sites. WGS uses both phased sequences at all sites. Both array workflows use rank-four conserving inference. Time includes loading
 the reference, restricting the interval without simplifying the node
-table and validating the new leaves.}
+table and validating the new leaves in a single batch per setting.}
 \label{fig:threading}
 \end{figure}
 
-At the largest panel size, matching the same two WGS haplotypes
+With 100,000 reference haplotypes, matching the same two WGS haplotypes
 required six edges and no terminal mutations. One stochastic draw changed
 the assigned parent at 2,817 of 4,096 haplotype--site combinations
 without moving any breakpoint. The projected array calls required
@@ -443,15 +420,193 @@ between predicting an allele and identifying its genealogical origin.
 
 \section{Discussion}
 
-The applications differ in what must be retained from the copying model.
-A path specifies a possible placement, marginal probabilities support
-dosage prediction, and a diploid phase history links observations across
-sites. These distinctions matter when interpreting computational savings.
-For example, reducing the rank of the diploid approximation limits the
-number of explicit phase choices while retaining access to all local
-copying states. A single known genealogy controls the comparison across
-panel sizes, while estimated genealogies introduce uncertainty in both
-copying relationships and reference phase.
+The value of a copying path depends on the biological question.
+For ARG inference a single optimal path specifies a possible placement,
+but different parents may yield precisely the same sequence and score.
+For imputation we can average over placements. Storing only the resulting
+hard calls in a tree sequence discards the uncertainty that makes dosage
+predictions useful for downstream analyses.
+
+Increasing the reference size shortened optimal paths substantially
+in the simulation. The computational cost still increased, and the
+relative performance of the methods depended on the task. At 100,000
+haplotypes, \tsls{} completed dense phasing faster than Beagle, whereas
+Beagle completed phased and joint imputation faster even with the cost
+of exporting the reference. For repeated analyses that share a prepared
+reference, the time attributable to each new target will depend on which
+preparation steps can be reused.
+
+Three features limit generalisation. The simulation supplies a true
+reference genealogy and favours variants already segregating in ten
+haplotypes. The small number of targets limits power to distinguish low
+error rates. Finally, the estimated rice genealogies and the WGS phase
+used for evaluation share sources of uncertainty. Agreement with WGS
+phase in this setting cannot establish the true switch error rate.
+
+\section{Methods}
+
+\subsection{Observations and recombination}
+
+At a site with $A_j$ alleles, a donor emits its own allele with weight
+$m_j=1-(A_j-1)\mu_j$ and each alternative with weight $\mu_j$. A missing
+observation contributes the same weight $m_j$ to every state. This factor
+cancels from relative path weights when positive.
+
+For humans we use $r_j=1-\exp(-4N_e d_j/H)$ for distance $d_j$ in Morgans, where $H$ counts reference haplotypes and
+$N_e=10\,000$. For the rice window controls we use a uniform switch hazard of
+$10^{-5}$ per base pair. To give Beagle the corresponding map we invert the same equation at
+$H=37{,}870$. This effective map is a benchmark parameterisation with no
+local variation. The respective mismatch probabilities are
+$0.0005$ and $0.001$. The prediction experiments use the conserving model.
+For matching, one can instead specify how strongly to penalise a change
+of parent relative to a mismatch. For persistent states and denominator
+$D=N$ or $n_j$, the switch-to-stay weight ratio is
+$(r_j/D)/(1-r_j+r_j/D)$ and the mismatch-to-match ratio is $\mu_j/m_j$.
+Thus identical recombination probabilities can imply different switch
+penalties in graphs of different sizes.
+
+\subsection{Reference panels and targets}
+
+\paragraph{Simulated human data.}
+For the fixed-query series we use chromosome 20 from the published French Canadian
+simulation \cite{canada}. We reserve eight diploids, then take nested
+panels of 10, 100, 1,000, 10,000 and $100\,000$ haplotypes, keeping
+homologues together. The timing comparison uses the first four reserved
+diploids. We retain sites segregating in the smallest panel with one
+mutation in the largest panel including the reserved targets. This yields
+141,504 sites, of which a common random mask exposes 28,402 for the
+simulated array. Holding sites fixed isolates the effect of panel size
+but favours common variants. Dense genotypes here refer to all retained
+sites.
+
+For a separate 50-diploid series we kept all eight reserved pairs and
+took the next 42 pairs beyond the first million donor haplotypes in the
+same permutation. We retained the 123,285 original sites at which all
+alleles in the full simulation matched one of the two states in the
+smallest panel. This rule allows recurrent mutation. Applying the same
+mask left 24,805 typed sites. These targets and sites define a distinct
+workload, so we keep the fixed-query timings separate.
+
+\paragraph{Rice.}
+We use four ARGs estimated with \texttt{tsinfer} \cite{tsinfer} for the two
+arms of chromosomes 2 and 3. Each reference contains 18,935 diploids.
+We excluded the same 100 accessions before ancestor generation and
+matching. Fifty accessions provide whole-genome sequence (WGS) calls
+for constructing pseudo-arrays. The other 50 have both WGS and
+high-density rice array (HDRA) data \cite{hdra,pairs}. We align probes by
+position and both alleles. Nine paired accessions have a close reference
+match by a chromosome 2 genotype screen. This relatedness may facilitate
+prediction. The rice prototype used part of chromosome 2 and the
+pseudo-array targets to explore matching parameters. We therefore
+distinguish these comparisons from evaluation on the separate HDRA pairs.
+
+For the window controls we selected the first 10,000 retained sites
+per arm, the first four pseudo-array accessions and all 50 paired
+accessions. The HDRA and pseudo-array sets differ in both assay and
+sample composition. We checked the agreement between measured array
+genotypes and WGS calls at the assayed markers before scoring imputation
+at the remaining positions.
+
+Across the first 10,000 retained sites on each of the four rice arms,
+451 markers matched an HDRA assay by position and alleles
+(Figure~\ref{fig:assays}). Of 22,550 potential calls on the 50
+paired accessions, 935 were missing. Among the remaining 21,615,
+767 (3.55\%) differed from WGS at the same marker. Discordance
+varied from 1.45\% on chromosome 3 left to 7.73\% on chromosome 2
+right. Thus an observed marker can give a misleading constraint
+even before considering the accuracy of imputation between markers.
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth]{figures/assays.pdf}
+\caption{\textbf{Completeness and agreement of measured rice array genotypes.}
+Each bar summarises 50 paired accessions in the first 10,000 sites of
+one chromosome arm (L, left and R, right). Missingness uses all expected
+assay calls. Discordance uses called genotypes and ignores phase.
+These are descriptive counts before inference.}
+\label{fig:assays}
+\end{figure}
+
+\subsection{Accuracy and computational cost}
+We compare \tsls{} (revision \texttt{c3bcc60}) with Beagle 5.5
+(build \texttt{27Feb25.75f}) \cite{impute,phase} using the same
+reference haplotypes, map and target observations. Beagle receives the
+targets together. The \tsls{} algorithms process them independently with
+a shared index and have access to the reference genealogy. We distinguish
+the cost of exporting a reference VCF from that of running Beagle.
+For predictions $x_i$ and observations $y_i$ over $M$ hidden calls,
+we report root mean square error
+$\mathrm{RMSE}=\sqrt{\sum_i(x_i-y_i)^2/M}$.
+For site-centred squared correlation we subtract the corresponding
+within-site mean from each variable before pooling across sites.
+
+For phased imputation, the centred correlation in the control series
+compares haplotype probabilities and binary alleles. For joint inference
+it compares predicted and observed dosages. An alternative is to average
+the squared correlations computed separately at sites with variation in
+both quantities. This excludes sites with constant predictions or truth,
+so the number of contributing sites is essential to its interpretation.
+
+At rare variants, agreement on the common homozygote can dominate
+concordance. We distinguish exact concordance among true heterozygotes
+from concordance after excluding calls where both prediction and truth
+are reference homozygotes. The imputation quality score \cite{iqs}
+adjusts probabilistic agreement for chance. We pool the probability
+assigned to the observed genotype across calls ($A$) and repeat with the
+empirical genotype frequencies at each site in place of each observation
+($E$). The pooled score for $M$ genotypes is $(A-E)/(M-E)$. The multiclass
+Brier score averages the sum of squared differences between the three
+genotype probabilities and the indicator vector for the true genotype.
+
+\paragraph{Phase accuracy.}
+We count a switch when the inferred
+orientation relative to the reference
+phase changes between consecutive jointly heterozygous calls within an
+individual and region. Dividing by the number of such links gives the
+switch error rate. A global exchange of homologues leaves the score
+unchanged. In rice this measures disagreement with stored WGS phase,
+whereas simulation provides known phase.
+
+A single reversed heterozygote between otherwise correctly oriented
+sites contributes two consecutive switches \cite{flips}. To count these
+flips we pair adjacent switches from left to right and retain any
+unpaired switches separately. The Hamming error measures the fraction of
+incorrectly oriented heterozygotes after choosing the better of the two
+global orientations for each sample. A long reversed segment may cause
+only two switches but substantial Hamming error.
+
+\paragraph{Measurement.}
+We time a single batch per configuration on a four-vCPU AMD EPYC host
+with 15\,GiB of RAM, using one inference thread. Batch time includes
+startup, input, index construction and output. For Beagle we add the
+full cost of exporting a shared VCF to each task and take the larger
+of the two peak resident memory measurements. We also retain timings
+without export. A target is one haplotype for matching and phased
+imputation, and one diploid for the other tasks. These timings describe
+the measured batches and do not estimate timing variability.
+Intervals show the central 95\% of 10,000 bootstrap resamples
+of whole individuals, paired across methods. With four simulated targets these
+describe only the variation within a small set of genomes conditional
+on one genealogy and mask.
+
+
+\subsection{Matching against ancestral and viral references}
+
+For the historical comparison we used the C matcher port preserved in
+\texttt{tsls} revision \texttt{1d70724}. This port differs from the
+released \texttt{tsinfer} 0.5.1 engine. We used the matched ancestor
+checkpoint before rice sample insertion and the Viridian v2.2 reference
+for the viral pilot. Viral queries were the first two columns
+with identifiers absent from the ARG sample list. We excluded sites
+with non-ACGT states in the ARG and treated ambiguous query calls as
+missing. We fixed the mismatch probability at 0.0125 and varied the
+penalty for changing parent from two to four mismatches.
+
+For each query we compared both the inferred segments and the total log
+weight relative to a path without mismatches or changes of parent.
+We considered scores equivalent within $10^{-8}$ in absolute log weight.
+Matching time includes initialising a matcher and extracting the path.
+We measured the cost of constructing the reusable index separately.
 
 \bibliographystyle{unsrt}
 \bibliography{paper}

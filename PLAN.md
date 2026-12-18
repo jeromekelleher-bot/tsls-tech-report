@@ -82,3 +82,33 @@ overlapping accuracy rows agree with the historical PR 49 data. The first
 rice runs were short-window feasibility measurements. The original
 historical comparisons used four rice and two viral queries and are
 retained as pilots. Their lack of diversity limits generalisation.
+
+## 18 December handoff
+
+The 1,000,000-haplotype extraction passed the ten-donor comparison
+at 123,285 sites. The 100 target haplotypes are disjoint from that
+reference. Extraction took 57 s and peaked at 5.61 GiB after replacing
+full-tree decoding with simplification to the ten validation samples.
+The four-pair Canadian controls through 100,000 and all successful short
+rice controls are in plot_data/benchmarks.csv. The current paper still
+labels the port and v2.2 results as pilots. Replace these with the direct
+0.5.1 measurements after checking agreement, retaining the pilot data.
+
+The operational queue runs in tmux session expand-report, with output
+in data/work/schedule.log and per-stage logs under data/work/expanded.
+See [EXPANDED.md](EXPANDED.md) for reproduction. There are 430 distinct
+stages including exports and scoring, plus the separate rank controls.
+The first stage compares three stratified queries on Viridian v2.3
+at penalty three. The local wrapper interleaves the two control panel
+sizes after 11 and 26 stage attempts. It uses src/run.py batch with
+--method tsls and --task joint or phasing for ranks 2 and 8. It publishes
+only the compact result files on expanded-report at checkpoints. The
+wrapper and raw data remain on the VM. Inspect failed stage logs and
+the Git remote before resuming. Keep the queue separate from the
+first-series pipeline.
+
+Next audit the direct comparison scores, then replace the small-cohort
+figures using the expanded series once paired cells are available. For
+each size compare only like target counts and workloads. Explicitly
+label missing cells and any score disagreements. Update captions, text,
+and tables together with the plotted series.

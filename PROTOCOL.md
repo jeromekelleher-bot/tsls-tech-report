@@ -196,3 +196,15 @@ record the full process peak and mark timings as descriptive.
   See VITERBI.md for query order and thresholds. The unpruned sc2ts pilot
   used 6.3 GiB peak and about three minutes per query. Defer the full
   grid until after the smaller runs.
+
+## Expanded series, 18 December 2026
+
+The original four-pair grid is retained as a fixed-query timing series.
+Rank sensitivity at 1,000 and 10,000 uses the same four diploids, all
+141,504 sites, ranks 2, 4 and 8, both dense and masked observations,
+one thread. Reuse rank four. Run the cheaper comparisons first. The
+expanded accuracy cohort is 50 diploids. Never pool timings across these
+two workloads. Additional Canadian reference and query subsets come
+from the published archive. Preserve existing panels and do not resimulate.
+Use sc2ts v2.3 for new comparisons. The earlier v2.2 pilots and the
+first effective-map rice comparisons remain historical controls.

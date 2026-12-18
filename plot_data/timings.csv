@@ -2,4 +2,9 @@ job,wall_s,peak_mib,cpu_s,arm,n,task,sites,pairs,rank,real,model,index_s,breakpo
 10-all-masked/viterbi-tsls,7.78,205.921875,7.67,10,10,viterbi,123285,50,4,False,conserving,0.05295179696986452,266725,65338,7.088222215010319
 100-all-masked/viterbi-tsls,18.61,292.76953125,18.5,100,100,viterbi,123285,50,4,False,conserving,0.12968857598025352,70806,5996,17.719998587970622
 1000-all-masked/viterbi-tsls,65.32,548.21484375,65.03,1000,1000,viterbi,123285,50,4,False,conserving,0.3858295269892551,29128,1278,63.541263544990215
+chr2-left-t24-10000-masked/export,1.86,274.5234375,1.99,,,,,,,,,,,,
+chr2-left-t24-10000-masked/imputation-beagle,1.32,168.80078125,2.6999999999999997,,,,,,,,,,,,
+chr2-left-t24-10000-masked/imputation-score,7.8,274.0,7.92,,,,,,,,,,,,
+chr2-left-t24-10000-masked/imputation-tsls,200.32,5836.06640625,190.42999999999998,chr2-left-t24,37870,imputation,10000,50,4,False,tree_nodes,0.028042952995747328,,,183.5416957809939
+replay/chr2-left-t24-input-wgs-map-nam-mismatch-1e-20-legacy-release-offset-0-queries-3,801.11,9746.57421875,795.1899999999999,,,,,,,,,,,,
 replay/sc2ts-input-wgs-penalty-3-legacy-release-offset-0-queries-3,185.11,5022.8828125,184.7,,,,,,,,,,,,

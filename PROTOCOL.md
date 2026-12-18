@@ -208,3 +208,23 @@ two workloads. Additional Canadian reference and query subsets come
 from the published archive. Preserve existing panels and do not resimulate.
 Use sc2ts v2.3 for new comparisons. The earlier v2.2 pilots and the
 first effective-map rice comparisons remain historical controls.
+
+Use the common biallelic grid of 123,285 sites (24,805 typed) for the
+expanded Canadian comparison. Validate the first ten donors by simplifying
+with all sites retained before decoding. Compare 100 dense queries at
+six panel sizes through one million. Stop prediction methods at 100,000.
+Use the ranks, observation models, target masks and map parameters in
+[EXPANDED.md](EXPANDED.md) and [RICE.md](RICE.md). Use 10,000-site
+rice imputation and HDRA runs to check the pipeline before the 100,000
+site and whole-arm series. Precomputed rice references exclude conversion.
+Report export time separately. External GNU time measures single-process
+wall time, CPU and peak RSS, excluding scoring. Allow long full-region
+runs without the first series' ten-hour limit. Enforce a 12 GiB cgroup
+limit per stage and reserve 8 GiB of disk. The 100k Canadian VCF needs
+about 25 GB. Tenfold increases in cohort size may require hours per task.
+
+Use [VITERBI.md](VITERBI.md) for the release comparisons. Start with
+triplets, extend nominal settings across arms, and run parameter sensitivity
+on chromosome 2 left. Time synthetic mosaics separately. Retain every
+completed batch and any disagreement in score. The metrics and paired
+bootstrap are specified in [QUALITY.md](QUALITY.md).

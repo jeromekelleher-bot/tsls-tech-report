@@ -248,7 +248,7 @@ def expand_panel(root, mode):
         np.testing.assert_array_equal(data["indices"], indices)
         np.testing.assert_array_equal(ts.sites_position, data["pos"])
         np.testing.assert_array_equal(
-            ts.genotype_matrix(samples=ts.samples()[:10]),
+            ts.simplify(ts.samples()[:10], filter_sites=False).genotype_matrix(),
             small.genotype_matrix()[indices],
         )
         ts.dump(partial)

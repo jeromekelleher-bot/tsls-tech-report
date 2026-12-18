@@ -141,14 +141,14 @@ of individuals, paired across methods. With four simulated targets these
 describe only the variation within a small set of genomes conditional
 on one genealogy and mask.
 
-\paragraph{Scope of this draft.}
-The initial results cover the two smallest reference panels. Larger
-panels are needed to characterise scaling over the full range.
-For rice we start with 10,000 sites at the left end of chromosome 2,
-including 174 HDRA markers. We use four pseudo-array targets from the
-held-out set. Threading uses the first 2,048 sites of the same interval.
-Comparisons on complete rice arms and the historical matcher evaluation
-are outside this first set of results.
+\paragraph{Reporting conventions.}
+We use the smallest two simulated panels as worked examples. Figures
+show the panel sizes measured for each application. For rice, each
+evaluation window comprises the first 10,000 retained sites of an arm.
+We illustrate the results on chromosome 2 left, including 174 HDRA
+markers. We use four pseudo-array targets from the held-out set.
+Threading uses the first 2,048 sites of each interval. Time to load
+the full tree sequence can dominate these short runs.
 
 \section{Viterbi matching}
 
@@ -191,6 +191,18 @@ On the estimated rice ARG, matching eight held-out haplotypes to
 parent changes and 47 mismatches. Preparing the short interval from the
 full reference dominated the 22.65-second batch. This distinction matters
 when an application reuses an index across many batches.
+
+\IfFileExists{figures/matching.pdf}{
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.94\linewidth]{figures/matching.pdf}
+\caption{Matching time for the historical engine divided by that for
+\tsls{}, summed over the same queries and excluding index construction.
+Rice labels give mismatch probabilities at recombination probability
+0.01. Viral labels give the mismatch penalty used to set switch odds.
+Values above one favour \tsls{}.}
+\end{figure}
+}{}
 
 \section{Imputation}
 
@@ -251,7 +263,8 @@ still influence the distributions.
 
 To decode phase, we place allele 1 at the next observed heterozygote
 on the opposite homologue if the inferred probability of the same
-orientation is below one half. We count a switch when the inferred orientation relative to the reference
+orientation is below one half. We count a switch when the inferred
+orientation relative to the reference
 phase changes between consecutive jointly heterozygous calls within an
 individual and region. Dividing by the number of such links gives the
 switch error rate. A global exchange of homologues leaves the score
@@ -273,8 +286,8 @@ batch contains four diploids. The primary comparison uses rank four.}
 \label{fig:phasing}
 \end{figure}
 
-The four rice accessions provided only 302 informative links in this
-interval. Relative to the stored phase, \tsls{} made 50 switches and
+The four rice accessions provided only 302 informative links in the
+initial chromosome 2 left window. Relative to the stored phase, \tsls{} made 50 switches and
 Beagle made 53. These disagreement rates include any errors in the
 original sequence phasing.
 
@@ -305,7 +318,7 @@ Error is measured in copies of the alternate allele per hidden genotype.}
 \label{fig:joint}
 \end{figure}
 
-Masking the rice sequences to the array left 37 informative links.
+Masking the same chromosome 2 window to the array left 37 informative links.
 The two methods differed by one switch (12 for \tsls{}, 13 for Beagle).
 The observed dosage errors differed more than when phase was supplied
 (Table~\ref{tab:rice}). Beagle completed each of the three tasks faster
@@ -314,21 +327,21 @@ includes the cost of loading and extracting a window from the full
 tree sequence for each \tsls{} batch.
 \begin{table}[htbp]
 \centering
-\caption{Four rice accessions on chromosome 2 left. Time in seconds per
-batch includes setup. The final column adds 10.90 seconds for VCF export
-to the Beagle time. Phase disagreement counts switches against stored
-WGS phase. Dosage RMSE uses 39,304 hidden genotypes.}
+\caption{Paired comparisons in the measured rice windows. L and R
+denote chromosome arms. Error is dosage RMSE on hidden sites for
+arrays and percentage switch disagreement against WGS phase for dense
+genotypes. Time in seconds per batch includes setup and export.
+$n$ counts scored accessions. HDRA subset scores, where available,
+exclude the nine flagged close matches from the same batch.}
 \label{tab:rice}
-\begin{tabular}{lrrrrr}
+\small
+\begin{tabular}{llrrrrr}
 \toprule
-& \multicolumn{2}{c}{Error} & \multicolumn{3}{c}{Time (s)} \\
-\cmidrule(lr){2-3}\cmidrule(lr){4-6}
-Task & \tsls{} & Beagle & \tsls{} & Beagle & With export \\
+& & & \multicolumn{2}{c}{Error} & \multicolumn{2}{c}{Time (s)} \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Input & Arm & $n$ & \tsls{} & Beagle & \tsls{} & Beagle \\
 \midrule
-Phased dosage & 0.0865 & 0.0864 & 33.21 & 4.17 & 15.07 \\
-Dense phase (switches) & 50 & 53 & 32.26 & 13.42 & 24.32 \\
-Joint dosage & 0.0868 & 0.0904 & 28.23 & 4.20 & 15.10 \\
-\bottomrule
+\input{figures/rice-rows.tex}
 \end{tabular}
 \end{table}
 

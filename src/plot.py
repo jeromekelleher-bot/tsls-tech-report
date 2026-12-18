@@ -5,7 +5,7 @@ from pathlib import Path
 
 import click
 import matplotlib.pyplot as plt
-from matplotlib.ticker import ScalarFormatter
+from matplotlib.ticker import FuncFormatter, NullFormatter
 
 SOURCE = Path("plot_data")
 OUTPUT = Path("figures")
@@ -19,6 +19,7 @@ TASKS = [
     "matching",
     "rice",
     "assays",
+    "tables",
 ]
 
 
@@ -84,9 +85,12 @@ def scaling(task):
                     colour,
                     "s" if method == "beagle" else "o",
                 )
-        if key.endswith("_s") and len({r["n"] for r in data}) > 2:
+        if key.endswith("_s") and ax.get_ylim()[1] > 8 * min(
+            float(r[key]) for r in data
+        ):
             ax.set_yscale("log")
-            ax.yaxis.set_major_formatter(ScalarFormatter())
+            ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:g}"))
+            ax.yaxis.set_minor_formatter(NullFormatter())
         else:
             ax.set_ylim(bottom=0)
     if task != "viterbi":
@@ -170,6 +174,50 @@ def assays():
     return fig
 
 
+def rice_table():
+    rows = [
+        r
+        for r in load("benchmarks")
+        if r["arm"].startswith("chr")
+        and r["task"] in ("imputation", "joint", "phasing")
+    ]
+    lines = []
+    for task in ("imputation", "phasing", "joint"):
+        subset = [r for r in rows if r["task"] == task]
+        keys = sorted({(r["real"], r["group"], r["arm"]) for r in subset})
+        for real, group, arm in keys:
+            paired = {
+                r["method"]: r
+                for r in subset
+                if (r["real"], r["group"], r["arm"]) == (real, group, arm)
+            }
+            if len(paired) != 2:
+                continue
+            label = {
+                "imputation": "Phased array",
+                "phasing": "Dense WGS",
+                "joint": "Unphased array",
+            }[task]
+            if real == "True":
+                label = "HDRA" if group == "all" else "HDRA subset"
+            tsls = paired["tsls"]
+            beagle = paired["beagle"]
+            key = "ser_pct" if task == "phasing" else "dosage_rmse"
+            region = arm[3] + arm[5].upper()
+            values = [label, region, tsls["scored"]]
+            for row in (tsls, beagle):
+                if not row[key]:
+                    values.append("--")
+                else:
+                    values.append(f"{float(row[key]):.4f}")
+            for row in (tsls, beagle):
+                elapsed = float(row["wall_s"]) + float(row["export_s"])
+                values.append(f"{elapsed:.1f}" if group == "all" else "--")
+            lines.append(" & ".join(values) + r" \\")
+    lines.append(r"\bottomrule")
+    (OUTPUT / "rice-rows.tex").write_text("\n".join(lines) + "\n")
+
+
 @click.command()
 @click.argument("names", nargs=-1, type=click.Choice(TASKS + ["all"]))
 def main(names):
@@ -177,10 +225,13 @@ def main(names):
         {"font.size": 8, "pdf.fonttype": 42, "axes.labelcolor": "#23343d"}
     )
     OUTPUT.mkdir(exist_ok=True)
-    defaults = [*TASKS[:5], "assays"]
+    defaults = [*TASKS[:5], "assays", "tables"]
     if (SOURCE / "matching.csv").exists():
         defaults.append("matching")
     for task in defaults if "all" in names or not names else names:
+        if task == "tables":
+            rice_table()
+            continue
         if task == "assays":
             fig = assays()
         elif task == "threading":

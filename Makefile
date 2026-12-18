@@ -4,10 +4,18 @@ NAMES := viterbi imputation phasing joint threading assays
 FIGURES := $(addprefix figures/,$(addsuffix .pdf,$(NAMES)))
 .PHONY: figures test summarise check-canadian clean
 
-paper.pdf: paper.tex paper.bib $(FIGURES)
+ifneq ($(wildcard plot_data/matching.csv),)
+FIGURES += figures/matching.pdf
+figures/matching.pdf: plot_data/matching.csv
+endif
+
+paper.pdf: paper.tex paper.bib $(FIGURES) figures/rice-rows.tex
 	latexmk -pdf -interaction=nonstopmode -halt-on-error paper.tex
 
 figures: $(FIGURES)
+
+figures/rice-rows.tex: src/plot.py plot_data/benchmarks.csv pyproject.toml uv.lock
+	$(PYTHON) src/plot.py tables
 
 figures/assays.pdf: plot_data/array_qc.csv
 
@@ -25,4 +33,4 @@ check-canadian:
 
 clean:
 	latexmk -C paper.tex
-	rm -f $(FIGURES)
+	rm -f $(FIGURES) figures/rice-rows.tex

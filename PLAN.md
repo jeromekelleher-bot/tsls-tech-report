@@ -2,16 +2,33 @@
 
 ## Current handoff
 
-**M0 · Draft for review.** Scope and operating instructions are written.
-No data have been staged, no datasets regenerated and no experiments started.
-No jobs are running for this report. Branch `report-plan` targets upstream
-`main`. Keep the draft PR open for successive milestones.
+**M4 in progress, [draft PR #2](https://github.com/jeromekelleher/tsls-tech-report/pull/2).**
+The report branch contains the manuscript, measurements and reproduction
+code. The first 11 jobs covered the two smallest Canadian panels, a rank
+comparison and a chromosome 2 rice window. Both full-reference historical
+pilots succeeded. Input staging and digest verification finished on
+18 December. No large dataset generation procedure has been rerun.
 
-**Next action after review.** Inventory the existing inputs below, starting
-with the temporary Canadian subsets. Check space, copy the required files
-into ignored `data/`, verify them and publish a small provenance manifest.
-Locate the real HDRA calls. Work on the build and manuscript independently
-of any missing inputs.
+The remaining queue runs in tmux session `report-queue`. Check
+`data/work/queue.log` and `data/work/queue.jsonl` before starting anything.
+A local wrapper invokes src/pipeline.py, tests new aggregate rows against
+previous results and builds the paper at checkpoints 21, 30, 33, 38 and
+42. Only aggregate CSVs passing these checks are eligible for automatic
+commits and pushes to origin/report. A failed check leaves results local.
+Do not start a second queue. Keep the VM and draft branch available until
+the series has finished. The two data access questions in
+[ISSUES.md](ISSUES.md) do not block these runs.
+
+**Checkpoint 21 passed.** The queue pushed the five Viterbi and threading
+panel sizes and all three Beagle comparisons through 1,000 reference
+haplotypes. The overlapping 1,000-haplotype metrics also matched PR 49.
+The next checkpoints cover additional rice arms and the historical engines.
+
+**Next review.** Inspect the job log and successful checkpoints. Check
+path scores, new CSVs and figures against the methods, report any failed
+cells, and update the interpretation of results. Complete the independent
+audit before treating the manuscript as final. The queue never merges
+the PR or edits the scientific conclusions.
 
 ## Paper outline
 
@@ -45,15 +62,15 @@ describe deliverables and may overlap. Complete inexpensive parts of all
 sections before devoting the machine to the slowest comparisons.
 
 - [x] **M0 · Planning.** Document scope, agent instructions, protocol and inputs.
-- [ ] **M1 · Preserve inputs.** Check hashes, dimensions, maps, site order,
+- [x] **M1 · Preserve inputs.** Check hashes, dimensions, maps, site order,
   ancestor checkpoints, target identities and exclusions. Record sources,
   commands and versions. Port preparation procedures with fixture tests.
   Mark full regeneration as unverified.
-- [ ] **M2 · Build and write.** Establish the locked environment, LaTeX build,
+- [x] **M2 · Build and write.** Establish the locked environment, LaTeX build,
   bibliography, Click plotting interface and CSV schema. Draft the introduction,
   model, applications and methods. Check equations against tsls documentation
   and code. Install missing TeX tools. Verify rendering without local datasets.
-- [ ] **M3 · Validate cheap cases.** Implement shared metrics, tiny tests,
+- [x] **M3 · Validate cheap cases.** Implement shared metrics, tiny tests,
   historical matching and Beagle adapters. Smoke-test all workflows with
   existing small inputs. Compare overlapping results with PR 49. Estimate
   CPU time, memory and temporary storage per job from pilots.
@@ -84,7 +101,7 @@ data or documented public sources. At planning time the VM had four vCPUs,
 | Rice WGS | `~/chr_{2,3}.conca.bcf` and indexes, `../rice-data/chr{2,3}.vcz.zip` |
 | Rice inference | `../rice-data/run/dev/` including panel.json and runs chr2-left-t24, chr2-right-t40, chr3-left-t34, chr3-right-t30 |
 | Rice donor panels | Verify result.trees, ancestor-checkpoint, samples.tsv, site_to_vcz.npy and run.toml for each arm against the prototype |
-| HDRA | `../rice-arg-prototype/provenance/hdra/` has pair IDs, download checksums and conversion code. Converted matrix location unresolved |
+| HDRA | `../rice-arg-prototype/provenance/hdra/` has pair IDs, download checksums and conversion code. Use the checked GEO matrix directly |
 | sc2ts ARG | `~/sc2ts_viridian_v2.2.trees.tsz` |
 | sc2ts alignment | `~/viridian_mafft_2024-10-14_v1.vcz.zip` |
 | Beagle | `/tmp/fc/beagle.jar` and `../rice-arg-prototype/work/beagle.jar`. Verify build and hash before selecting one |
@@ -109,3 +126,25 @@ CSVs, figures/ for rendered figures and tests/ for fast fixture-based tests.
 The default make target builds the paper. Provide separate figure, test,
 preparation and per-application reproduction targets. Document all commands
 as they become available.
+
+## Queue and review checkpoints
+
+The numbered queue covers all five panels and the prespecified windows
+on four rice arms. Temporary or failed work must never appear as an
+observed zero in a figure.
+For every rice arm check consecutive entries of samples.tsv have the same
+sample and individual with phases 0 and 1 before exporting a Beagle VCF.
+This check passed for all four original files on 18 December.
+
+An independent review checked the two smallest Canadian panels against
+the manuscript. It found an issue with undefined estimates inheriting
+values from a larger group. This was corrected and regression tested
+before analysing the real HDRA subset. Any pooled rice uncertainty should
+combine sufficient statistics by accession across arms before resampling.
+
+**Input audit.** All source files are staged. The real-array QC command
+verified exclusion and donor pairing on every arm and counted 451 markers
+across the four initial windows. inputs.sha256 lists the exact snapshot.
+Full regeneration remains intentionally untested. Both historical matcher
+pilots loaded their full references. The first query in each case had a
+zero-error path, so avoid generalising from those timings.

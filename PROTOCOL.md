@@ -152,3 +152,47 @@ test accuracy to choose settings.
 
 For each amendment record date, rationale, affected rows and whether results
 must be rerun. Keep the four-target PR 49 baseline identifiable throughout.
+
+## Benchmark freeze, 18 December 2026
+
+Use tsls c3bcc601dea2d000507b11c117b9190e15c65b78 and the historical
+extension at 1d70724f05f33fd8ac2b44543a745e0d3a54dc1b. Pin both in uv.lock.
+Use the four primary target pairs in stored order. For Canadian Viterbi,
+phasing and threading use the same conserving transition and mismatch
+settings as imputation. Use one single-thread batch per cell initially,
+record the full process peak and mark timings as descriptive.
+
+### First measurement series
+
+- Allocate one timed process at a time on the four-vCPU, 15 GiB VM.
+  Reserve 8 GiB free disk beyond estimated export space and limit each
+  command to ten hours. Record startup, validation of typed genotypes,
+  index and output in batch measurements. Report solver time separately.
+  The Beagle batch includes launching the Python adapter and JVM. Charge
+  the full shared export to each standalone task. Include the same target
+  extraction in export as in tsls. Original PR 49 timings excluded common
+  extraction, so compare predictions directly and keep the two timing
+  series distinct.
+- Start at 10 and 100 Canadian reference haplotypes, then 1,000, 10,000
+  and 100,000. Run all 141,504 sites for matching, phasing and imputation.
+  Place the first diploid across the first 2,048 retained sites for each
+  panel and rice arm. Use seeds 2026 and 2027 for independent stochastic
+  traceback replicates, with the two per-homolog seeds defined in THREADING.md.
+- Use the first 10,000 sites of each rice arm for a matched initial
+  comparison. Use the first four pseudo-array pairs and all 50 real pairs,
+  in stored order. Compare a uniform map with switch hazard 1e-5 per bp
+  and mismatch 0.001 from the prototype grid, using conserving transitions.
+  Express map distances in cM by inverting the Canadian formula at 37,870
+  haplotypes. This is an effective map for benchmarking, not a physical
+  estimate. Keep full-arm extension separate. The 2,048-site pilot took
+  6.6 s for four joint solves, excluding setup.
+- Use rank four for primary diploid inference. Check ranks two and eight
+  on the smallest panel. For scoring use callable typed heterozygotes with
+  concordant dosage. Evaluate hidden sites outside the assay panel even
+  when a typed assay has a missing call. Group calibration by predicted
+  dosage in bins of width 0.2 with the upper endpoint in the final bin.
+- Replay two sc2ts queries at penalties 2, 3 and 4 and four rice ancestor
+  queries at mismatch probabilities 1e-20, 1e-10 and 1e-5 on chr2 left.
+  See VITERBI.md for query order and thresholds. The unpruned sc2ts pilot
+  used 6.3 GiB peak and about three minutes per query. Defer the full
+  grid until after the smaller runs.

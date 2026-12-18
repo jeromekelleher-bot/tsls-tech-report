@@ -1,0 +1,20 @@
+[project]
+name = "tsls-tech-report"
+version = "0.0.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "click", "numpy", "matplotlib", "tsls", "tskit", "tszip", "zarr==3.4.2",
+]
+
+[project.optional-dependencies]
+legacy = ["tsinfer-hmm"]
+
+[dependency-groups]
+dev = ["pytest", "ruff", "msprime"]
+
+[tool.uv.sources]
+tsls = {git="https://github.com/tskit-dev/tsls.git", rev="c3bcc601dea2d000507b11c117b9190e15c65b78"}
+tsinfer-hmm = {git="https://github.com/tskit-dev/tsls.git", rev="1d70724f05f33fd8ac2b44543a745e0d3a54dc1b", subdirectory="tsinfer-hmm"}
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

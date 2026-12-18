@@ -1,1 +1,13 @@
 /data/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+/figures/
+/paper.aux
+/paper.bbl
+/paper.blg
+/paper.f*
+/paper.log
+/paper.out
+/paper.pdf

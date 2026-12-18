@@ -122,3 +122,12 @@ the manuscript. It found an issue with undefined estimates inheriting
 values from a larger group. This was corrected and regression tested
 before analysing the real HDRA subset. Any pooled rice uncertainty should
 combine sufficient statistics by accession across arms before resampling.
+
+**First rice comparison complete (job 11).** The draft includes the first
+10,000 sites of chromosome 2 left for four masked targets. The two
+historical single-query pilots are diagnostics only. The tmux session
+`report-queue` on the original VM waits for the remaining staged data
+checks, then runs jobs 12–42. Inspect data/work/queue.log and queue.jsonl.
+The final local output goes to data/work/summary for review. These files
+and all raw measurements are disposable until pushed. On a replacement VM
+follow README.md from the beginning with the same input manifest.

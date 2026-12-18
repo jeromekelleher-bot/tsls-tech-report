@@ -144,7 +144,9 @@ on one genealogy and mask.
 \paragraph{Scope of this draft.}
 The initial results cover the two smallest reference panels. Larger
 panels are needed to characterise scaling over the full range.
-The rice threading example uses a short window on chromosome 2.
+For rice we start with 10,000 sites at the left end of chromosome 2,
+including 174 HDRA markers. We use four pseudo-array targets from the
+held-out set. Threading uses the first 2,048 sites of the same interval.
 Comparisons on complete rice arms and the historical matcher evaluation
 are outside this first set of results.
 
@@ -184,6 +186,12 @@ haplotypes after index construction.}
 \label{fig:viterbi}
 \end{figure}
 
+On the estimated rice ARG, matching eight held-out haplotypes to
+37,870 reference haplotypes took 0.91 seconds after setup and gave 42
+parent changes and 47 mismatches. Preparing the short interval from the
+full reference dominated the 22.65-second batch. This distinction matters
+when an application reuses an index across many batches.
+
 \section{Imputation}
 
 Given phased observations, we can average over paths. Let $\alpha_j(v)$
@@ -211,6 +219,12 @@ The lower error came at a higher computational cost at this panel size.
 haplotypes. Time per haplotype includes reference export for Beagle.}
 \label{fig:imputation}
 \end{figure}
+
+In rice the phased allele RMSEs were nearly identical, 0.0565 for
+\tsls{} and 0.0567 for Beagle. The paired interval for the difference
+spanned $-0.0069$ to $0.0022$. Summing the allele probabilities gave
+dosage RMSEs of 0.0865 and 0.0864. This short interval provides little
+evidence for a difference between the methods.
 
 \section{Phasing}
 
@@ -259,6 +273,11 @@ batch contains four diploids. The primary comparison uses rank four.}
 \label{fig:phasing}
 \end{figure}
 
+The four rice accessions provided only 302 informative links in this
+interval. Relative to the stored phase, \tsls{} made 50 switches and
+Beagle made 53. These disagreement rates include any errors in the
+original sequence phasing.
+
 \section{Joint phasing and imputation}
 
 For an unphased array, the same diploid recursion incorporates missing
@@ -285,6 +304,33 @@ to dense phasing.
 Error is measured in copies of the alternate allele per hidden genotype.}
 \label{fig:joint}
 \end{figure}
+
+Masking the rice sequences to the array left 37 informative links.
+The two methods differed by one switch (12 for \tsls{}, 13 for Beagle).
+The observed dosage errors differed more than when phase was supplied
+(Table~\ref{tab:rice}). Beagle completed each of the three tasks faster
+even after accounting for the shared export. The observed difference
+includes the cost of loading and extracting a window from the full
+tree sequence for each \tsls{} batch.
+\begin{table}[htbp]
+\centering
+\caption{Four rice accessions on chromosome 2 left. Time in seconds per
+batch includes setup. The final column adds 10.90 seconds for VCF export
+to the Beagle time. Phase disagreement counts switches against stored
+WGS phase. Dosage RMSE uses 39,304 hidden genotypes.}
+\label{tab:rice}
+\begin{tabular}{lrrrrr}
+\toprule
+& \multicolumn{2}{c}{Error} & \multicolumn{3}{c}{Time (s)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-6}
+Task & \tsls{} & Beagle & \tsls{} & Beagle & With export \\
+\midrule
+Phased dosage & 0.0865 & 0.0864 & 33.21 & 4.17 & 15.07 \\
+Dense phase (switches) & 50 & 53 & 32.26 & 13.42 & 24.32 \\
+Joint dosage & 0.0868 & 0.0904 & 28.23 & 4.20 & 15.10 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Threading samples into an ARG}
 

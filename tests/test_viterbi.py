@@ -27,3 +27,43 @@ class TestReplay:
         assert [r["switches"] for r in rows] == [0, 0, 1, 1]
         assert all(r["same_score"] and r["errors"] == 0 for r in rows)
         assert all(r["log_score"] == 0 for r in rows[:2])
+
+    @pytest.mark.parametrize("release", [False, True])
+    @pytest.mark.parametrize("alleles", [None, viterbi.DNA])
+    def test_map(self, reference, release, alleles):
+        if release:
+            pytest.importorskip("_tsinfer")
+        queries = np.array([[1, 0, 0]], dtype=np.int8)
+        rates = np.array([0, 0.01, 0.1])
+        work = viterbi.Workload(reference, queries, alleles, 1e-8, rates)
+        rows = list(viterbi.replay(work, release))
+        assert rows[0]["same_score"]
+        odds = rates[1] if alleles else rates[1] / (4 * (1 - rates[1]) + rates[1])
+        assert rows[0]["log_score"] == pytest.approx(np.log(odds))
+
+    def test_strata(self):
+        calls = np.tri(12, 12, dtype=np.int8)
+        ancestral = np.zeros(12)
+        order = viterbi.stratify(calls, ancestral, 9)
+        np.testing.assert_array_equal(order[:3], viterbi.stratify(calls, ancestral, 3))
+        np.testing.assert_array_equal(order // 4, np.tile(np.arange(3), 3))
+
+    def test_mosaics(self):
+        calls = np.arange(24).reshape(6, 4)
+        np.testing.assert_array_equal(
+            viterbi.mosaics(calls), [[0, 1, 10, 11], [12, 13, 22, 23]]
+        )
+
+    def test_hdra_orientation(self, reference, monkeypatch, tmp_path):
+        calls = viterbi.rice.Queries(
+            pos=reference.sites_position,
+            alleles=np.array([["C", "A"], ["A", "C"], ["A", "C"]]),
+            truth=np.empty((3, 0), dtype=np.int8),
+            typed=np.ones(3, dtype=bool),
+            names=["target"],
+            observed=np.array([[0], [1], [-1]], dtype=np.int8),
+        )
+        monkeypatch.setattr(viterbi, "hdra", lambda *args: calls)
+        work = viterbi.rice_queries(tmp_path, "chr2-left-t24", reference, 1, "hdra")
+        np.testing.assert_array_equal(work.queries, [[1, -1, -1]])
+        np.testing.assert_array_equal(work.heterozygotes, [1])

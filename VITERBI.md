@@ -1,68 +1,118 @@
 # Historical sample matching
 
-The optional `legacy` extra builds the historical tsinfer-hmm extension from
-[tsls commit 1d70724](https://github.com/tskit-dev/tsls/tree/1d70724/tsinfer-hmm).
-This package has its own module name. Both matchers run in the same interpreter
-with identical NumPy and tskit builds. The report's other workloads need
-only the standard environment.
-
-Run from the repository root with existing data. For example,
+Use `--legacy release` to run the original tsinfer 0.5.1 C matcher.
+Install its wheel in a separate directory and import only the low-level
+`_tsinfer` extension. This isolates the release's Python dependency on
+Zarr 2 from the Zarr 3 input readers used here.
 
 ```sh
-uv run --locked --extra legacy python src/viterbi.py sc2ts \
-    --queries 4 --penalty 3 --output data/work/virus-k3.csv
-uv run --locked --extra legacy python src/viterbi.py chr2-left-t24 \
-    --queries 4 --mismatch 1e-20 --output data/work/rice-default.csv
+uv pip install --no-deps --target data/tsinfer051 tsinfer==0.5.1
+export PYTHONPATH=data/tsinfer051
+uv run --locked --extra legacy pytest -q tests/test_viterbi.py
 ```
 
-These commands load the original inputs and transform them in memory. Give
-each replicate and parameter setting its own filename. Keep per-query
-outputs local. Compare paired total matching times, stratified by workload
-and parameter. The index construction time repeats on every query row and
-should be counted just once per batch. Match timing includes creating a
-new matcher, executing the HMM and recovering the path. Memory in the CSV
-is the matcher's own reported allocation. Process peak RSS for this command
-covers both engines and data preparation and cannot be attributed to one
-engine.
+The optional project extra also builds a historical **port** of the
+matcher. Use `--legacy port` (default) to reproduce earlier experiments.
+The port originated at [tsinfer 53d7363](https://github.com/tskit-dev/tsinfer/commit/53d7363bc311ada143ae7624d6f44a608018a000),
+317 commits after 0.5.1 according to git describe. It uses MatcherIndexes
+in place of TreeSequenceBuilder. The [initial copy](https://github.com/tskit-dev/tsls/commit/0f201bb527d4bee6b9603f3b21d0dd93a76c00ca)
+was later extended to [handle recurrent mutations](https://github.com/tskit-dev/tsls/commit/e02655c538e0e419b3b4e9bb56925a24754d7adc).
+The extra pins [1d70724](https://github.com/tskit-dev/tsls/tree/1d70724/tsinfer-hmm).
+Keep release and port results separate.
 
-## Inputs and matching conventions
+## Paired comparisons
 
-- For sc2ts, use the two original files named in PLAN.md under data/sc2ts/.
-  Take the first requested alignment columns within the initial 10,000
-  whose sample IDs do not occur among ARG samples. This is a fixed workload,
-  not a population survey. Remove sites with non-ACGT states in the ARG.
-  Encode ambiguous target calls and deletions as missing. Use mismatch
-  probability 0.0125 and the sc2ts switch odds for the chosen penalty k,
-  following [the original benchmark](https://github.com/tskit-dev/tsls/blob/1d70724/benchmarking/engines.py).
-  Convert these odds to the equivalent all-nodes probability for tsls.
-- For rice, load the arm's existing ancestor checkpoint. Query the first
-  homologue of each of the first requested WGS donors in samples.tsv, in
-  inference site order. Recode the VCZ alleles relative to ancestral states.
-  Use the original default recombination probability 0.01 and vary mismatch
-  probability. These are sample-matching workloads, separate from the
-  excluded targets used for accuracy assessment.
-- In both cases the historical engine requires the 0 to 1 vestigial edge.
-  The tsls index omits it while preserving node IDs. Neither engine uses
-  optional pruning. Both return segments from right to left.
-- Score each path relative to a hypothetical path without switches or
-  mismatches. Add log switch odds per switch and log mismatch-to-match
-  probability ratio per mismatch. Report exact parent and breakpoint
-  agreement separately from agreement in score (absolute tolerance 1e-8).
-  Inspect any score disagreement before attributing it to rounding.
+Run one process at a time. The release builder stores several edge indexes
+and can require substantially more memory than the port on large rice arms.
 
-## Archive provenance
-
-The supplied alignment matches the MD5 digest of the
-[public VCZ](https://zenodo.org/records/16314739). Download it with
-
-```bash
-mkdir -p data/sc2ts
-curl -fL https://zenodo.org/records/16314739/files/viridian_mafft_2024-10-14_v1.vcz.zip \
-    -o data/sc2ts/viridian_mafft_2024-10-14_v1.vcz.zip
+```sh
+uv run --locked --extra legacy python src/viterbi.py sc2ts --legacy release \
+    --queries 6 --penalty 3 --output data/work/virus-k3.csv
+uv run --locked --extra legacy python src/viterbi.py sc2ts --legacy release \
+    --queries 3 --penalty 3 --input recombinant --output data/work/mosaics-k3.csv
+uv run --locked --extra legacy python src/viterbi.py chr2-left-t24 --legacy release \
+    --input wgs --queries 4 --mismatch 1e-20 --output data/work/rice-default.csv
+uv run --locked --extra legacy python src/viterbi.py chr2-left-t24 --legacy release \
+    --input masked --map nam --queries 4 --mismatch 1e-8 --output data/work/rice-array.csv
+uv run --locked --extra legacy python src/viterbi.py chr2-left-t24 --legacy release \
+    --input hdra --map nam --queries 4 --mismatch 1e-8 --output data/work/rice-hdra.csv
 ```
 
-The reference used here is the supplied v2.2 archive. Its last provenance
-record identifies sc2ts 1.0.3.dev56 and metadata minimisation. See
-[ISSUES.md](ISSUES.md) for the public access question. The one-query
-smoke runs both selected exact matches. They establish compatibility
-only and are excluded from the timing series.
+Repeat with chr2-right-t40, chr3-left-t34 and chr3-right-t30. Each job
+accepts a zero-based `--offset` and a batch length `--queries`. For example,
+after six queries use `--offset 6 --queries 94` to complete 100 queries
+without repeating them. Use distinct files per batch, parameter set and
+replicate. Keep per-query outputs local.
+
+## Query selection and matching
+
+**SARS-CoV-2.** For the v2.3 ARG, select eight evenly spaced complete
+10,000-column chunks of the Viridian alignment. In each, take up to 128
+columns in stored order with IDs absent from ARG samples. Remove reference
+sites containing non-ACGT states. Treat ambiguous target alleles and deletions
+as missing. Retain queries with at least 99% called sites, sort by the
+number of called differences from the site's ancestral allele and split
+into thirds. Shuffle within each third with NumPy seed 2026 and cycle
+through the thirds in ascending order. These queries cover a range of
+divergences from the ancestral sequence. They can still have exact
+matches among present-day donors. The earlier `--version 2.2` comparison
+used the first absent IDs in the first chunk without stratification.
+
+The alignment supplies no validated recombinant status. As a separate
+stress test `--input recombinant` creates a synthetic mosaic from each
+triplet. Use the first half of the retained sites from the lower-divergence
+query and the remainder from the higher-divergence query. The two source
+column indices appear together in the output. Do not pool these controls
+with measured samples or infer biological recombination from them.
+
+Use mismatch probability 0.0125 with switch odds
+`1.1 * mu^k / (mu^k + (1 - 3*mu)^k)`, following the
+[sc2ts benchmark](https://github.com/tskit-dev/tsls/blob/1d70724/benchmarking/engines.py).
+The conventional k is 3. Use k of 2 and 4 for sensitivity to the
+relative cost of a parent switch. Convert the unweighted odds to the
+equivalent all-nodes probability for tsls. These are exact matching
+passes without the threshold heuristic used for early sc2ts screening.
+
+**Rice.** Each reference is the existing matched ancestor checkpoint
+before adding WGS samples. Keep the same site grid in every condition.
+
+- `wgs` takes the first homologue of each successive donor in samples.tsv.
+- `masked` uses the same phased sequences at markers with an exact HDRA
+  position and allele match. Other observations are missing.
+- `hdra` reads actual array calls in the held-out paired panel's stored order
+  (50 accessions maximum). Use only WGS coordinate and allele labels.
+  Retain homozygotes and mask both NoCall and unphased heterozygotes,
+  counting the latter separately. This measures matching a partial
+  haplotype inferred from homozygous genotypes. It cannot measure phasing
+  or imputation accuracy.
+
+Recode alleles relative to each site's ancestral state. The original
+tsinfer settings are recombination probability 0.01 per interval
+(`--map constant`) and mismatch probability 1e-20. For `--map nam` use the
+same rice genetic map as the prediction study, with Haldane probability
+`(1 - exp(-2d)) / 2` for d in Morgans between consecutive sites.
+Use 1e-20 and 1e-8 to reproduce the mismatch settings in the
+[tsls sample matching benchmark](https://github.com/tskit-dev/tsls/blob/1d70724/benchmarking/README.md).
+
+## Equivalence and measurement
+
+The historical engine requires the 0 to 1 vestigial edge. The tsls index
+omits it and preserves node IDs. For 0.5.1 convert genomic edges to site
+intervals, omit empty intervals and restore paths ordered by child and
+left coordinate. Convert returned breakpoints back to genomic coordinates.
+If 0.5.1 counts fewer eligible nodes than the number of nodes used by
+tsls, adjust the recombination probability to preserve switching odds.
+
+Score paths relative to a hypothetical path without switches or mismatches.
+Add the log switch odds at each breakpoint and the log mismatch-to-match
+probability ratio per mismatch. Report exact parent and breakpoint
+agreement separately from agreement in score (absolute tolerance 1e-8).
+Inspect any score disagreement before attributing it to rounding.
+
+Compare summed matching times for identical query sets, stratified by
+workload, comparator and parameter. Count index construction just once
+per engine and batch. Its time repeats on every query row. Match timing
+includes constructing a new matcher, executing the HMM and recovering
+the path. The rho field records the mean input parameter before conversion.
+Memory in the CSV is the matcher's reported allocation. Process peak RSS
+covers both engines and data preparation.

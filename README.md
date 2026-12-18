@@ -60,3 +60,23 @@ directory before rerunning it. Run `make summarise` to replace the CSVs
 with summaries of local runs, then `make` to render. Check that the local
 set is complete before publishing. Comparisons across machines should
 use independent timings.
+
+## Unattended series
+
+Run `uv run --locked --extra legacy python src/pipeline.py --dry-run` to
+inspect the schedule. Omit `--dry-run` to run it. Use `--start N --stop M`
+for an inclusive range. Run one coordinator, with no overlapping benchmark
+processes. It locks data/work/queue.lock, continues independent jobs on
+failure and records each outcome in data/work/queue.jsonl. Redirect console
+output to a local log. Reinvoke a failed job by number after resolving the
+cause. Historical matcher jobs run afresh when explicitly scheduled.
+Review their score agreement before using the speed ratios. Generate the
+comparison CSV with `uv run --locked --extra legacy python src/pipeline.py
+--summarise-matching`.
+
+For a new series start with a clean data/work/ directory. The schedule
+uses the inputs in the protocol, first the small panels and then progressively
+more expensive jobs. It does not prepare datasets or push results. Keep
+the VM alive until measurements finish and the summaries have been checked
+and pushed. The host needs room for a 28 GB uncompressed VCF at the largest
+Canadian panel size, in addition to the smaller panels and source files.

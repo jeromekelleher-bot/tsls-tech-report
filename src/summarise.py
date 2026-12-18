@@ -105,8 +105,8 @@ def collect(folder):
                 row["total_mib"] = max(row["peak_mib"], export["peak_mib"])
             targets = pairs * (2 if task in ("viterbi", "imputation") else 1)
             row["per_target_s"] = (row["wall_s"] + row["export_s"]) / targets
-            records.append(row)
             if task not in run.TASKS:
+                records.append(row)
                 continue
             if panel is None:
                 panel = common.load(arm, key["sites"], pairs, key["real"])
@@ -132,13 +132,6 @@ def collect(folder):
                         if not meta["paired_neighbours"][name]
                     ]
                 )
-                known = panel.observed >= 0
-                row.update(
-                    observed=int(known.sum()),
-                    discordant=np.count_nonzero(
-                        known & (panel.observed != panel.dosage)
-                    ),
-                )
             for group, idx in groups.items():
                 current = panel
                 predictions = pred
@@ -163,11 +156,13 @@ def collect(folder):
                 )
                 values = estimates(contributions, weights)
                 scores[method, group] = values
-                summary = row if group == "all" else dict(row)
-                if group != "all":
-                    records.append(summary)
+                summary = row.copy()
+                records.append(summary)
+                if current.observed is not None:
                     known = current.observed >= 0
                     summary.update(
+                        typed_sites=current.typed.sum(),
+                        missing=int(current.typed.sum() * size - known.sum()),
                         observed=int(known.sum()),
                         discordant=np.count_nonzero(
                             known & (current.observed != current.dosage)

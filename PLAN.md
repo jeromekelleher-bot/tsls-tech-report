@@ -105,3 +105,20 @@ CSVs, figures/ for rendered figures and tests/ for fast fixture-based tests.
 The default make target builds the paper. Provide separate figure, test,
 preparation and per-application reproduction targets. Document all commands
 as they become available.
+
+## Queue and review checkpoints
+
+The numbered queue in src/pipeline.py covers all five panels and the
+prespecified windows on four rice arms. Jobs 1–10 have finished. Job 11
+uses the first 10,000 chromosome 2 left sites. Record completion of the
+remaining batches in data/work/queue.jsonl and review before adding rows.
+Temporary or failed work must never appear as an observed zero in a figure.
+For every rice arm check consecutive entries of samples.tsv have the same
+sample and individual with phases 0 and 1 before exporting a Beagle VCF.
+This check passed for all four original files on 18 December.
+
+An independent review checked the two smallest Canadian panels against
+the manuscript. It found an issue with undefined estimates inheriting
+values from a larger group. This was corrected and regression tested
+before analysing the real HDRA subset. Any pooled rice uncertainty should
+combine sufficient statistics by accession across arms before resampling.

@@ -78,3 +78,25 @@ Beagle worker reads the staged compressed donor panel directly.
 
 Report the cost of data export separately and exclude accuracy scoring from
 inference time. Keep predictions and individual-level inputs local.
+
+## Unattended queue
+
+Verify staged files with `sha256sum -c inputs.sha256`. Install the isolated
+0.5.1 wheel as in [VITERBI.md](VITERBI.md). On a Linux host with a user
+systemd manager and GNU time, run from the project root.
+
+```sh
+uv run --locked --extra legacy python src/schedule.py --dry-run
+uv run --locked --extra legacy python -u src/schedule.py
+```
+
+The scheduler takes an exclusive lock in data/work/expanded. It identifies
+a series by worker, input manifest, Python, wheel and lockfile digests.
+Recheck inputs before resuming. Each successful stage receives a .done
+record only after the subprocess exits successfully. Failed stages leave
+a .failed marker and log, and independent work continues. Resume with
+the same command. Use --retry after diagnosing failed stages, --limit N
+to stop after N new attempts and --collect-only to refresh the three
+compact CSVs from completed stages. The timings table includes scoring
+as a separate operation. Replays pair the two matchers by condition and
+query number. The quality table includes only completed comparisons.

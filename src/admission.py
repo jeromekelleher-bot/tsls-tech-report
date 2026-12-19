@@ -16,7 +16,7 @@ def capacity(available, primary):
     growth = 0
     for name, cap, current, peak in primary:
         growth += max(estimate(name, cap), peak, current) - current
-    return available - growth - 76
+    return available - growth - 40
 
 
 def priority(name, cap, heavy):
@@ -29,3 +29,31 @@ def priority(name, cap, heavy):
     if not name.startswith("replay/"):
         return 3
     return 4 if cap < 48 else 5
+
+
+def first_limit(name, original):
+    """Use lower first limits for repeatable batches and scoring stages."""
+    if name.startswith("replay/"):
+        if original == 48:
+            if "chr2-left" in name:
+                return 22
+            return 32 if "chr2-right" in name else 28
+        if original == 24:
+            return 20 if "chr2-right" in name else 16
+        if original == 16:
+            return 12
+    if name.endswith(("score", "contrast")):
+        return min(original, 10)
+    return original
+
+
+def retry_limit(name, original, attempted, scope, journal):
+    """Allow one escalation only for a confirmed OOM in the exact scope."""
+    expected = f"{scope}: Failed with result 'oom-kill'."
+    if (
+        attempted == first_limit(name, original)
+        and attempted < original
+        and expected in journal.splitlines()
+    ):
+        return original
+    return None

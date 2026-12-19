@@ -271,3 +271,23 @@ primary starts at 35 active workers across pools. Other pools retain
 their own admission checks. Total hard limits can exceed physical RAM.
 Simultaneous peaks remain a risk. Retain the individual limits, failure
 records and timing checks. This changes scheduling only. No reruns.
+
+### Lower initial limits and retries on 19 December
+
+For subsequent primary starts, reduce projected headroom from 76 to
+40 GiB while retaining the growth charge, pressure check, staggered
+starts and distinct cores. Prefer jobs with smaller first limits.
+Use 12 GiB for ordinary 2L replay, 20 for 2R and 16 for 3L and 3R.
+For masked or HDRA NAM replay start at 22, 32 and 28 GiB respectively.
+Limit score and contrast stages to at most 10 GiB initially. Keep the
+original limits for long solves and for all workers already running.
+The model and sc2ts pools retain their existing policies.
+
+After a failed reduced-limit attempt, require the exact systemd scope's
+OOM result before making one retry at the original limit. Reserve that
+limit for the retry. Preserve failed attempt logs, timing files and
+journal evidence locally. Leave other errors and exhausted retries
+visible. Record the successful attempt's actual limit and elapsed time
+in the timing table. This excludes failed attempts from reported timings
+and can affect comparisons through contention and cache reuse. It changes
+neither scientific inputs nor the set of comparisons.

@@ -427,3 +427,12 @@ and the release pilot. Memory pressure and OOM counters were unchanged.
 Use data/work/ram/check-active.py with the ram/env environment to check
 current capacity. The VM-only transfer snapshots are in ram/transfer-*.json.
 Leave tsls-results.timer active for half-hourly aggregate checkpoints.
+
+### Lower first limits • 19 December
+
+The next primary controller uses src/admission.py for initial limits
+and OOM escalation. Check the VM attempt archive under data/work/ram
+for original logs and scope evidence. Keep existing solves running and
+use only successful receipts for the aggregates. No earlier stage needs
+a rerun. Check both memory pressure and progress in the other two pools
+as the new jobs reach their peaks.

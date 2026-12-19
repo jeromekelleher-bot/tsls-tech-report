@@ -436,3 +436,17 @@ for original logs and scope evidence. Keep existing solves running and
 use only successful receipts for the aggregates. No earlier stage needs
 a rerun. Check both memory pressure and progress in the other two pools
 as the new jobs reach their peaks.
+
+At 19:00 UTC tsls-tight took over primary admission. This supersedes
+the earlier zero-budget instruction. Keep data/work/ram/budget at 1,
+below every bridge job limit. This trips the old tsls-adaptive guard
+so it waits for its worker threads and eventually exits with an
+assertion. Do not restart it. All 20 primary workers retained their
+pins. The new controller started three WGS replays at 16, 16 and
+20 GiB. See data/work/ram/tight.py, tight_policy.py (from 1b5367c),
+tight.log and first-attempts/. Create tight.pause there to pause starts.
+The 19:00 publisher rejected a misplaced test marker. After moving the
+three verified fixture files to ram/retry-fixture the rerun pushed
+8db5e4c. Check the separate model and viral admission gates if host
+availability stays below 152 GiB. Their queues may wait for RAM as the
+new rice jobs grow.

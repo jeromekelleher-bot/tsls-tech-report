@@ -23,6 +23,8 @@ replay/chr2-left-t24-input-hdra-map-constant-mismatch-1e-8-legacy-release-offset
 replay/chr2-left-t24-input-hdra-map-constant-mismatch-1e-8-legacy-release-offset-33-queries-10,tsls,10,18.153802509001252,98.13800098399952,10,0
 replay/chr2-left-t24-input-hdra-map-nam-mismatch-1e-20-legacy-release-offset-0-queries-3,tsinfer-0.5.1,3,330.98892995499773,2331.125534091003,3,0
 replay/chr2-left-t24-input-hdra-map-nam-mismatch-1e-20-legacy-release-offset-0-queries-3,tsls,3,18.865085901001294,51.82325478000348,3,0
+replay/chr2-left-t24-input-hdra-map-nam-mismatch-1e-8-legacy-release-offset-0-queries-3,tsinfer-0.5.1,3,369.427637503999,3292.9993767889937,3,0
+replay/chr2-left-t24-input-hdra-map-nam-mismatch-1e-8-legacy-release-offset-0-queries-3,tsls,3,18.893282226999872,61.22630347199811,3,0
 replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-20-legacy-release-offset-0-queries-3,tsinfer-0.5.1,3,342.865509537,335.6550674920004,3,0
 replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-20-legacy-release-offset-0-queries-3,tsls,3,18.381832987000053,21.741396783000255,3,0
 replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-20-legacy-release-offset-13-queries-10,tsinfer-0.5.1,10,307.385442971,865.6660109020013,10,0
@@ -43,6 +45,8 @@ replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-20-legacy-release-off
 replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-20-legacy-release-offset-73-queries-10,tsls,10,18.89998136199938,70.75580223900033,10,1
 replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-20-legacy-release-offset-83-queries-10,tsinfer-0.5.1,10,382.00402045699957,1097.1556625959965,10,1
 replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-20-legacy-release-offset-83-queries-10,tsls,10,18.882042336997984,71.29170477599473,10,1
+replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-20-legacy-release-offset-93-queries-7,tsinfer-0.5.1,7,377.9240637969997,986.1035243790029,7,0
+replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-20-legacy-release-offset-93-queries-7,tsls,7,18.89862899400032,50.98483381299957,7,0
 replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-8-legacy-release-offset-0-queries-3,tsinfer-0.5.1,3,373.30965734599977,335.6680442650004,3,0
 replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-8-legacy-release-offset-0-queries-3,tsls,3,18.484396618000574,20.515699660999417,3,0
 replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-8-legacy-release-offset-13-queries-10,tsinfer-0.5.1,10,302.9099164950003,1025.9873427250004,10,3
@@ -61,6 +65,10 @@ replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-8-legacy-release-offs
 replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-8-legacy-release-offset-63-queries-10,tsls,10,18.105774460000248,66.78837768699668,10,0
 replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-8-legacy-release-offset-73-queries-10,tsinfer-0.5.1,10,298.50429305299986,1279.1785003469922,10,1
 replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-8-legacy-release-offset-73-queries-10,tsls,10,17.713299766997807,68.50233158700212,10,1
+replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-8-legacy-release-offset-83-queries-10,tsinfer-0.5.1,10,298.76466535299915,1213.8565895249994,10,1
+replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-8-legacy-release-offset-83-queries-10,tsls,10,17.839705225000216,68.7826168109932,10,1
+replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-8-legacy-release-offset-93-queries-7,tsinfer-0.5.1,7,328.5862416529999,1036.856321535004,7,0
+replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-8-legacy-release-offset-93-queries-7,tsls,7,18.315111861000332,50.53337234599894,7,0
 replay/chr2-left-t24-input-masked-map-nam-mismatch-1e-20-legacy-release-offset-0-queries-3,tsinfer-0.5.1,3,338.34061518700037,3115.6533366239964,3,0
 replay/chr2-left-t24-input-masked-map-nam-mismatch-1e-20-legacy-release-offset-0-queries-3,tsls,3,18.60749282600227,59.511622607999016,3,0
 replay/chr2-left-t24-input-masked-map-nam-mismatch-1e-8-legacy-release-offset-0-queries-3,tsinfer-0.5.1,3,349.87313894600084,3436.7411972890004,3,0

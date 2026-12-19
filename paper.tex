@@ -218,33 +218,42 @@ intervals from 10,000 paired diploid resamples.
 At 10,000 donors, site-centred dosage $r^2$ was 0.9895 for \tsls{}
 and 0.9888 for Beagle. The mean per-site $r^2$ was 0.9878 across
 91,892 evaluable sites and 0.9871 across 91,872 sites, respectively.
-The advantage in dosage prediction also extended to hard calls and
-probability scores (Table~\ref{tab:metrics}). These summaries conceal the
-difficulty of identifying rare carriers. At donor minor allele frequencies
-below 0.1\%, both methods exceeded 99.99\% overall concordance but
-detected only 33 of 37 carrier genotypes.
+For both phased and unphased arrays, every pooled measure of dosage
+error, concordance and calibration defined in the Methods also slightly
+favoured \tsls{}.
+Common variants dominate all of these summaries. Sites with a donor minor
+allele frequency of at least 5\% hold 84\% of the hidden genotypes and
+contribute 95\% of the squared dosage error and 99\% of the minor allele
+carriers. Below 0.1\%, both methods exceeded 99.99\% overall
+concordance on phased arrays but detected only 33 of 37 carrier genotypes.
 
-\begin{table}
+Figure~\ref{fig:maf} separates sites by donor minor allele frequency
+in the largest simulated panel available for each task. With phased
+arrays and 100,000 donors, dosage $r^2$ was at least 0.984 for \tsls{}
+in every class. The paired differences from Beagle were small but
+favoured \tsls{} in the three classes above 0.1\%, the largest being
+0.0049 (95\% interval 0.0008 to 0.0101) at frequencies of 0.1--1\%.
+With unphased arrays and 10,000 donors, $r^2$ fell from 0.989 at common
+sites to 0.820 below 0.1\% for \tsls{}, and from 0.988 to 0.841 for
+Beagle. Only 37 carrier genotypes contribute to the rarest class in
+each task (Table~\ref{tab:maf-human}), so it cannot separate the methods.
+
+\begin{figure}
 \centering
-\caption{\textbf{Accuracy at hidden sites on simulated chromosome 20.}
-The same 50 diploids and 10,000 reference haplotypes were used for
-phased and unphased arrays (24,805 markers, 4,924,000 hidden genotypes).
-The phased task uses haploid copying and the unphased task uses
-joint inference. Concordance and sensitivity are percentages.
-Smaller absolute errors, Brier scores and calibration gaps are better.}
-\label{tab:metrics}
-\small
-\IfFileExists{figures/quality-rows.tex}{%
-\begin{tabular}{lrrrr}
-\toprule
-& \multicolumn{2}{c}{Phased} & \multicolumn{2}{c}{Unphased} \\
-\cmidrule(lr){2-3}\cmidrule(lr){4-5}
-Measure & \tsls{} & Beagle & \tsls{} & Beagle \\
-\midrule
-\input{figures/quality-rows.tex}
-\end{tabular}%
-}{\placeholder{47mm}{Run make to generate this table}{quality-rows.tex}}
-\end{table}
+\plotfile[0.44\linewidth]{maf}
+\caption{\textbf{Imputation accuracy by allele frequency on simulated
+chromosome 20.} Site-centred dosage $r^2$ at hidden sites for the same
+50 French Canadian diploids, using conserving \tsls{} inference
+($N_e=10\,000$, mismatch 0.0005, rank four for unphased arrays) and Beagle.
+Left, phased arrays with 100,000 reference haplotypes. Right, joint
+inference from unphased arrays with 10,000. Frequencies are those of the
+panel in use, so sites can change class between plots. The panels differ in
+both task and reference size. Vertical lines show 95\% intervals from
+10,000 paired diploid resamples.
+\emph{Note: the right plot will be replaced with results for 100,000
+reference haplotypes when available.}}
+\label{fig:maf}
+\end{figure}
 
 Across the four rice arms, dosage RMSE for phased synthetic arrays
 ranged from $0.0570$ to $0.0699$ for \tsls{} and from $0.0559$ to $0.0724$
@@ -261,6 +270,34 @@ and Beagle covers the first 100,000 retained sites on each of 2L, 2R,
 3L and 3R.
 Bars show seconds per haplotype and peak memory. Intervals for dosage RMSE and centred $r^2$ use 10,000 paired diploid resamples. All batches ran pinned to distinct cores under concurrent load.}
 \label{fig:rice}
+\end{figure}
+
+Rare variants dominate these totals. Between 76\% and 83\% of hidden
+sites had a donor minor allele frequency below 0.1\%, where errors in
+dosage are small because almost every genotype is homozygous for the
+major allele. Dosage $r^2$ exposes the difficulty
+(Figure~\ref{fig:rice-maf}, top). In this class it ranged across arms from
+0.043 to 0.259 for \tsls{} and from 0.022 to 0.161 for Beagle,
+compared with 0.909 to 0.953 and 0.900 to 0.958 at frequencies of at
+least 5\%. At these common sites the paired intervals favoured Beagle on
+2L and 3L and \tsls{} on 3R, and included zero on 2R. Of the 12
+comparisons at lower frequencies, only two intervals excluded zero, both
+in favour of \tsls{} (below 0.1\% on 3L and 1--5\% on 3R).
+
+\begin{figure}
+\centering
+\plotfile[0.66\linewidth]{rice-maf}
+\caption{\textbf{Rice accuracy by allele frequency.}
+Results for the same 50 paired accessions in the first 100,000 retained
+sites of each arm (L, left and R, right), by minor allele frequency among
+the 37,870 reference haplotypes. Top, site-centred dosage $r^2$ at hidden
+sites for imputation from phased synthetic arrays. Bottom, switch
+disagreement with the stored WGS phase after dense phasing, assigning
+each link between heterozygotes to the frequency of the later one.
+We compare \texttt{tree\_nodes} \tsls{} inference (mismatch 0.001, rank four
+for phasing) with Beagle. Vertical lines show 95\% intervals from 10,000
+paired diploid resamples. Table~\ref{tab:maf-rice} gives the number of carriers and links.}
+\label{fig:rice-maf}
 \end{figure}
 
 \FloatBarrier
@@ -329,6 +366,15 @@ the stored WGS phase, which may itself contain errors.
 Intervals for switch error use 10,000 paired diploid resamples. All batches ran pinned to distinct cores under concurrent load.}
 \label{fig:rice-phasing}
 \end{figure}
+
+Phase disagreement varied less with allele frequency than imputation
+accuracy (Figure~\ref{fig:rice-maf}, bottom). It ranged across arms from
+26.7\% to 37.8\% for \tsls{} and from 33.7\% to 39.4\% for Beagle below
+0.1\%, and from 25.0\% to 31.6\% and 27.0\% to 33.0\% at frequencies of at
+least 5\%. The rarest class contains only 86 to 270 links per arm, and no
+paired interval between methods excluded zero in any class. Since
+the stored phase was itself inferred, disagreement at rare variants may
+reflect errors in either source.
 
 \FloatBarrier
 \subsection{Joint phasing and imputation of array genotypes}
@@ -558,16 +604,73 @@ independent Bernoulli predictions to obtain genotype probabilities.
 Hard calls maximise genotype probability. Carrier sensitivity counts
 the fraction of true minor-allele carriers predicted to carry the
 minor allele. We stratify by reference minor allele frequency using
-cut points 0.001, 0.01 and 0.05. We also report mean absolute dosage
-error and the mean absolute difference between top-call confidence
+cut points 0.001, 0.01 and 0.05, recomputed for each reference panel.
+We compare classes using site-centred $r^2$ because dosage RMSE tends to
+shrink with the variance of the genotypes. The mean per-site $r^2$ is
+unsuitable for comparing methods at rare variants, as it excludes sites with
+constant predictions and these differ between methods.
+Tables~\ref{tab:maf-human} and~\ref{tab:maf-rice} give further measures and
+the number of genotypes behind each class. Non-reference concordance
+depends on which allele is the reference. In the simulation this is the
+ancestral allele, and sites where the derived allele is almost fixed
+dominate the rarest class, so we report it by class only for rice.
+We also report mean absolute dosage error and the mean absolute difference between top-call confidence
 and accuracy across confidence deciles, weighted by call count.
+
+\begin{table}
+\centering
+\caption{\textbf{Imputation accuracy by allele frequency on simulated
+chromosome 20.} The same 50 diploids with phased arrays and 100,000
+reference haplotypes, or unphased arrays and 10,000. Minor allele
+frequencies (MAF) refer to the reference panel. Carriers are hidden
+genotypes with at least one minor allele. IQS is the imputation quality
+score. Sensitivity is the percentage of carriers called as carriers and
+ignores false positives.}
+\label{tab:maf-human}
+\small
+\setlength{\tabcolsep}{4pt}
+\IfFileExists{figures/maf-human-rows.tex}{%
+\begin{tabular}{llrrrrrrrr}
+\toprule
+& & & & \multicolumn{2}{c}{Dosage $r^2$} & \multicolumn{2}{c}{IQS} & \multicolumn{2}{c}{Sensitivity (\%)} \\
+\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}
+Arrays & MAF (\%) & Sites & Carriers & \tsls{} & Beagle & \tsls{} & Beagle & \tsls{} & Beagle \\
+\midrule
+\input{figures/maf-human-rows.tex}
+\end{tabular}%
+}{\placeholder{50mm}{Run make to generate this table}{maf-human-rows.tex}}
+\end{table}
+
+\begin{table}
+\centering
+\caption{\textbf{Rice accuracy by allele frequency.} Imputation from phased
+synthetic arrays for 50 accessions at hidden sites among the first 100,000
+retained sites of each arm. NRC is the percentage of exact genotype matches
+after excluding calls where prediction and truth are both reference
+homozygotes. Links are pairs of successive heterozygotes in the separate dense
+phasing experiment. Other columns are as in Table~\ref{tab:maf-human}.}
+\label{tab:maf-rice}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\IfFileExists{figures/maf-rice-rows.tex}{%
+\begin{tabular}{llrrrrrrrrrrr}
+\toprule
+& & & & \multicolumn{2}{c}{Dosage $r^2$} & \multicolumn{2}{c}{IQS} & \multicolumn{2}{c}{NRC (\%)} & \multicolumn{2}{c}{Sensitivity (\%)} & \\
+\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}\cmidrule(lr){11-12}
+Arm & MAF (\%) & Sites & Carriers & \tsls{} & Beagle & \tsls{} & Beagle & \tsls{} & Beagle & \tsls{} & Beagle & Links \\
+\midrule
+\input{figures/maf-rice-rows.tex}
+\end{tabular}%
+}{\placeholder{80mm}{Run make to generate this table}{maf-rice-rows.tex}}
+\end{table}
 
 \paragraph{Phase accuracy.}
 We count a switch when the inferred
 orientation relative to the reference
 phase changes between consecutive jointly heterozygous calls within an
 individual and region. Dividing by the number of such links gives the
-switch error rate. A global exchange of homologues leaves the score
+switch error rate. Within allele frequency classes, each link belongs to
+the class of its later heterozygote. A global exchange of homologues leaves the score
 unchanged. In rice this measures disagreement with stored WGS phase,
 whereas simulation provides known phase.
 

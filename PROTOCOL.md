@@ -120,3 +120,14 @@ correlation, hard-call concordance, calibration, switches, flips and
 global phase error together. Leave undefined rates blank. Never fill
 a missing cell with an earlier cohort or claim timings for an unmeasured
 workload. See [EXPANDED.md](EXPANDED.md) for execution.
+
+On 19 December the user asked for results by donor minor allele frequency.
+Plot the existing strata for phased imputation and dense phasing on all
+four rice arms, and for imputation in the largest committed Canadian panel
+of each task (100,000 donors phased, 10,000 joint). Use centred r² and
+switch error, and tabulate carriers and links. Keep the pooled figures.
+Replace the pooled table of ten imputation measures, which common variants
+dominate, with r², IQS and carrier sensitivity by frequency class. Give
+non-reference concordance by class only for rice, because near-fixed
+derived alleles dominate it at rare sites in the simulation.
+This reads the committed CSVs. No change to cohorts, strata or runs.

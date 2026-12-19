@@ -1,20 +1,21 @@
 .DEFAULT_GOAL := paper.pdf
 PYTHON := uv run --locked python
-NAMES := viterbi matching imputation phasing joint assays
+NAMES := viterbi matching imputation phasing joint assays maf rice-maf
 NAMES += $(notdir $(wildcard plot_data/rice*))
 FIGURES := $(addprefix figures/,$(addsuffix .pdf,$(NAMES)))
 .PHONY: figures test summarise check-canadian clean
 
 figures/matching.pdf: plot_data/replays.csv
 figures/viterbi.pdf figures/imputation.pdf figures/rice.pdf figures/joint.pdf figures/phasing.pdf: plot_data/timings.csv plot_data/quality.csv
-TABLES := figures/rice-rows.tex figures/quality-rows.tex
+figures/maf.pdf: plot_data/quality.csv
+TABLES := figures/rice-rows.tex figures/maf-human-rows.tex figures/maf-rice-rows.tex
 
 paper.pdf: paper.tex paper.bib $(FIGURES) $(TABLES)
 	latexmk -g -pdf -interaction=nonstopmode -halt-on-error paper.tex
 
 figures: $(FIGURES)
 
-$(TABLES) &: src/plot.py plot_data/quality.csv pyproject.toml uv.lock
+$(TABLES) &: src/plot.py $(wildcard plot_data/*.csv plot_data/*/*.csv) pyproject.toml uv.lock
 	$(PYTHON) src/plot.py tables
 
 figures/assays.pdf: plot_data/array_qc.csv

@@ -22,18 +22,12 @@ Keep release and port results separate.
 
 ## Paired comparisons
 
-The sc2ts commands and sampling description below document the cancelled
-19 December design only. Leave it paused pending redesign. Rice matching
-continues independently.
+These commands are for rice. The sc2ts experiment has its own section below.
 
 Use one pinned core per process tree. The release builder stores several edge indexes
 and can require substantially more memory than the port on large rice arms.
 
 ```sh
-uv run --locked --extra legacy python src/viterbi.py sc2ts --legacy release \
-    --queries 3 --penalty 3 --output data/work/virus-k3.csv
-uv run --locked --extra legacy python src/viterbi.py sc2ts --legacy release \
-    --queries 3 --penalty 4 --input recombinant --output data/work/mosaics-k4.csv
 uv run --locked --extra legacy python src/viterbi.py chr2-left-t24 --legacy release \
     --input wgs --queries 4 --mismatch 1e-20 --output data/work/rice-default.csv
 uv run --locked --extra legacy python src/viterbi.py chr2-left-t24 --legacy release \
@@ -49,37 +43,6 @@ without repeating them. Use distinct files per batch, parameter set and
 replicate. Keep individual genotypes local. Partial batches are checkpoints only.
 
 ## Query selection and matching
-
-**SARS-CoV-2.** For the v2.3 ARG, select eight evenly spaced complete
-10,000-column chunks of the Viridian alignment. In each, take up to 128
-columns in stored order with IDs absent from ARG samples. Remove reference
-sites containing non-ACGT states. Treat ambiguous target alleles and deletions
-as missing. Retain queries with at least 99% called sites, sort by the
-number of called differences from the site's ancestral allele and split
-into thirds. Shuffle within each third with NumPy seed 2026 and cycle
-through the thirds in ascending order. These queries cover a range of
-divergences from the ancestral sequence. They can still have exact
-matches among present-day donors. The earlier `--version 2.2` comparison
-used the first absent IDs in the first chunk without stratification.
-
-Use the same 100 measured queries at penalties 2, 3 and 4. The alignment
-supplies no validated recombinant status. For the separate penalty-4
-stress test, `--input recombinant` takes up to 256 absent columns per
-chunk before applying the same filters and stratification. Make 100
-mosaics from the first 100 triplets. For both inputs start with three
-queries, extend to 12, then add batches of up to ten through 100.
-Use the first half of the retained sites from the lower-divergence
-query and the remainder from the higher-divergence query. The two source
-column indices appear together in the output. Do not pool these controls
-with measured samples or infer biological recombination from them.
-
-Use mismatch probability 0.0125 with switch odds
-`1.1 * mu^k / (mu^k + (1 - 3*mu)^k)`, following the
-[sc2ts benchmark](https://github.com/tskit-dev/tsls/blob/1d70724/benchmarking/engines.py).
-The conventional k is 3. Use k of 2 and 4 for sensitivity to the
-relative cost of a parent switch. Convert the unweighted odds to the
-equivalent all-nodes probability for tsls. These are exact matching
-passes without the threshold heuristic used for early sc2ts screening.
 
 **Rice.** Each reference is the existing matched ancestor checkpoint
 before adding WGS samples. Keep the same site grid in every condition.
@@ -127,3 +90,95 @@ includes constructing a new matcher, executing the HMM and recovering
 the path. The rho field records the mean input parameter before conversion.
 Memory in the CSV is the matcher's reported allocation. Process peak RSS
 covers both engines and data preparation.
+
+## sc2ts by distance and threshold
+
+[PROTOCOL.md](PROTOCOL.md) gives the design. Place the v2.3 ARG and the
+Viridian alignment in data/sc2ts/, check them against inputs.sha256 and set
+PYTHONPATH for tsinfer 0.5.1 as above. Create the queries once.
+
+```sh
+uv run --locked --extra legacy python src/budgets.py prepare
+```
+
+This writes data/work/budgets/queries.npz and refuses to overwrite it. Check
+the number of rejected samples and the range of missing sites that it prints.
+Keep the file local, since it holds individual genotypes.
+
+Each `run` matches eight queries, one for each number of mutations, at all
+four thresholds with one engine. The 20 jobs (engines `tsls` and
+`tsinfer-0.5.1`, batches 0 to 9) are independent and can run in any order.
+
+```sh
+uv run --locked --extra legacy python src/budgets.py run \
+    --engine tsinfer-0.5.1 --batch 0 --output data/work/budgets/tsinfer-0.csv
+```
+
+Scheduling is up to the worker. Pin each process to its own idle core and
+leave the active queue undisturbed. Start with batch 0 of each engine to size
+the memory limits and the rest of the run. Batches of the cancelled k = 4
+design, with both engines in one process, peaked at 8 to 17 GiB. They took
+138 s per measured query in tsinfer and 3.4 s in tsls, without pruning.
+
+```sh
+uv run --locked --extra legacy python src/budgets.py summarise \
+    data/work/budgets/*.csv --output data/work/budgets/summary
+```
+
+This writes matching.csv, with a row per match, and summary.csv, with a row
+per engine, threshold and number of mutations. It prints how many of the
+640 matches are present. Publish only complete results, in
+plot_data/budgets/.
+
+- `wall_s` covers creating the matcher, the HMM and recovering the path.
+  `setup_s` is the part spent creating the matcher. `index_s` is the cost
+  of the index, repeated on every row of a batch.
+- `traceback_mib` is the matcher's own count of its traceback. Neither engine
+  includes its other working memory. `rss_peak_mib` is the process peak
+  during the match, including the index and the ARG, and `rss_before_mib`
+  is the memory in use just before it.
+- `optimal` counts the paths that score as well as the same engine's
+  unpruned path. `same_score` and `same_path` compare the engines at the
+  same threshold, over the `paired` queries that both have completed.
+
+Both engines compare the threshold with a node's value relative to the best
+node. tsinfer raises a lower value to the threshold, and tsls drops it to the
+smallest value there is. Both return an optimal path if there is one within
+the budget. They can return different paths if there is not.
+
+## Archived sc2ts design
+
+This describes the runs in [plot_data/sc2ts](plot_data/sc2ts/README.md),
+cancelled on 19 December and replaced by the experiment above. Do not
+schedule them. They used `src/viterbi.py sc2ts`.
+
+For the v2.3 ARG, select eight evenly spaced complete
+10,000-column chunks of the Viridian alignment. In each, take up to 128
+columns in stored order with IDs absent from ARG samples. Remove reference
+sites containing non-ACGT states. Treat ambiguous target alleles and deletions
+as missing. Retain queries with at least 99% called sites, sort by the
+number of called differences from the site's ancestral allele and split
+into thirds. Shuffle within each third with NumPy seed 2026 and cycle
+through the thirds in ascending order. These queries cover a range of
+divergences from the ancestral sequence. They can still have exact
+matches among present-day donors. The earlier `--version 2.2` comparison
+used the first absent IDs in the first chunk without stratification.
+
+Use the same 100 measured queries at penalties 2, 3 and 4. The alignment
+supplies no validated recombinant status. For the separate penalty-4
+stress test, `--input recombinant` takes up to 256 absent columns per
+chunk before applying the same filters and stratification. Make 100
+mosaics from the first 100 triplets. For both inputs start with three
+queries, extend to 12, then add batches of up to ten through 100.
+Use the first half of the retained sites from the lower-divergence
+query and the remainder from the higher-divergence query. The two source
+column indices appear together in the output. Do not pool these controls
+with measured samples or infer biological recombination from them.
+
+Use mismatch probability 0.0125 with switch odds
+`1.1 * mu^k / (mu^k + (1 - 3*mu)^k)`, following the
+[sc2ts benchmark](https://github.com/tskit-dev/tsls/blob/1d70724/benchmarking/engines.py).
+The conventional k is 3. Use k of 2 and 4 for sensitivity to the
+relative cost of a parent switch. Convert the unweighted odds to the
+equivalent all-nodes probability for tsls. These are exact matching
+passes without the threshold heuristic used for early sc2ts screening.

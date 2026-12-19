@@ -18,13 +18,12 @@ def vit (s : N → K) (T : ℕ → N → N → K) (e : ℕ → N → K) : ℕ �
   | 0, v => s v * e 0 v
   | m + 1, v => univ.sup' univ_nonempty (fun u => vit s T e m u * T (m + 1) u v) * e (m + 1) v
 
-/-- `p` is a possible traceback: it ends at a node of maximum value and each earlier node
+/-- `p` is a possible traceback through the values `V`: it ends at a node of maximum value and each earlier node
 attains the maximum in the recursion for the node after it. Ties are broken arbitrarily. -/
-def IsTraceback (s : N → K) (T : ℕ → N → N → K) (e : ℕ → N → K) (m : ℕ)
-    (p : Fin (m + 1) → N) : Prop :=
-  (∀ u, vit s T e m u ≤ vit s T e m (p (Fin.last m))) ∧
-    ∀ (j : Fin m) (u : N), vit s T e j u * T (j + 1) u (p j.succ) ≤
-      vit s T e j (p j.castSucc) * T (j + 1) (p j.castSucc) (p j.succ)
+def IsTraceback (V : ℕ → N → K) (T : ℕ → N → N → K) (m : ℕ) (p : Fin (m + 1) → N) : Prop :=
+  (∀ u, V m u ≤ V m (p (Fin.last m))) ∧
+    ∀ (j : Fin m) (u : N), V j u * T (j + 1) u (p j.succ) ≤
+      V j (p j.castSucc) * T (j + 1) (p j.castSucc) (p j.succ)
 
 variable {s : N → K} {T : ℕ → N → N → K} {e : ℕ → N → K}
 
@@ -56,14 +55,14 @@ theorem pathWeight_eq_vit (m : ℕ) (p : Fin (m + 1) → N)
 
 /-- Every traceback is a path of maximum weight. -/
 theorem traceback_optimal (hT : ∀ j u v, 0 ≤ T j u v) (he : ∀ j v, 0 ≤ e j v) {m : ℕ}
-    {p : Fin (m + 1) → N} (hp : IsTraceback s T e m p) (q : Fin (m + 1) → N) :
+    {p : Fin (m + 1) → N} (hp : IsTraceback (vit s T e) T m p) (q : Fin (m + 1) → N) :
     pathWeight s T e m q ≤ pathWeight s T e m p :=
   (pathWeight_le_vit hT he m q).trans
     ((hp.1 _).trans (pathWeight_eq_vit m p hp.2).ge)
 
 /-- A traceback always exists. -/
 theorem exists_traceback (s : N → K) (T : ℕ → N → N → K) (e : ℕ → N → K) (m : ℕ) :
-    ∃ p, IsTraceback s T e m p := by
+    ∃ p, IsTraceback (vit s T e) T m p := by
   have step : ∀ (m : ℕ) (v : N), ∃ p : Fin (m + 1) → N, p (Fin.last m) = v ∧
       ∀ (j : Fin m) (u : N), vit s T e j u * T (j + 1) u (p j.succ) ≤
         vit s T e j (p j.castSucc) * T (j + 1) (p j.castSucc) (p j.succ) := by

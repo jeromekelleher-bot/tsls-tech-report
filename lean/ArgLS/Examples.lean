@@ -1,3 +1,4 @@
+import ArgLS.Pruning
 import ArgLS.Rank
 
 /-!
@@ -57,5 +58,40 @@ example : mat (histories 1 1) 0 1 + mat (histories 1 1) 1 0 ≠ 2 * exact 1 (0, 
 example : ∑ u, ∑ v, mat (histories 1 2) u v ≠ ∑ x, exact 2 x := by decide +kernel
 
 example : ∑ u, ∑ v, mat (histories 2 2) u v = ∑ x, exact 2 x := by decide +kernel
+
+/-! ### Pruning with too small a budget -/
+
+/-- Three sites, and a query with allele 1 at each. Donor 0 matches it at the first site only, and
+donor 1 at the other two. -/
+def pruningPanel : Panel (Fin 2) Bool ℚ where
+  toGenealogy := twoDonors.withRate fun _ => 1 / 1000
+  alleles _ := univ
+  allele j u := if j = 0 then u = 0 else u = 1
+  allele_mem _ _ := mem_univ _
+  μ _ := 1 / 10
+
+def query (_ : ℕ) : Option Bool := some true
+
+/-- The weight of a path. -/
+def weight (p : Fin 3 → Fin 2) : ℚ :=
+  pathWeight (pruningPanel.start .allNodes) (pruningPanel.trans .allNodes)
+    (pruningPanel.emit query) 2 p
+
+/-- The values kept with a budget of `b`, for mismatch odds 1/9 and switch odds 1/1999. -/
+def kept (b : ℕ) : ℕ → Fin 2 → ℚ :=
+  prunedVit (dropBelow (budget (1 / 9) (1 / 1999) 3 b)) (pruningPanel.start .allNodes)
+    (pruningPanel.trans .allNodes) (pruningPanel.emit query)
+
+/-- With a budget of zero, traceback can return donor 0, at a cost of two. This is over the budget,
+and donor 1 is a better path. -/
+example : IsTraceback (kept 0) (pruningPanel.trans .allNodes) 2 ![0, 0, 0] ∧
+    pruningPanel.cost query 3 (m := 2) ![0, 0, 0] = 2 ∧
+    weight ![0, 0, 0] < weight ![1, 1, 1] := by
+  unfold IsTraceback; decide +kernel
+
+/-- With a budget of one, traceback returns donor 1, at a cost of one. -/
+example : IsTraceback (kept 1) (pruningPanel.trans .allNodes) 2 ![1, 1, 1] ∧
+    pruningPanel.cost query 3 (m := 2) ![1, 1, 1] = 1 := by
+  unfold IsTraceback; decide +kernel
 
 end ArgLS.Examples

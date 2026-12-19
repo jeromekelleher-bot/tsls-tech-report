@@ -33,6 +33,7 @@ checks every proof, since warnings (including `sorry`) are errors.
 | Chain.lean | Path weights, forward and backward recursions, posteriors |
 | Viterbi.lean | Viterbi recursion and traceback |
 | Model.lean | The three transition models, emissions, imputation |
+| Pruning.lean | Viterbi pruning and the cost budgets used by sc2ts |
 | Diploid.lean | Pairs of donors, unphased genotypes, dosage |
 | Rank.lean | Phase histories, merging and its error |
 | Examples.lean | Small exact calculations |

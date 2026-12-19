@@ -111,6 +111,35 @@ Traceback from a maximising final node gives intervals of copying and
 the mismatches needed to reproduce the query. A long copied interval can
 span many changes of tree.
 
+Most nodes soon fall far behind the best one. Pruning with threshold
+$\theta$ discards each node $v$ with
+$V_j(v)<\theta\max_{u\in S_j}V_j(u)$, which reduces the number of distinct
+scores to store and update. It can also discard the best path. The
+threshold must therefore be chosen so that we can tell when this has not
+happened.
+
+Adding samples to a SARS-CoV-2 ARG with \texttt{sc2ts} \cite{sc2ts}
+relies on such a threshold, because most new genomes closely resemble one
+already present. The
+\href{https://github.com/tskit-dev/sc2ts/blob/1d9c450c8962a8d779332930aeeb3ed38b3e8702/sc2ts/inference.py}{current
+version} defines the cost of a path as its number of mismatches plus $k$
+for each switch. Let $\varepsilon$ be the mismatch-to-match weight ratio
+and $q$ the switch-to-stay ratio. For a budget $b$ the threshold is the
+smallest weight among the ways to spend it,
+\[
+ \theta_b=\min_{0\le t\le\lfloor b/k\rfloor}\varepsilon^{\,b-kt}q^t.
+\]
+If any path costs at most $b$, pruning with $\theta_b$ returns a path of
+maximum weight (Section~\ref{sec:formal}). A returned path within the
+budget is therefore known to be optimal without an unpruned run.
+
+The samples for each day are matched in up to three passes. The first uses
+$b=1$. Samples whose path costs more than one are matched again with
+$b=2$. If the new path costs $c>2$, the sample is matched a last time with
+$b=c$. That path shows that the budget can be met, so the last pass is
+also optimal. Close matches are thus found with a strict threshold, and
+only distant samples need a looser one.
+
 The human scaling experiment measures the cost of matching dense
 haplotypes as the reference grows. A second experiment replays a step
 in ARG inference. For \texttt{sc2ts} \cite{sc2ts} we select aligned
@@ -578,6 +607,21 @@ copy $v$ at site $j$, which gives the expression for $p_j$. Every Viterbi
 traceback has maximum weight, however ties are broken. Missing observations
 cancel from posterior probabilities when $m_j\neq0$.
 
+\paragraph{Pruning.}
+Suppose that $A_j\mu_j\le1$, so that a mismatch never outweighs a match.
+Every path then weighs at most as much as an ideal path, which need not
+exist, that never switches or mismatches. Extending a path cannot increase
+its weight relative to this ideal. If the weight of some path is at least
+$\theta$ times the ideal, no prefix of an optimal path is discarded, and
+every traceback after pruning has maximum weight. A path with $a$ mismatches
+and $t$ switches weighs at least $\varepsilon^a q^t$ times the ideal, where
+$\varepsilon$ and $q$ are at most the ratios at every site. This gives the
+guarantee for $\theta_b$ with whole $k>0$ in all three models, counting a return to a node
+after a gap as a switch. The optimum is the path of greatest weight, and
+may differ from the path of least cost, because $q$ need not equal
+$\varepsilon^k$. If no path is within the budget the guarantee
+does not apply, and we include a small example in which the best path is lost.
+
 \paragraph{Rank-limited phasing.}
 The weight matrix for a diploid is the sum over phase histories of products
 of two haploid forward vectors. Each heterozygote after the first doubles
@@ -617,6 +661,8 @@ Forward and backward weights & \texttt{fwd\_mul\_bwd} \\
 Imputation formula & \texttt{Panel.imputation} \\
 Missing observations cancel & \texttt{Panel.posterior\_missing} \\
 Viterbi traceback is optimal & \texttt{traceback\_optimal} \\
+Pruning with a threshold is lossless & \texttt{pruned\_optimal} \\
+Pruning with a cost budget is lossless & \texttt{Panel.budget\_optimal} \\
 Sum over phase histories & \texttt{fwd\_diploid\_eq\_sum\_phase} \\
 Rank $2^b$ is exact for $b+1$ heterozygotes & \texttt{rank\_exact} \\
 Merging preserves each homologue & \texttt{merge\_fst}, \texttt{merge\_snd} \\
@@ -837,6 +883,8 @@ weight relative to a path without mismatches or changes of parent.
 We considered scores equivalent within $10^{-8}$ in absolute log weight.
 Matching time includes initialising a matcher and extracting the path.
 We measured the cost of constructing the reusable index separately.
+We gave neither engine a pruning threshold, so the timings do not include
+the savings from the passes that \texttt{sc2ts} uses in practice.
 
 \small
 \bibliographystyle{unsrt}

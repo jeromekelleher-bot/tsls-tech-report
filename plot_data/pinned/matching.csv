@@ -77,6 +77,8 @@ replay/chr2-left-t24-input-wgs-map-nam-mismatch-1e-8-legacy-release-offset-3-que
 replay/chr2-left-t24-input-wgs-map-nam-mismatch-1e-8-legacy-release-offset-3-queries-10,tsls,10,17.28356469100072,136.76094578899938,10,0
 replay/chr2-right-t40-input-wgs-map-nam-mismatch-1e-20-legacy-release-offset-0-queries-3,tsinfer-0.5.1,3,769.9858279290002,1889.4372626299992,3,0
 replay/chr2-right-t40-input-wgs-map-nam-mismatch-1e-20-legacy-release-offset-0-queries-3,tsls,3,35.589195020999796,61.955481985000006,3,0
+replay/chr2-right-t40-input-wgs-map-nam-mismatch-1e-20-legacy-release-offset-3-queries-9,tsinfer-0.5.1,9,699.3890109490003,5567.507550339,9,0
+replay/chr2-right-t40-input-wgs-map-nam-mismatch-1e-20-legacy-release-offset-3-queries-9,tsls,9,36.858447302998684,198.54702640899995,9,0
 replay/chr3-left-t34-input-wgs-map-nam-mismatch-1e-20-legacy-release-offset-0-queries-3,tsinfer-0.5.1,3,554.8168665940002,1286.8688242890012,3,0
 replay/chr3-left-t34-input-wgs-map-nam-mismatch-1e-20-legacy-release-offset-0-queries-3,tsls,3,26.450685680999413,48.044775156999094,3,0
 replay/chr3-left-t34-input-wgs-map-nam-mismatch-1e-20-legacy-release-offset-3-queries-9,tsinfer-0.5.1,9,485.0432524480002,4171.983896301999,9,0
@@ -117,5 +119,7 @@ replay/sc2ts-input-wgs-penalty-3-legacy-release-offset-3-queries-9,tsinfer-0.5.1
 replay/sc2ts-input-wgs-penalty-3-legacy-release-offset-3-queries-9,tsls,9,0.4983112889985932,23.143483559999368,9,8
 replay/sc2ts-input-wgs-penalty-4-legacy-release-offset-0-queries-3,tsinfer-0.5.1,3,11.565545631999612,633.3110299799996,3,3
 replay/sc2ts-input-wgs-penalty-4-legacy-release-offset-0-queries-3,tsls,3,0.7790461060003508,12.757583071000226,3,3
+replay/sc2ts-input-wgs-penalty-4-legacy-release-offset-12-queries-10,tsinfer-0.5.1,10,8.397465394000392,791.3916666619971,10,10
+replay/sc2ts-input-wgs-penalty-4-legacy-release-offset-12-queries-10,tsls,10,0.5105712509994191,22.67497625899341,10,10
 replay/sc2ts-input-wgs-penalty-4-legacy-release-offset-3-queries-9,tsinfer-0.5.1,9,8.214851031998478,1323.0864756289975,9,9
 replay/sc2ts-input-wgs-penalty-4-legacy-release-offset-3-queries-9,tsls,9,0.528277381999942,29.69981611000003,9,9

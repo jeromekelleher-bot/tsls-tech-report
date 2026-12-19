@@ -1,3 +1,6 @@
 job,host,mode,workers,cpu,memory_gib,started,finished,wall_s,peak_mib,cpu_s
 100-all-masked-conserving-rate1/imputation-study,ip-172-31-15-25,parallel,1,47,12,1797691884.115786,1797691886.9434268,2.8,393.28125,2.8000000000000003
 100-all-masked-conserving-rate1/viterbi-tsls,ip-172-31-15-25,parallel,1,47,12,1797691887.5118024,1797691909.302287,21.76,337.50390625,21.75
+100-all-masked-tree_nodes-rate1/imputation-study,ip-172-31-15-25,parallel,1,47,12,1797691909.8712416,1797691981.7282572,71.83,564.09765625,71.82
+100-all-masked-tree_nodes-rate1/viterbi-tsls,ip-172-31-15-25,parallel,1,47,12,1797691982.2972946,1797692003.626531,21.31,337.3125,21.3
+100-all-masked-conserving-rate0.1/imputation-study,ip-172-31-15-25,parallel,1,47,12,1797692004.196162,1797692077.2019422,72.97,564.01953125,72.96

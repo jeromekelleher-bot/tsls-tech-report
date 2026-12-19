@@ -74,7 +74,7 @@ class TestExpanded:
                 {"paired": ["A", "B"], "paired_neighbours": {"A": ["z"], "B": []}}
             )
         )
-        real = replace(panel, observed=panel.dosage)
+        real = replace(panel, arm="rice", observed=panel.dosage)
         pred = {"tsls": {"dosage": panel.dosage, "gp": np.eye(3)[panel.dosage]}}
         groups = list(expanded.groups(real, pred))
         label, sub, results = groups[1]
@@ -91,3 +91,69 @@ class TestExpanded:
         expanded.export(panel, target)
         for name in ("ref", "imputation", "joint", "phasing"):
             assert (target / f"{name}.vcf").exists()
+
+    def test_synthetic_and_real_use_same_order(self, panel, tmp_path, monkeypatch):
+        monkeypatch.setattr(rice, "ROOT", tmp_path)
+        (tmp_path / "panel.json").write_text(
+            json.dumps(
+                {"paired": ["A", "B"], "paired_neighbours": {"A": ["x"], "B": []}}
+            )
+        )
+        q = rice.Queries(
+            panel.ts.sites_position,
+            None,
+            panel.truth,
+            panel.typed,
+            ["A", "B"],
+            np.full_like(panel.dosage, -1),
+        )
+
+        def cached(*args, **kwargs):
+            assert kwargs["paired"] is True
+            return q
+
+        monkeypatch.setattr(rice, "cached_queries", cached)
+        synthetic, measured = [
+            expanded.rice_panel("rice", None, 2, real, "test", solve=False)
+            for real in (False, True)
+        ]
+        np.testing.assert_array_equal(synthetic.truth, measured.truth)
+        np.testing.assert_array_equal(synthetic.calls("joint"), panel.calls("joint"))
+        assert (measured.calls("joint") == -1).all()
+        _, sub, results = list(
+            expanded.groups(synthetic, {"tsls": {"probabilities": panel.truth}})
+        )[1]
+        assert sub.observed is None
+        np.testing.assert_array_equal(
+            results["tsls"]["probabilities"], panel.truth[:, 2:]
+        )
+        q.names.reverse()
+        with pytest.raises(ValueError, match="panel order"):
+            expanded.rice_panel("rice", None, 2, False, "test", solve=False)
+
+    def test_paired_contrast(self, panel, tmp_path, monkeypatch):
+        monkeypatch.setattr(rice, "ROOT", tmp_path)
+        (tmp_path / "panel.json").write_text(
+            json.dumps(
+                {"paired": ["A", "B"], "paired_neighbours": {"A": ["x"], "B": []}}
+            )
+        )
+        observed = panel.calls("joint")
+        observed[:, 0] = -1
+        real = replace(panel, arm="rice", observed=observed)
+
+        def read(cohort, task, folder, method):
+            dosage = cohort.dosage.copy()
+            if cohort.observed is not None:
+                dosage[~panel.typed, 0] += 1
+            return {method: {"dosage": dosage, "phase": panel.truth[:, ::2]}}
+
+        monkeypatch.setattr(expanded, "read_predictions", read)
+        folder = tmp_path / "rice-hdra"
+        folder.mkdir()
+        expanded.contrast(real, folder, None, {})
+        rows = json.loads((folder / "contrasts.json").read_text())
+        assert len(rows) == 4
+        for row in rows:
+            expected = 0 if row["group"] == "unrelated" else 0.5
+            assert row["delta_mae"] == pytest.approx(expected)

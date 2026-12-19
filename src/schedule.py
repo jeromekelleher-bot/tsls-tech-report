@@ -1,8 +1,9 @@
-"""Resumable, single-process schedule for the expanded report."""
+"""Resumable, single-coordinator schedule for the expanded report."""
 
 import csv
 import dataclasses
 import fcntl
+import itertools
 import json
 import os
 import platform
@@ -10,10 +11,13 @@ import shutil
 import subprocess
 import sys
 import time
+from concurrent import futures
 from pathlib import Path
 
 import click
+import numpy as np
 
+import prepare
 import run
 import summarise
 
@@ -30,9 +34,12 @@ class Job:
     requires: tuple = ()
 
 
-def prediction(arm, task, sites=None, real=False):
+def prediction(arm, task, sites=None, real=False, rank=4):
     cell = f"{arm}-{sites or 'all'}-{'hdra' if real else 'masked'}"
     options = ()
+    if rank != 4:
+        cell += f"-rank{rank}"
+        options += ("--rank", str(rank), "--method", "tsls")
     if sites is not None:
         options += ("--sites", str(sites))
     if real:
@@ -52,6 +59,10 @@ def prediction(arm, task, sites=None, real=False):
             f"{cell}/{label}", args + options, tuple(f"{cell}/{x}" for x in requires)
         )
 
+    if rank != 4:
+        yield stage("tsls")
+        yield stage("score", [task + "-tsls"])
+        return
     if task != "viterbi":
         yield stage("export")
     yield stage("tsls")
@@ -82,14 +93,30 @@ def replay(arm, kind="wgs", setting="nam", mismatch="1e-20", start=0, stop=3):
     return Job("replay/" + "-".join(args[1:]).replace("---", "-"), args)
 
 
+def ranks(n):
+    for rank in (2, 8):
+        for task in ("joint", "phasing"):
+            yield from prediction(n, task, rank=rank)
+
+
+def rice_window(arm, sites):
+    for task in ("imputation", "joint"):
+        yield from prediction(arm, task, sites)
+    yield from prediction(arm, "joint", sites, real=True)
+    cell = f"{arm}-{sites or 'all'}"
+    yield Job(
+        f"{cell}-hdra/contrast",
+        ("expanded", "contrast", arm, f"{cell}-hdra", "--real")
+        + (() if sites is None else ("--sites", str(sites))),
+        (f"{cell}-hdra/joint-score", f"{cell}-masked/joint-score"),
+    )
+    yield from prediction(arm, "phasing", sites)
+
+
 def plan():
     yield replay("sc2ts", setting="3")
     for n in PANELS[:3]:
         yield from prediction(n, "viterbi")
-    for kind in ("wgs", "hdra", "masked"):
-        yield replay(ARMS[0], kind)
-    for arm in ARMS:
-        yield from prediction(arm, "imputation", 10000)
     yield from prediction("10000", "viterbi")
     for n in PANELS[:3]:
         for task in TASKS:
@@ -97,22 +124,23 @@ def plan():
     for k in ("2", "4"):
         yield replay("sc2ts", setting=k)
     yield replay("sc2ts", "recombinant", "3")
-    for kind in ("wgs", "masked", "hdra"):
-        for setting in ("constant", "nam"):
-            for mu in ("1e-20", "1e-8"):
-                yield replay(ARMS[0], kind, setting, mu)
     yield from prediction("100000", "viterbi")
     for arm in ARMS:
         yield from prediction(arm, "joint", 10000, True)
     yield from prediction("1000000", "viterbi")
     for task in TASKS:
         yield from prediction("10000", task)
-        for arm in ARMS:
-            yield from prediction(arm, task, 100000)
+    for n in ("10", "1000"):
+        yield from ranks(n)
     for arm in ARMS:
-        yield from prediction(arm, "joint", 100000, True)
+        yield from rice_window(arm, 100000)
     for task in TASKS:
         yield from prediction("100000", task)
+    yield from ranks("10000")
+    for kind in ("wgs", "masked", "hdra"):
+        for setting in ("constant", "nam"):
+            for mu in ("1e-20", "1e-8"):
+                yield replay(ARMS[0], kind, setting, mu)
     for start, stop in [(0, 3), (3, 12)]:
         for arm in ARMS:
             for kind in ("wgs", "masked", "hdra"):
@@ -120,9 +148,7 @@ def plan():
         for k in ("2", "3", "4"):
             yield replay("sc2ts", setting=k, start=start, stop=stop)
     for arm in ARMS:
-        for task in ("phasing", "imputation", "joint"):
-            yield from prediction(arm, task)
-        yield from prediction(arm, "joint", real=True)
+        yield from rice_window(arm, None)
     for start in range(12, 100, 10):
         for k in ("3", "2", "4"):
             yield replay("sc2ts", setting=k, start=start, stop=min(start + 10, 100))
@@ -145,11 +171,69 @@ def plan():
                     )
 
 
-def execute(root, job, key):
+def memory_gib(job, key):
+    """Reserve the full scope limit, using prior peaks plus headroom."""
+    if job.args[0] == "viterbi":
+        if job.args[1] == "sc2ts":
+            return 12
+        if job.args[3] in ("masked", "hdra") and "nam" in job.args:
+            return 48
+        return 16 if job.args[1] == ARMS[0] else 24
+    _, stage, arm, cell, *args = job.args
+    if stage == "beagle":
+        if arm.isdecimal() and int(arm) <= 10000:
+            return 4
+        return 10 if "-all-" in cell else 5
+    if arm.isdecimal():
+        if int(arm) >= 100000:
+            return 16 if stage == "tsls" else 6
+        return 6 if int(arm) == 10000 else 3
+    if "-all-" in cell:
+        return 40 if stage == "tsls" else 20
+    if stage == "tsls":
+        sites = args[args.index("--sites") + 1]
+        cached = Path("data/rice/cache") / key / f"{arm}-{sites}.trees"
+        if not cached.exists():
+            return 16
+        if "imputation" not in args:
+            return 5
+        return 14
+    return 7
+
+
+def worker_cores():
+    """Choose one allowed CPU per physical core, spreading across L3 caches."""
+    cores = {}
+    for cpu in sorted(os.sched_getaffinity(0)):
+        path = Path(f"/sys/devices/system/cpu/cpu{cpu}")
+        siblings = (path / "topology/thread_siblings_list").read_text()
+        cores.setdefault(siblings, cpu)
+    groups = {}
+    for cpu in cores.values():
+        cache = Path(f"/sys/devices/system/cpu/cpu{cpu}/cache/index3/id")
+        group = cache.read_text() if cache.exists() else "shared"
+        groups.setdefault(group, []).append(cpu)
+    return [
+        cpu
+        for row in itertools.zip_longest(*groups.values())
+        for cpu in row
+        if cpu is not None
+    ]
+
+
+def execute(root, job, key, memory, workers, cpu):
+    scratch = (root / "scratch").resolve()
+    scratch.mkdir(exist_ok=True)
     path = root / job.name
     path.parent.mkdir(exist_ok=True, parents=True)
     script, *args = job.args
-    env = dict(os.environ, OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
+    env = dict(
+        os.environ,
+        OPENBLAS_NUM_THREADS="1",
+        OMP_NUM_THREADS="1",
+        TMPDIR=str(scratch),
+        JAVA_TOOL_OPTIONS=f"-Djava.io.tmpdir={scratch}",
+    )
     if script == "expanded":
         args[2] = str(root / args[2])
         args.extend(["--key", key])
@@ -161,9 +245,10 @@ def execute(root, job, key):
         "--user",
         "--scope",
         "-p",
-        "MemoryMax=12G",
+        f"MemoryMax={memory}G",
         "-p",
         "MemorySwapMax=0",
+        *(["taskset", "--cpu-list", str(cpu)] if cpu is not None else []),
         "/usr/bin/time",
         "-o",
         str(path.with_suffix(".time")),
@@ -174,6 +259,7 @@ def execute(root, job, key):
         f"src/{script}.py",
         *args,
     ]
+    start = time.time()
     with path.with_suffix(".log").open("w") as stream:
         result = subprocess.run(
             command, check=False, env=env, stdout=stream, stderr=subprocess.STDOUT
@@ -183,6 +269,13 @@ def execute(root, job, key):
     wall, rss, user, system = map(float, path.with_suffix(".time").read_text().split())
     record = {
         "job": job.name,
+        "host": platform.node(),
+        "mode": "parallel" if workers > 1 else "serial",
+        "workers": workers,
+        "cpu": cpu,
+        "memory_gib": memory,
+        "started": start,
+        "finished": time.time(),
         "wall_s": wall,
         "peak_mib": rss / 1024,
         "cpu_s": user + system,
@@ -197,6 +290,7 @@ def collect(root):
     times = []
     scores = []
     matches = []
+    contrasts = []
     for path in sorted(root.glob("*/*.done")):
         row = json.loads(path.read_text())
         if path.parent.name == "replay":
@@ -206,35 +300,39 @@ def collect(root):
             for old, new in zip(batch[::2], batch[1::2], strict=True):
                 assert old["query"] == new["query"]
                 assert old["engine"] == "tsinfer-0.5.1" and new["engine"] == "tsls"
+            for match in batch:
+                if "mode" in row:
+                    match.update(
+                        host=row["host"], mode=row["mode"], workers=row["workers"]
+                    )
             matches.extend(batch)
+        elif path.stem == "contrast":
+            contrasts.extend(json.loads(path.with_name("contrasts.json").read_text()))
         elif path.stem.endswith("-score"):
             scores.extend(json.loads(path.with_name(path.stem + "s.json").read_text()))
         elif path.stem.endswith("-tsls"):
             row.update(json.loads(path.with_suffix(".json").read_text()))
         times.append(row)
-    for name, rows in [("timings", times), ("quality", scores), ("replays", matches)]:
+    output = Path("plot_data")
+    if "pinned" in root.parts or any(row.get("mode") == "parallel" for row in times):
+        output = root / "aggregates"
+        output.mkdir(exist_ok=True)
+    for name, rows in [
+        ("timings", times),
+        ("quality", scores),
+        ("replays", matches),
+        ("contrasts", contrasts),
+    ]:
         if rows:
-            summarise.write(Path(f"plot_data/{name}.csv"), rows)
+            summarise.write(output / f"{name}.csv", rows)
 
 
-@click.command()
-@click.option("--dry-run", is_flag=True)
-@click.option("--collect-only", is_flag=True)
-@click.option("--retry", is_flag=True)
-@click.option("--limit", type=int)
-def main(dry_run, collect_only, retry, limit):
-    jobs = list(dict.fromkeys(plan()))
-    if dry_run:
-        for i, job in enumerate(jobs, 1):
-            print(i, job.name)
-        return
-    ROOT.mkdir(exist_ok=True, parents=True)
-    lock = (ROOT / "lock").open("w")
-    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+def inputs():
     sources = [
         Path("src") / f"{s}.py"
         for s in (
             "expanded",
+            "prepare",
             "rice",
             "imputation",
             "common",
@@ -248,41 +346,161 @@ def main(dry_run, collect_only, retry, limit):
         Path("inputs.sha256"),
         *sorted(Path("data/tsinfer051").glob("_tsinfer*.so")),
     ]
+    return files
+
+
+def validate_cohorts():
+    """Verify the production sample order and exclusions before resuming."""
+    root = Path("data/canadian")
+    targets, _ = prepare.select_nodes(np.load(root / "order.npy"))
+    with np.load(root / "test100.npz") as data:
+        np.testing.assert_array_equal(data["target_nodes"], targets)
+        if data["truth"].shape != (123285, 100) or data["typed"].sum() != 24805:
+            raise ValueError("Unexpected Canadian grid")
+    root = Path("data/rice")
+    meta = json.loads((root / "panel.json").read_text())
+    paired = meta["paired"]
+    if len(paired) != 50 or len(set(paired)) != 50:
+        raise ValueError("Expected 50 distinct WGS/HDRA pairs")
+    if sum(bool(meta["paired_neighbours"][name]) for name in paired) != 9:
+        raise ValueError("Unexpected rice sensitivity subset")
+    excluded = set(paired + meta["masked"])
+    if len(excluded) != 100:
+        raise ValueError("Unexpected rice exclusion list")
+    for arm in ARMS:
+        with (root / arm / "samples.tsv").open() as stream:
+            donors = {
+                row["sample_id"] for row in csv.DictReader(stream, delimiter="\t")
+            }
+        if len(donors) != 18935 or donors & excluded:
+            raise ValueError(f"Incorrect donors on {arm}")
+
+
+def ordered_jobs():
+    """Gate each replay extension and each full-arm stage on its pilot."""
+    previous = {}
+    for job in dict.fromkeys(plan()):
+        requires = job.requires
+        if job.args[0] == "viterbi":
+            condition = job.args[:-4]
+            if condition in previous:
+                requires += (previous[condition],)
+            previous[condition] = job.name
+        elif job.name.startswith("chr") and "-all-" in job.name:
+            prefix = job.name.replace("-all-", "-100000-")
+            if job.args[1] in ("tsls", "beagle"):
+                prefix = prefix.rsplit("-", 1)[0] + "-score"
+            requires += (prefix,)
+        yield dataclasses.replace(job, requires=requires)
+
+
+def dispatch(root, jobs, files, key, retry, limit, workers, budget):
+    done = {j.name for j in jobs if (root / j.name).with_suffix(".done").exists()}
+    pending = [
+        j
+        for j in jobs
+        if j.name not in done
+        and (retry or not (root / j.name).with_suffix(".failed").exists())
+    ]
+    available = worker_cores()[:workers] if workers > 1 else [None]
+    running = {}
+    attempted = 0
+    with futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        while True:
+            for job in pending.copy():
+                if len(running) == workers or attempted == limit:
+                    break
+                memory = memory_gib(job, key) if workers > 1 else 12
+                if memory > budget or not done.issuperset(job.requires):
+                    continue
+                if (root / job.name).with_suffix(".hold").exists():
+                    continue
+                if shutil.disk_usage(root).free < 8 * 2**30:
+                    raise click.ClickException("Less than 8 GiB remains")
+                if run.fingerprint(files) + platform.python_version() != key:
+                    raise click.ClickException(
+                        "Worker changed, restart in a fresh directory"
+                    )
+                print(time.ctime(), job.name, memory, "GiB", flush=True)
+                cpu = available.pop(0)
+                future = pool.submit(execute, root, job, key, memory, workers, cpu)
+                running[future] = (job, memory, cpu)
+                budget -= memory
+                pending.remove(job)
+                attempted += 1
+            if not running:
+                print(
+                    len(done), "done,", len(pending), "pending or blocked", flush=True
+                )
+                return
+            completed, _ = futures.wait(running, return_when=futures.FIRST_COMPLETED)
+            changed = False
+            for future in completed:
+                job, memory, cpu = running.pop(future)
+                available.append(cpu)
+                budget += memory
+                failed = (root / job.name).with_suffix(".failed")
+                if future.result():
+                    failed.unlink(missing_ok=True)
+                    done.add(job.name)
+                    changed = True
+                else:
+                    failed.touch()
+                    print("Failed", job.name, flush=True)
+            if changed:
+                try:
+                    collect(root)
+                except (
+                    AssertionError,
+                    KeyError,
+                    ValueError,
+                    OSError,
+                    csv.Error,
+                ) as error:
+                    print("Aggregation failed", repr(error), flush=True)
+
+
+@click.command()
+@click.option("--dry-run", is_flag=True)
+@click.option("--collect-only", is_flag=True)
+@click.option("--retry", is_flag=True)
+@click.option("--limit", type=click.IntRange(min=1))
+@click.option("--workers", type=click.IntRange(min=1), default=1)
+@click.option("--memory-gib", type=click.IntRange(min=48))
+def main(dry_run, collect_only, retry, limit, workers, memory_gib):
+    jobs = list(ordered_jobs())
+    if dry_run:
+        for i, job in enumerate(jobs, 1):
+            print(i, job.name)
+        return
+    ROOT.mkdir(exist_ok=True, parents=True)
+    lock = (ROOT / "lock").open("w")
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    files = inputs()
     key = run.fingerprint(files) + platform.python_version()
+    validate_cohorts()
     root = ROOT / key
-    root.mkdir(exist_ok=True)
+    if workers > 1:
+        root = ROOT / "pinned" / platform.node() / key
+        # Start unfinished work first, interleaving prior timing controls.
+        jobs.sort(
+            key=lambda job: (
+                job.args[0] == "viterbi",
+                (ROOT / key / job.name).with_suffix(".done").exists(),
+            )
+        )
+    root.mkdir(exist_ok=True, parents=True)
     print(root, flush=True)
     if collect_only:
         collect(root)
         return
-    attempted = 0
-    for job in jobs:
-        path = root / job.name
-        if path.with_suffix(".done").exists():
-            continue
-        if not retry and path.with_suffix(".failed").exists():
-            continue
-        if any(
-            not (root / name).with_suffix(".done").exists() for name in job.requires
-        ):
-            continue
-        if shutil.disk_usage(root).free < 8 * 2**30:
-            raise click.ClickException("Less than 8 GiB remains")
-        if run.fingerprint(files) + platform.python_version() != key:
-            raise click.ClickException("Worker changed, restart in a fresh directory")
-        print(time.ctime(), job.name, flush=True)
-        if execute(root, job, key):
-            path.with_suffix(".failed").unlink(missing_ok=True)
-            try:
-                collect(root)
-            except (AssertionError, KeyError, ValueError, OSError, csv.Error) as error:
-                print("Aggregation failed", repr(error), flush=True)
-        else:
-            path.with_suffix(".failed").touch()
-            print("Failed", job.name, flush=True)
-        attempted += 1
-        if attempted == limit:
-            break
+    if workers > 1:
+        if memory_gib is None or workers > len(worker_cores()):
+            raise click.UsageError("Set --memory-gib and stay within available CPUs")
+        available = Path("/proc/meminfo").read_text().split("MemAvailable:")[1]
+        if memory_gib * 2**20 > int(available.split()[0]):
+            raise click.UsageError("Budget exceeds available RAM")
+    dispatch(root, jobs, files, key, retry, limit, workers, memory_gib or 12)
 
 
 if __name__ == "__main__":

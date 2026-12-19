@@ -12,6 +12,7 @@ import tskit
 import beagle
 import common
 import imputation
+import prepare
 import quality
 import rice
 
@@ -21,6 +22,11 @@ TASKS = ["joint", "imputation", "phasing", "viterbi"]
 
 def canadian(arm, sites, pairs):
     with np.load(CANADA / "test100.npz") as data:
+        if pairs == 50:
+            targets, _ = prepare.select_nodes(np.load(CANADA / "order.npy"))
+            np.testing.assert_array_equal(data["target_nodes"], targets)
+            if data["truth"].shape != (123285, 100) or data["typed"].sum() != 24805:
+                raise ValueError("Unexpected chromosome 20 evaluation grid")
         ts = tskit.load(CANADA / f"{arm}.trees")
         if ts.num_samples != int(arm):
             raise ValueError("Mismatched reference panel")
@@ -42,7 +48,10 @@ def canadian(arm, sites, pairs):
 
 
 def rice_panel(arm, sites, pairs, real, key, *, solve):
-    q = rice.cached_queries(arm, n=pairs, stop=sites, paired=real, cache_key=key)
+    q = rice.cached_queries(arm, n=pairs, stop=sites, paired=True, cache_key=key)
+    names = json.loads((rice.ROOT / "panel.json").read_text())["paired"]
+    if q.names != names[:pairs] or len(set(q.names)) != pairs:
+        raise ValueError("Expected paired accessions in panel order")
     ts = (
         rice.reference(arm, sites=sites, cache_key=key) if solve else rice.site_index(q)
     )
@@ -97,7 +106,7 @@ def predict(panel, task, folder, rank, base):
 
 def groups(panel, predictions):
     yield "all", panel, predictions
-    if panel.observed is not None:
+    if not panel.canadian:
         meta = json.loads((rice.ROOT / "panel.json").read_text())
         names = meta["paired"][: panel.truth.shape[1] // 2]
         keep = np.array([not meta["paired_neighbours"][name] for name in names])
@@ -105,22 +114,30 @@ def groups(panel, predictions):
             subpanel = replace(
                 panel,
                 truth=panel.truth[:, keep.repeat(2)],
-                observed=panel.observed[:, keep],
+                observed=None if panel.observed is None else panel.observed[:, keep],
             )
             subset = {
-                name: {key: values[:, keep] for key, values in pred.items()}
+                name: {
+                    key: values[:, keep.repeat(2) if key == "probabilities" else keep]
+                    for key, values in pred.items()
+                }
                 for name, pred in predictions.items()
             }
             yield "unrelated", subpanel, subset
 
 
-def score(panel, task, folder, method, freq, base):
+def read_predictions(panel, task, folder, method):
     predictions = {}
     if method in ("tsls", "both"):
         with np.load(folder / f"{task}-tsls.npz") as data:
             predictions["tsls"] = dict(data)
     if method in ("beagle", "both"):
         predictions["beagle"] = beagle.read(panel, task, folder)
+    return predictions
+
+
+def score(panel, task, folder, method, freq, base):
+    predictions = read_predictions(panel, task, folder, method)
     rows = []
     for group, cohort, results in groups(panel, predictions):
         for engine, pred in results.items():
@@ -139,8 +156,45 @@ def score(panel, task, folder, method, freq, base):
     save_json(folder / f"{task}-scores.json", rows)
 
 
+def contrast(panel, folder, freq, base):
+    """Compare measured minus synthetic joint predictions at the same sites."""
+    synthetic = folder.with_name(folder.name.removesuffix("-hdra") + "-masked")
+    rows = []
+    for engine in ("tsls", "beagle"):
+        measured = read_predictions(panel, "joint", folder, engine)[engine]
+        masked = read_predictions(
+            replace(panel, observed=None), "joint", synthetic, engine
+        )[engine]
+        for group, cohort, results in groups(
+            panel, {"measured": measured, "masked": masked}
+        ):
+            # Use the measured eligibility mask for both sets of phase links.
+            scores = quality.scores(
+                cohort, "joint", results["measured"], freq, comparator=results["masked"]
+            )
+            for score_row in scores:
+                delta = {
+                    k: v
+                    for k, v in score_row.items()
+                    if k.startswith("delta_") or k in ("stratum", "calls", "links")
+                }
+                rows.append(
+                    {
+                        **base,
+                        "group": group,
+                        "method": engine,
+                        "pairs": cohort.truth.shape[1] // 2,
+                        **delta,
+                    }
+                )
+        del measured, masked, results
+    save_json(folder / "contrasts.json", rows)
+
+
 @click.command()
-@click.argument("stage", type=click.Choice(["export", "tsls", "beagle", "score"]))
+@click.argument(
+    "stage", type=click.Choice(["export", "tsls", "beagle", "score", "contrast"])
+)
 @click.argument("arm")
 @click.argument("folder", type=click.Path(path_type=Path))
 @click.option("--task", type=click.Choice(TASKS), default="joint")
@@ -151,6 +205,8 @@ def score(panel, task, folder, method, freq, base):
 @click.option("--rank", type=int, default=4)
 @click.option("--method", type=click.Choice(["both", "beagle", "tsls"]), default="both")
 def main(stage, arm, folder, task, key, sites, pairs, real, rank, method):
+    if stage == "contrast" and not real:
+        raise click.UsageError("Contrasts require the observed HDRA folder")
     if real and (arm.isdecimal() or task != "joint"):
         raise click.UsageError("HDRA requires a rice arm and joint inference")
     if task == "viterbi" and stage != "tsls":
@@ -180,7 +236,10 @@ def main(stage, arm, folder, task, key, sites, pairs, real, rank, method):
         predict(panel, task, folder, rank, base)
     else:
         freq = frequencies(panel, key, sites)
-        score(panel, task, folder, method, freq, base)
+        if stage == "contrast":
+            contrast(panel, folder, freq, base)
+        else:
+            score(panel, task, folder, method, freq, base)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := paper.pdf
 PYTHON := uv run --locked python
-NAMES := viterbi matching imputation rice phasing joint threading assays
+NAMES := viterbi matching imputation phasing joint assays
 FIGURES := $(addprefix figures/,$(addsuffix .pdf,$(NAMES)))
 .PHONY: figures test summarise check-canadian clean
 
@@ -9,7 +9,7 @@ figures/viterbi.pdf figures/imputation.pdf figures/rice.pdf figures/joint.pdf fi
 TABLES := figures/rice-rows.tex figures/quality-rows.tex
 
 paper.pdf: paper.tex paper.bib $(FIGURES) $(TABLES)
-	latexmk -pdf -interaction=nonstopmode -halt-on-error paper.tex
+	latexmk -g -pdf -interaction=nonstopmode -halt-on-error paper.tex
 
 figures: $(FIGURES)
 
@@ -18,14 +18,14 @@ $(TABLES) &: src/plot.py plot_data/quality.csv pyproject.toml uv.lock
 
 figures/assays.pdf: plot_data/array_qc.csv
 
-figures/%.pdf: src/plot.py plot_data/benchmarks.csv pyproject.toml uv.lock
+figures/%.pdf: src/plot.py pyproject.toml uv.lock
 	$(PYTHON) src/plot.py $*
 
 test:
 	uv run --locked --extra legacy pytest -q
 
 summarise:
-	OPENBLAS_NUM_THREADS=1 $(PYTHON) src/summarise.py data/work/runs/*
+	OPENBLAS_NUM_THREADS=1 uv run --locked --extra legacy python src/schedule.py --collect-only
 
 check-canadian:
 	$(PYTHON) src/prepare.py

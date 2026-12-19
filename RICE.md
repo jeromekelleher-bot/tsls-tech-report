@@ -80,19 +80,17 @@ not been repeated.
 
 ## Query conventions
 
-`rice.queries` uses tree-site slices and the first n identifiers in the
-chosen panel. It returns phased WGS truth in site-major order with adjacent
-homologues, and a site-by-individual matrix of unphased array dosages.
-Codes 0 and 1 on haplotypes always index genomic REF and ALT. Supply
-`alleles` to the tsls index, including when ALT is ancestral.
+For evaluation always use `rice.queries(..., n=50, paired=True)`.
+The names and both adjacent WGS haplotypes are in the order of the
+paired list. Reference and alternate alleles use genomic REF and ALT,
+including where ALT is ancestral. Supply this allele list to both engines.
+The typed mask contains exact HDRA matches by coordinate and both alleles.
 
-The default pseudo-array derives its calls from WGS at exact assay
-coordinates and matching REF/ALT. With `paired=True`, the reader streams
-the original GEO matrix, extracts only matching probes and decodes AA,
-AB and BB as 0, 1 and 2. Unknown calls and conflicting duplicate probes
-have dosage −1. The typed mask describes assay availability independent
-of call completeness. Exclude every typed site from hidden-site scoring.
-Keep query extraction outside timed inference.
+For a pseudo-array retain WGS at the mask. For observed arrays read the
+same accessions' AA, AB and BB calls (0, 1, 2) and treat unknown or
+conflicting duplicate calls as missing. Exclude every typed site from
+hidden dosage scoring. Use `paired=False` only to subtract the other
+50 excluded genomes from the source allele counts.
 
 ## Expanded comparison with Beagle
 
@@ -100,7 +98,7 @@ The original 10,000-site pilot exported a VCF from each tree sequence and
 used a uniform effective map. Keep these runs distinct from the following
 comparison. The expanded series transfers the
 [prototype's chromosome 2 settings](https://github.com/jeromekelleher/rice-arg-prototype/tree/78925362dc08f1374c99ca483164bc9dc931c8e9/results/rice-arms).
-The 50 pseudo-array targets contributed to the original parameter selection.
+The 50 accessions in the masked development list contributed to parameter selection.
 The 50 observed-array pairs were reserved for evaluation.
 
 ### Reference and map
@@ -143,11 +141,12 @@ experimental scaling of crossover locations.
 
 Use the first 100,000 retained sites for the initial comparison and then
 the entire arm. Preserve target order, masks and alleles across methods.
-For WGS phasing remove phase from all calls of the 50 pseudo-array targets.
-For imputation keep their typed phase. For joint inference supply unphased
-array counts separately for the pseudo-array and actual-array targets.
+Remove phase from the paired accessions' WGS for dense phasing. Keep
+phase at typed sites for imputation. Compare unphased WGS counts at
+these sites with the same accessions' measured HDRA calls for joint
+inference. The `--real` flag only selects observations.
 
-- `rice.cached_queries(arm, n=50, stop=sites, paired=real, cache_key=key)`
+- `rice.cached_queries(arm, n=50, stop=sites, paired=True, cache_key=key)`
   stores target arrays in `data/rice/cache/`. Supply a key derived from
   source digests and code. Pass `sites=None` for the whole arm.
   `rice.reference(arm, sites=sites, cache_key=key)` caches prefix extracts,

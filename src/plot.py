@@ -16,7 +16,6 @@ TASKS = [
     "imputation",
     "phasing",
     "joint",
-    "threading",
     "matching",
     "rice",
     "assays",
@@ -65,6 +64,8 @@ def predictions(task, *, rice=False):
     for row in load("quality"):
         if (
             row["task"] != task
+            or row["rank"] != "4"
+            or row["pairs"] != "50"
             or row["group"] != "all"
             or row["stratum"] != "all"
             or row["real"] != "False"
@@ -87,7 +88,9 @@ def predictions(task, *, rice=False):
 def scaling(task):
     if task == "viterbi":
         data = [
-            r for r in load("timings") if r["task"] == task and r["arm"].isdecimal()
+            r
+            for r in load("timings")
+            if r["task"] == task and r["arm"].isdecimal() and r["pairs"] == "50"
         ]
         for row in data:
             row["method"] = "tsls"
@@ -129,28 +132,6 @@ def scaling(task):
                 colour,
                 "s" if method == "beagle" else "o",
             )
-            if task != "viterbi" and key in ("per_target_s", "total_mib"):
-                controls = sorted(
-                    [
-                        r
-                        for r in load("benchmarks")
-                        if r["arm"].isdecimal()
-                        and r["task"] == task
-                        and r["rank"] == "4"
-                        and r["method"] == method
-                    ],
-                    key=lambda r: int(r["n"]),
-                )
-                sizes = [int(r["n"]) for r in controls]
-                ax.plot(
-                    sizes,
-                    [float(r[key]) for r in controls],
-                    ls="--",
-                    lw=1.2,
-                    color=colour,
-                    alpha=0.8,
-                )
-                ax.set_xticks(sizes, labels=["10", "100", "1k", "10k", "100k"])
         if key.endswith("_s") or key == "breakpoints":
             ax.set_yscale("log")
             ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:g}"))
@@ -159,39 +140,6 @@ def scaling(task):
             ax.set_ylim(bottom=0)
     if task != "viterbi":
         axes[0, 0].legend(frameon=False, fontsize=9)
-    return fig
-
-
-def threading():
-    data = [
-        r for r in load("benchmarks") if r["arm"].isdecimal() and r["seed"] == "2026"
-    ]
-    fig, axes = plt.subplots(1, 3, figsize=(7, 2.9), layout="constrained")
-    for ax, (key, label) in zip(
-        axes,
-        [
-            ("wall_s", "Batch seconds"),
-            ("edges", "Added edges"),
-            ("mutations", "Terminal mutations"),
-        ],
-        strict=True,
-    ):
-        style(ax, label)
-        for task, name, colour, mark in [
-            ("wgs", "WGS", "tab:blue", "o"),
-            ("prephase", "Pre-phase", "tab:orange", "s"),
-            ("joint", "Joint", "tab:purple", "^"),
-        ]:
-            line(
-                ax,
-                [r for r in data if r["task"] == "thread-" + task],
-                key,
-                name,
-                colour,
-                mark,
-            )
-        ax.set_ylim(bottom=0)
-    axes[0].legend(frameon=False)
     return fig
 
 
@@ -208,43 +156,10 @@ def matching():
             times[engine] = sum(float(r["wall_s"]) for r in group)
         return times["tsinfer-0.5.1"] / times["tsls"]
 
-    fig, (rice, virus) = plt.subplots(1, 2, figsize=(7, 3.55), layout="constrained")
-    for ax in (rice, virus):
-        style(ax, "Matching speedup (fold)")
-        ax.axhline(1, lw=0.9, ls="--", color="0.35")
-        ax.set_ylim(0, 55)
-    rice.set_title("Rice · chromosome 2 left")
+    fig, virus = plt.subplots(figsize=(6.8, 2.7), layout="constrained")
+    style(virus, "Matching speedup (fold)")
+    virus.axhline(1, lw=0.9, ls="--", color="0.35")
     x = np.arange(4)
-    for i, mu in enumerate((1e-20, 1e-8)):
-        values = []
-        for kind, rule in (
-            ("wgs", "constant"),
-            ("wgs", "nam"),
-            ("masked", "constant"),
-            ("hdra", "constant"),
-        ):
-            values.append(
-                speedup(
-                    [
-                        r
-                        for r in rows
-                        if r["dataset"] == "chr2-left-t24"
-                        and r["input"] == kind
-                        and r["map"] == rule
-                        and float(r["mismatch"]) == mu
-                    ]
-                )
-            )
-        bars = rice.bar(
-            x + (i - 0.5) * 0.4,
-            values,
-            width=0.39,
-            color=("tab:blue", "tab:orange")[i],
-            label=(r"$10^{-20}$", r"$10^{-8}$")[i],
-        )
-        rice.bar_label(bars, fmt="%.1f", fontsize=8, padding=2)
-    rice.legend(ncol=2, frameon=False, fontsize=9, loc="upper left")
-    rice.set_xticks(x, ["WGS", "WGS\nNAM", "Masked\nWGS", "HDRA"], fontsize=9)
     virus.set_title("sc2ts · Viridian v2.3")
     values = [
         speedup(
@@ -257,6 +172,7 @@ def matching():
         for kind, k in (("wgs", "2"), ("wgs", "3"), ("wgs", "4"), ("recombinant", "3"))
     ]
     bars = virus.bar(x, values, width=0.68, color=["tab:blue"] * 3 + ["tab:purple"])
+    virus.set_ylim(0, 1.18 * max(values))
     virus.bar_label(bars, fmt="%.1f", fontsize=9, padding=2)
     virus.set_xticks(x, ["k = 2", "k = 3", "k = 4", "Mosaic\nk = 3"], fontsize=9)
     return fig
@@ -265,6 +181,10 @@ def matching():
 def rice_imputation():
     rows = list(predictions("imputation", rice=True))
     labels = sorted({r["arm"] for r in rows})
+    if len(labels) != 4 or len(rows) != 8:
+        raise click.ClickException(
+            "Paired rice imputation requires both methods on all four arms"
+        )
     fig, axes = plt.subplots(2, 2, figsize=(7, 5.2), layout="constrained")
     fields = [
         ("per_target_s", "Seconds / haplotype"),
@@ -350,7 +270,11 @@ def quality_table():
     rows = {
         (r["task"], r["method"]): r
         for r in load("quality")
-        if r["arm"] == "10000" and r["stratum"] == "all" and r["group"] == "all"
+        if r["rank"] == "4"
+        and r["pairs"] == "50"
+        and r["arm"] == "10000"
+        and r["stratum"] == "all"
+        and r["group"] == "all"
     }
     lines = []
     for key, label in [
@@ -383,11 +307,11 @@ def rice_table():
         if r["task"] == "joint"
         and r["arm"].startswith("chr")
         and r["stratum"] == "all"
-        and r["sites"] == ("10000" if r["real"] == "True" else "100000")
+        and r["sites"] == "10000"
+        and r["real"] == "True"
     ]
     lines = []
     for real, group, label in [
-        ("False", "all", "Pseudo-array"),
         ("True", "all", "HDRA"),
         ("True", "unrelated", "HDRA subset"),
     ]:
@@ -416,8 +340,7 @@ def main(names):
         {"font.size": 11, "pdf.fonttype": 42, "axes.labelcolor": "#23343d"}
     )
     OUTPUT.mkdir(exist_ok=True)
-    defaults = [*TASKS[:5], "assays", "tables"]
-    defaults.extend(["matching", "rice"])
+    defaults = [t for t in TASKS if t != "rice"]
     for task in defaults if "all" in names or not names else names:
         if task == "tables":
             quality_table()
@@ -425,8 +348,6 @@ def main(names):
             continue
         if task == "assays":
             fig = assays()
-        elif task == "threading":
-            fig = threading()
         elif task == "matching":
             fig = matching()
         elif task == "rice":

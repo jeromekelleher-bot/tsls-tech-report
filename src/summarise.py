@@ -84,7 +84,7 @@ def collect(folder):
     paired = []
     bins = []
     panel = None
-    for task in ("viterbi", *run.THREADS, *run.TASKS):
+    for task in ("viterbi", *run.TASKS):
         scores = {}
         for method in ("tsls", "beagle"):
             path = folder / (

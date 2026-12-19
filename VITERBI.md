@@ -40,9 +40,9 @@ uv run --locked --extra legacy python src/viterbi.py chr2-left-t24 --legacy rele
 
 Repeat with chr2-right-t40, chr3-left-t34 and chr3-right-t30. Each job
 accepts a zero-based `--offset` and a batch length `--queries`. For example,
-after six queries use `--offset 6 --queries 94` to complete 100 queries
+for WGS after six queries use `--offset 6 --queries 94` to complete 100 queries
 without repeating them. Use distinct files per batch, parameter set and
-replicate. Keep per-query outputs local.
+replicate. Keep individual genotypes local. Partial batches are checkpoints only.
 
 ## Query selection and matching
 
@@ -76,7 +76,10 @@ passes without the threshold heuristic used for early sc2ts screening.
 **Rice.** Each reference is the existing matched ancestor checkpoint
 before adding WGS samples. Keep the same site grid in every condition.
 
-- `wgs` takes the first homologue of each successive donor in samples.tsv.
+- `wgs` takes both homologues of each paired accession in stored order.
+  Query indices 2i and 2i+1 belong to accession i. Masked WGS uses
+  those same indices. Complete 100 queries for each condition. HDRA
+  uses one partial haplotype per accession and ends at 50.
 - `masked` uses the same phased sequences at markers with an exact HDRA
   position and allele match. Other observations are missing.
 - `hdra` reads actual array calls in the held-out paired panel's stored order

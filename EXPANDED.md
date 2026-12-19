@@ -72,9 +72,15 @@ Beagle worker reads the staged compressed donor panel directly.
    records also contain paired differences (tsls minus Beagle).
    `--method tsls` or `--method beagle` scores a single engine without
    paired differences. Scoring replaces the task's previous score file.
-   The observed-array analysis includes an additional `unrelated` group
+   Each rice prediction analysis includes an additional `unrelated` group
    excluding the nine flagged close matches. This label identifies a
    sensitivity analysis and implies no guarantee of unrelatedness.
+
+5. **contrast** uses the measured and synthetic joint predictions after
+   both scores succeed for one arm and interval. The corresponding
+   `contrasts.csv` columns are measured minus synthetic within each
+   method. Both phase calculations use the same jointly heterozygous
+   measured and WGS calls. The mask and hidden dosages are identical.
 
 Report the cost of data export separately and exclude accuracy scoring from
 inference time. Keep predictions and individual-level inputs local.
@@ -96,7 +102,45 @@ Recheck inputs before resuming. Each successful stage receives a .done
 record only after the subprocess exits successfully. Failed stages leave
 a .failed marker and log, and independent work continues. Resume with
 the same command. Use --retry after diagnosing failed stages, --limit N
-to stop after N new attempts and --collect-only to refresh the three
+to stop after N new attempts and --collect-only to refresh the
 compact CSVs from completed stages. The timings table includes scoring
 as a separate operation. Replays pair the two matchers by condition and
 query number. The quality table includes only completed comparisons.
+
+Only rank-four results feed primary prediction curves. Canadian rank
+two and eight use isolated directories and tsls-only scores. Never
+select a cohort from the folder suffix. In rice both `-masked` and
+`-hdra` contain the same 50 paired accessions. A `source_series` field
+on a timing row identifies an independently verified earlier worker
+series. Carry forward only completed Canadian 50-diploid stages, actual
+HDRA stages and unchanged sc2ts replays from the previous series.
+Never copy WGS or masked rice results from the donor or development
+lists. Keep old data directories intact for provenance.
+
+### Parallel production
+
+Use a single coordinator. On the 48-CPU, 369 GiB VM the restart command is
+
+```sh
+mkdir -p data/work/scratch
+TMPDIR="$PWD/data/work/scratch" uv run --locked --extra legacy python -u src/schedule.py --workers 46 --memory-gib 272
+```
+
+The scheduler reserves the full systemd limit for every live stage.
+The limits in `memory_gib` range from 3 GiB for small Canadian jobs
+to 48 GiB for sparse rice NAM replays. Leave room for two independent
+40 GiB diagnostic scopes. Use taskset to pin each worker and its children
+to a distinct core, spreading assignments across L3 caches.
+The original serial mode retains its 12 GiB cap. The coordinator
+rechecks dependencies on completion and collects all successful markers.
+A sibling `.hold` file suspends a pending stage until removed. Failed or
+held stages block descendants. Extend a replay only after the previous
+batch succeeds. Require the corresponding prefix score before launching
+a whole-arm solve. A stage limit counts new launches.
+
+Parallel workers use data/work/expanded/pinned/<host>/<key>/, including
+scratch/ for temporary files and aggregates/ for atomic CSVs. Use the same
+worker options with `--collect-only` after the coordinator stops. Preserve
+the original serial series. The worker count is a ceiling. Use the start
+and finish timestamps to check overlap. Review results before updating
+manuscript CSVs.

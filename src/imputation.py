@@ -1,15 +1,9 @@
-"""Single-process workers for matching, imputation, phasing and placement."""
+"""Single-process workers for matching, imputation, and phasing."""
 
-import json
 import time
-from pathlib import Path
 
-import click
 import numpy as np
 import tsls
-
-import common
-import threading_demo
 
 
 def solve(panel, task, rank=4, *, model="conserving", gp=False):
@@ -55,40 +49,3 @@ def solve(panel, task, rank=4, *, model="conserving", gp=False):
                 pred["gp"][:, i] = result.genotype_probabilities
     metrics["solve_s"] = time.perf_counter() - start
     return metrics, pred
-
-
-def place(panel, mode, seed):
-    truth = panel.truth[:, :2]
-    if panel.alleles is not None:
-        ancestral = tsls.Index(panel.ts).alleles[:, 0]
-        flip = panel.alleles[:, 1] == ancestral
-        truth = np.where(flip[:, None], 1 - truth, truth)
-    return threading_demo.run(
-        panel.ts, truth, panel.typed, panel.rho, panel.mismatch, mode, seed
-    )
-
-
-@click.command()
-@click.argument("arm")
-@click.argument("task")
-@click.argument("folder", type=click.Path(path_type=Path))
-@click.option("--sites", type=int)
-@click.option("--pairs", type=int, default=4)
-@click.option("--real", is_flag=True)
-@click.option("--rank", type=int, default=4)
-@click.option("--seed", type=int, default=2026)
-def main(arm, task, folder, sites, pairs, real, rank, seed):
-    folder.mkdir(parents=True, exist_ok=True)
-    panel = common.load(arm, sites, pairs, real)
-    if task.startswith("thread-"):
-        result = place(panel, task.removeprefix("thread-"), seed)
-    else:
-        result, predictions = solve(panel, task, rank)
-        if predictions:
-            np.savez(folder / "predictions.npz", **predictions)
-    result.update(n=panel.ts.num_samples, sites=panel.ts.num_sites)
-    (folder / "metrics.json").write_text(json.dumps(result, default=int))
-
-
-if __name__ == "__main__":
-    main()

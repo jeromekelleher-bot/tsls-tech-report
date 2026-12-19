@@ -11,6 +11,11 @@ and what it costs. Use the rice prototype to identify final methods and
 limitations. Leave its development history and new algorithm research out
 of the report. Explain each application before presenting measurements.
 
+The Lean code in lean/ is part of the report. It establishes basic
+properties of the model and of the approximations we use. Keep it to the
+model. Never state or imply that it verifies tsls. When a statement in the
+report's formal properties section changes, change the theorem too.
+
 ## Fixed study designs
 
 Keep the design simple. Change one factor per contrast. The protocol is

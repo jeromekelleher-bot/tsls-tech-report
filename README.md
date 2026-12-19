@@ -20,6 +20,26 @@ plots from earlier cohorts cannot appear in their place.
 
 Run `make test` for the quick suite including the historical engine.
 
+## Check the proofs
+
+lean/ states and proves basic properties of the copying model and the
+rank-limited diploid approximation. Install
+[elan](https://github.com/leanprover/elan) and run `make lean`. The first
+run downloads Mathlib and takes about 3 GB of disk. A successful build
+checks every proof, since warnings (including `sorry`) are errors.
+
+| File in lean/ArgLS | Contents |
+| --- | --- |
+| Chain.lean | Path weights, forward and backward recursions, posteriors |
+| Viterbi.lean | Viterbi recursion and traceback |
+| Model.lean | The three transition models, emissions, imputation |
+| Diploid.lean | Pairs of donors, unphased genotypes, dosage |
+| Rank.lean | Phase histories, merging and its error |
+| Examples.lean | Small exact calculations |
+
+The proofs concern the model in exact arithmetic. They make no claim
+about tsls or any other software.
+
 ## Reproduce the experiments
 
 Use Linux with Python 3.12, a C compiler, GNU time and Java 21.

@@ -551,6 +551,82 @@ A parent change required distinct consecutive parent IDs and we
 checked the previous parent's presence at the next retained site.
 We evaluated the full grid on the same targets without selecting a rate.
 
+\subsection{Formal properties of the model}
+\label{sec:formal}
+
+We checked the following statements in Lean~4 with its mathematical
+library Mathlib \cite{lean,mathlib}. The proofs are in the \texttt{lean}
+directory that accompanies this report, and Table~\ref{tab:formal} gives
+their names. They concern the model as written here, in exact arithmetic.
+They say nothing about any implementation, or about whether the model
+describes real genomes. They use only the sets of nodes $S_j$ and of
+persisting nodes, so they do not depend on how the genealogy was obtained.
+
+\paragraph{Copying model.}
+The rows of $T_j$ sum to one in the conserving model if $n_j>0$. The
+likelihoods of all haplotypes then sum to one. In the other models they
+sum to the weight that survives to the last site, which is at most one.
+The \texttt{tree\_nodes} and conserving models agree when every node
+persists to the next site. If $r_j,r'_j<1$ give equal switch-to-stay ratios
+in \texttt{all\_nodes} and \texttt{tree\_nodes} at every site, then all
+path weights in the two models differ by the same positive factor. Their
+Viterbi paths and posterior probabilities are therefore identical.
+
+\paragraph{Inference.}
+The product $\alpha_j(v)\beta_j(v)$ is the total weight of the paths that
+copy $v$ at site $j$, which gives the expression for $p_j$. Every Viterbi
+traceback has maximum weight, however ties are broken. Missing observations
+cancel from posterior probabilities when $m_j\neq0$.
+
+\paragraph{Rank-limited phasing.}
+The weight matrix for a diploid is the sum over phase histories of products
+of two haploid forward vectors. Each heterozygote after the first doubles
+the number of histories. The forward recursion with rank $R=2^b$ is thus
+exact for at most $b+1$ observed heterozygotes. With rank one, two
+heterozygotes already suffice to change the matrix. Merging histories with
+weights $w_1,w_2$ and distributions $(p_1,q_1),(p_2,q_2)$ preserves the
+distribution of the donor on each homologue, and removes
+\[
+ \frac{w_1w_2}{w_1+w_2}\,(p_1-p_2)(q_1-q_2)^{\mathsf{T}}
+\]
+from the matrix. Only the dependence between homologues is lost. In every
+model a transition multiplies $\|p_1-p_2\|_1$ by at most $1-r_j$. For the
+conserving model the sum of absolute errors after a run of sites $J$ with
+no observations is at most $(w_1+w_2)\prod_{j\in J}(1-r_j)^2$. An error from
+merging thus fades between markers. We have no such bound across observed
+sites, where the emission weights can amplify a difference, and so no bound
+on the error of a complete analysis.
+
+\begin{table}
+\centering
+\caption{\textbf{Statements checked in Lean.} Names are relative to the
+namespace \texttt{ArgLS}.}
+\label{tab:formal}
+\small
+\begin{tabular}{ll}
+\toprule
+Statement & Theorem \\
+\midrule
+Conserving rows sum to one & \texttt{Genealogy.conserving\_row\_sum} \\
+Haplotype likelihoods sum to one & \texttt{Panel.conserving\_sum\_likelihood} \\
+\quad at most one in every model & \texttt{Panel.sum\_likelihood\_le\_one} \\
+Agreement when all nodes persist & \texttt{Genealogy.treeNodes\_eq\_conserving} \\
+Equal switch ratios, posteriors & \texttt{Genealogy.allNodes\_posterior\_eq} \\
+Equal switch ratios, Viterbi paths & \texttt{Genealogy.allNodes\_le\_iff} \\
+Forward and backward weights & \texttt{fwd\_mul\_bwd} \\
+Imputation formula & \texttt{Panel.imputation} \\
+Missing observations cancel & \texttt{Panel.posterior\_missing} \\
+Viterbi traceback is optimal & \texttt{traceback\_optimal} \\
+Sum over phase histories & \texttt{fwd\_diploid\_eq\_sum\_phase} \\
+Rank $2^b$ is exact for $b+1$ heterozygotes & \texttt{rank\_exact} \\
+Merging preserves each homologue & \texttt{merge\_fst}, \texttt{merge\_snd} \\
+Error of a merge & \texttt{merge\_error} \\
+Transitions shrink differences & \texttt{contraction} \\
+Bound between observations & \texttt{merge\_error\_bound} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{Reference panels and targets}
 
 \paragraph{Simulated human data.}

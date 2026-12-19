@@ -319,3 +319,14 @@ restart the old queue with --retry. The admission budget returned to
 340 GiB. CPU 8 and 16 moved straight to rice jobs. The publisher validates
 the archived completions against the ledger, excludes them from active
 counts and skips the viral figure. Keep rice matching enabled.
+
+### Formal properties • 19 December
+
+The user asked for Lean proofs of basic properties of the model and of
+the rank-limited approximation as part of the report. The code is in
+lean/ on bot branch `lean-model`, with a subsection and a table in
+Methods. All proofs build without `sorry` or extra axioms. The scope is
+the model only, with no claim about tsls. Not covered: the backward pass
+over phase histories, the phase decision between heterozygotes, and any
+error bound across observed sites. Next the user reviews the statements
+in the table.

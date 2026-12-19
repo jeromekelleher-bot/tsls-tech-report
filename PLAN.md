@@ -319,3 +319,19 @@ restart the old queue with --retry. The admission budget returned to
 340 GiB. CPU 8 and 16 moved straight to rice jobs. The publisher validates
 the archived completions against the ledger, excludes them from active
 counts and skips the viral figure. Keep rice matching enabled.
+
+### Formal properties • 19 December
+
+The user asked for Lean proofs of basic properties of the model and of
+the rank-limited approximation as part of the report. The code is in
+lean/ on bot branch `lean-model`, with a subsection and a table in
+Methods. All proofs build without `sorry` or extra axioms. The scope is
+the model only, with no claim about tsls. The user then asked for Viterbi
+pruning and its use in sc2ts (main at 1d9c450), and for the backward pass
+over phase histories and the phase decision. A third request added path
+cost, breakpoints, unobserved sites, known phase and path sampling. A
+fourth added a bound on the error of limited rank, summed over genotypes
+from the model. The mean over sequences with a link to phase needs division by
+their probability. The bound includes an interaction term that needs the exact
+passes. Not covered: a bound for one particular target, and how scores are
+shared along the tree, which needs tree structure in the Lean model. Next the user reviews the statements in the table.

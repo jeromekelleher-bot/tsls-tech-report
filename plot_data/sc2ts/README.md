@@ -1,6 +1,7 @@
 # Partial sc2ts benchmark archive
 
-The experiment stopped on 19 December 2026 pending redesign. These
+The experiment stopped on 19 December 2026 and was replaced by the
+design in [PROTOCOL.md](../../PROTOCOL.md). These
 aggregates preserve 246 paired query comparisons from 28 completed
 batches. They are separate from the paper's earlier pilot and are
 excluded from the manuscript figures.

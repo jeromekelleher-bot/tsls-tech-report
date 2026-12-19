@@ -32,8 +32,11 @@ job,wall_s,peak_mib,cpu_s,arm,n,task,sites,pairs,rank,real,model,index_s,solve_s
 1000-all-masked/phasing-score,12.41,491.4453125,12.4,,,,,,,,,,,,
 1000-all-masked/phasing-tsls,625.92,692.234375,625.86,1000,1000,phasing,123285,50,4,False,conserving,0.3833604240207933,624.4028480449924,,
 1000-all-masked/viterbi-tsls,65.32,548.21484375,65.03,1000,1000,viterbi,123285,50,4,False,conserving,0.3858295269892551,63.541263544990215,29128,1278
+10000-all-masked/export,14.65,1093.03125,14.59,,,,,,,,,,,,
+10000-all-masked/imputation-tsls,1359.96,1225.078125,1359.8,10000,10000,imputation,123285,50,4,False,conserving,1.1941999589907937,1356.3166901700315,,
 10000-all-masked/viterbi-tsls,247.22,1181.94921875,247.12,10000,10000,viterbi,123285,50,4,False,conserving,1.2211164780310355,243.483815176005,7609,664
 100000-all-masked/viterbi-tsls,851.18,2550.828125,849.51,100000,100000,viterbi,123285,50,4,False,conserving,3.481195120024495,840.3674323669984,2408,239
+1000000-all-masked/viterbi-tsls,3305.49,5994.55859375,3294.7400000000002,1000000,1000000,viterbi,123285,50,4,False,conserving,9.71673720999388,3278.1630294669885,577,23
 chr2-left-t24-10000-hdra/export,0.38,69.39453125,0.37,,,,,,,,,,,,
 chr2-left-t24-10000-hdra/joint-beagle,2.22,169.59375,4.220000000000001,,,,,,,,,,,,
 chr2-left-t24-10000-hdra/joint-score,4.65,234.91015625,4.81,,,,,,,,,,,,
@@ -60,6 +63,7 @@ chr3-left-t34-10000-masked/imputation-score,9.66,271.4609375,9.85,,,,,,,,,,,,
 chr3-left-t34-10000-masked/imputation-tsls,170.01,7502.4140625,157.45999999999998,chr3-left-t34,37870,imputation,10000,50,4,False,tree_nodes,0.029274895030539483,148.5515254230122,,
 chr3-right-t30-10000-hdra/export,0.38,69.47265625,0.37,,,,,,,,,,,,
 chr3-right-t30-10000-hdra/joint-beagle,2.16,168.40625,4.19,,,,,,,,,,,,
+chr3-right-t30-10000-hdra/joint-score,4.5,232.7109375,4.699999999999999,,,,,,,,,,,,
 chr3-right-t30-10000-hdra/joint-tsls,200.5,626.33203125,200.14,chr3-right-t30,37870,joint,10000,50,4,True,tree_nodes,0.08045417995890602,199.59816223400412,,
 chr3-right-t30-10000-masked/export,1.81,273.4140625,1.98,,,,,,,,,,,,
 chr3-right-t30-10000-masked/imputation-beagle,1.05,138.44140625,2.03,,,,,,,,,,,,

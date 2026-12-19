@@ -329,22 +329,14 @@ def maf_panel(ax, groups, key, scale=1):
         rows = groups[method]
         y = values(rows, key, scale)
         defined |= np.isfinite(y)
-        pos = x + (j - 0.5) * 0.24
+        pos = x + (j - 0.5) * 0.4
+        ax.bar(pos, y, width=0.36, color=colour, label="Beagle" if j else "tsls")
         ax.vlines(
             pos,
             values(rows, key + "_low", scale),
             values(rows, key + "_high", scale),
-            color=colour,
-            lw=1.5,
-        )
-        ax.plot(
-            pos,
-            y,
-            color=colour,
-            marker="s" if j else "o",
-            lw=0.8,
-            ms=5,
-            label="Beagle" if j else "tsls",
+            color="0.2",
+            lw=1.2,
         )
     for i in np.flatnonzero(~defined):
         ax.text(i, 0.02, "NA", ha="center", transform=ax.get_xaxis_transform())
@@ -394,7 +386,7 @@ def maf():
         style(ax, "Centred dosage $r^2$" if ax is axes[0] else "")
         maf_panel(ax, groups, "r2")
         ax.set_title(title, fontsize=11)
-    axes[0].set_ylim(0.5, 1.01)
+    axes[0].set_ylim(0, 1)
     fig.supxlabel("Donor minor allele frequency (%)", fontsize=11)
     fig.legend(
         *axes[0].get_legend_handles_labels(),

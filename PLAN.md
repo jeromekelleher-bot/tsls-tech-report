@@ -112,3 +112,22 @@ figures using the expanded series once paired cells are available. For
 each size compare only like target counts and workloads. Explicitly
 label missing cells and any score disagreements. Update captions, text,
 and tables together with the plotted series.
+
+## 19 December manuscript checkpoint
+
+The manuscript now uses the results through 7e09db1. Figure 1 covers
+100 queries through one million donors. Figure 2 reports the first
+three queries per setting with the released 0.5.1 engine. Keep these
+triplets fixed until checking larger paired batches. The 12 GiB failures
+are documented in ISSUES.md. The new Canadian accuracy panels cover 50
+diploids through 10,000 donors for both imputation tasks and 1,000 for
+dense phasing. Separate dashed timing controls reach 100,000 donors.
+Rice phased imputation covers four 100,000-site windows, joint pseudo-array
+results cover three, and observed HDRA results cover four 10,000-site
+windows. These are prefixes, not whole arms.
+
+The next update should check the fourth joint window and dense phasing
+runs, revise the coverage and captions as the paired CSVs grow, and
+retain the separation between rank controls and the 50-diploid series.
+The matching plot intentionally selects the first triplet. Revisit
+that selection and the score and path agreement counts together.

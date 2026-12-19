@@ -383,3 +383,29 @@ data/work/budget-run and its data/work/budgets directory holds the
 queries and preparation log. Use CPUs 39 and 47 for batch 0 with
 28 GiB each. Check both before admitting additional jobs. Use a
 common lock and rotated order as specified in PROTOCOL.md.
+
+### Replacement sc2ts queue at 17:09 UTC
+
+PR 17 includes the rotated order and peak lock at 15dbf22. Both
+batch-zero jobs launched at 17:03. The tsls pilot completed 32 matches
+in 77.41 s with maximum per-match peak RSS of 1,871 MiB. The release
+pilot is running. The tsls-budget-admission service waits for both,
+checks exact scores without pruning and optimality within each budget,
+then admits the remaining 18 jobs on CPUs 39, 47 and 13. These CPUs
+are outside both live pools' allocated sets. CPU 13 was an inherited
+pin and is now free beyond the main pool's first 22 cores. Keep the
+pool reservation at most 80 GiB and allow 128 GiB available beyond
+the reservation. New launches are separated by 20 seconds.
+
+The VM-only coordinator.py, worker.py, logs and local summary are in
+data/work/budget-run/data/work/budgets. The preparation and batch files
+stay private. The original 246 archived comparisons remain untouched.
+The publisher checks the completion marker, 20 jobs, 64 strata and
+paired counts before building a separate figure-budgets draft PR.
+Its budget_figure.py and budget_plot.txt passed a fixture build. Verify
+the real figure and manuscript once complete.
+
+The 2R copying-model imputation attempt exhausted its 8 GiB cgroup.
+The tsls-retry2r service waits on the existing model pool lock for a
+single 16 GiB retry on CPU 15. The first logs and journal are retained
+in data/work/ram/2r-first. Check retry2r.log and keep failures visible.

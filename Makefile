@@ -18,7 +18,7 @@ $(TABLES) &: src/plot.py plot_data/quality.csv pyproject.toml uv.lock
 
 figures/assays.pdf: plot_data/array_qc.csv
 
-figures/%.pdf: src/plot.py pyproject.toml uv.lock
+figures/%.pdf: src/plot.py pyproject.toml uv.lock $(wildcard plot_data/*/*.csv)
 	$(PYTHON) src/plot.py $*
 
 test:

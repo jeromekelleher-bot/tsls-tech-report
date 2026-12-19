@@ -23,8 +23,9 @@ TASKS = [
 ]
 
 
-def load(name):
-    with (SOURCE / f"{name}.csv").open() as stream:
+def load(name, figure=None):
+    folder = SOURCE if figure is None else SOURCE / figure
+    with (folder / f"{name}.csv").open() as stream:
         return list(csv.DictReader(stream))
 
 
@@ -89,7 +90,7 @@ def scaling(task):
     if task == "viterbi":
         data = [
             r
-            for r in load("timings")
+            for r in load("timings", "viterbi")
             if r["task"] == task and r["arm"].isdecimal() and r["pairs"] == "50"
         ]
         for row in data:

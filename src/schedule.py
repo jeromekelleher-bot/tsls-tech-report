@@ -175,7 +175,8 @@ def memory_gib(job, key):
     """Reserve the full scope limit, using prior peaks plus headroom."""
     if job.args[0] == "viterbi":
         if job.args[1] == "sc2ts":
-            return 12
+            # The first nine-query extensions at penalties 3 and 4 exceeded 12 GiB.
+            return 28 if job.args[5] in ("3", "4") else 12
         if job.args[3] in ("masked", "hdra") and "nam" in job.args:
             return 48
         return 16 if job.args[1] == ARMS[0] else 24
@@ -189,7 +190,12 @@ def memory_gib(job, key):
             return 16 if stage == "tsls" else 6
         return 6 if int(arm) == 10000 else 3
     if "-all-" in cell:
-        return 40 if stage == "tsls" else 20
+        if stage != "tsls":
+            return 20
+        # The longest arm is 2R. Phased imputation uses the haploid solver.
+        if "imputation" in args:
+            return 20 if arm == ARMS[1] else 16
+        return dict(zip(ARMS, (24, 40, 32, 32), strict=True))[arm]
     if stage == "tsls":
         sites = args[args.index("--sites") + 1]
         cached = Path("data/rice/cache") / key / f"{arm}-{sites}.trees"

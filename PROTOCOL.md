@@ -120,3 +120,14 @@ correlation, hard-call concordance, calibration, switches, flips and
 global phase error together. Leave undefined rates blank. Never fill
 a missing cell with an earlier cohort or claim timings for an unmeasured
 workload. See [EXPANDED.md](EXPANDED.md) for execution.
+
+### Memory adjustment on 19 December
+
+At the user's request, sample host and worker memory for 30 minutes and
+increase parallelism within the 46-core ceiling. After the diagnostics
+finished, increase the total allowance from 272 to 340 GiB in steps.
+Reserve full per-worker hard limits. Keep existing processes pinned
+with unchanged limits. For future whole-arm rice solves, size the limits
+by arm and solver. For Viridian penalties 3 and 4 use 28 GiB and retry
+the two failed batches with unchanged query ranges. No completed result
+needs a rerun. Record the cap and overlap as before.

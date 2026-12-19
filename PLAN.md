@@ -130,3 +130,15 @@ Keep paper.tex available for the user's parallel edits. Check upstream
 and coordinate manuscript integration before replacing placeholders.
 The pinned queue remains active with its own local aggregates. No new
 timing rows entered the paper at this checkpoint.
+
+### Live memory review • 19 December, 14:10 UTC
+
+The 48-core VM now has no active diagnostic scopes. Sample RAM and
+per-worker scope peaks every ten seconds in data/work/ram/ for 30 minutes.
+At the first sample, 15 workers reserved 268 GiB, used 111 GiB in their
+scopes and left 255 GiB available. Keep the 46-worker ceiling and use at
+most 340 GiB of combined hard limits. Give the two failed sc2ts extensions
+priority, preserving their previous logs and settings. The live handoff
+must count existing workers against both RAM and CPU budgets. Do not
+restart long-running solves. Keep one admission loop and a single writer
+for the provisional aggregates.

@@ -19,6 +19,7 @@ STRATA = {
 }
 RICE_ARMS = ("chr2-left-t24", "chr2-right-t40", "chr3-left-t34", "chr3-right-t30")
 TASKS = [
+    "models",
     "rice-joint",
     "viterbi",
     "imputation",
@@ -467,7 +468,9 @@ def rice_joint():
                         label=("Beagle" if j else "tsls") if i == 0 else None,
                     )
                 elif j == 0 and not any(r[key] for r in rows if r["arm"] == arm):
-                    ax.text(i, 0, "NA", ha="center", va="bottom", color="0.35", fontsize=9)
+                    ax.text(
+                        i, 0, "NA", ha="center", va="bottom", color="0.35", fontsize=9
+                    )
         ax.set_xticks(range(4), [a[3] + a[5].upper() for a in arms])
         ax.set_xlim(-0.5, 3.5)
     fig.legend(
@@ -562,6 +565,77 @@ def maf_tables():
         (OUTPUT / f"maf-{name}-rows.tex").write_text("\n".join(lines) + "\n")
 
 
+def model_sensitivity():
+    rows = [r for r in load("accuracy", "models") if r["stratum"] == "all"]
+    paths = {
+        (r["arm"], r["model"], float(r["rate"])): r for r in load("paths", "models")
+    }
+    fig, axes = plt.subplots(
+        2, 3, figsize=(9.4, 5.4), sharex="col", layout="constrained"
+    )
+    for col, arm in enumerate(("100", "1000", "10000")):
+        axes[0, col].set_title(f"{int(arm):,} donors")
+        nominal = paths[arm, "conserving", 1]
+        for row, (metric, label) in enumerate(
+            (("rmse", "Dosage RMSE"), ("r2", r"Centred $r^2$"))
+        ):
+            ax = axes[row, col]
+            style(ax, label if col == 0 else "")
+            ax.set_xscale("log")
+            ax.ticklabel_format(axis="y", useOffset=False)
+            ax.axvline(
+                float(nominal["all_odds"]),
+                color="0.45",
+                ls=":",
+                label="All nodes at nominal rate",
+            )
+            ax.axvline(
+                float(nominal["tree_odds"]), color="0.45", ls="--", label="Nominal rate"
+            )
+            for model, colour, marker in (
+                ("conserving", "#006a99", "o"),
+                ("tree_nodes", "#bd4b13", "s"),
+            ):
+                batch = sorted(
+                    (r for r in rows if r["arm"] == arm and r["model"] == model),
+                    key=lambda r: float(r["rate"]),
+                )
+                if [float(r["rate"]) for r in batch] != [0.1, 0.3, 1, 3, 10]:
+                    raise ValueError("Incomplete model sweep")
+                x = [
+                    float(paths[arm, model, float(r["rate"])]["tree_odds"])
+                    for r in batch
+                ]
+                y = [float(r[metric]) for r in batch]
+                ax.plot(
+                    x,
+                    y,
+                    marker=marker,
+                    ms=5,
+                    color=colour,
+                    label=model.replace("_", " ").capitalize(),
+                    lw=1.6,
+                )
+                ax.fill_between(
+                    x,
+                    [float(r[metric + "_low"]) for r in batch],
+                    [float(r[metric + "_high"]) for r in batch],
+                    color=colour,
+                    alpha=0.12,
+                )
+    fig.supxlabel("Mean switch-to-stay odds per alternative parent", fontsize=11)
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(
+        handles[::-1],
+        labels[::-1],
+        loc="outside upper center",
+        ncols=4,
+        frameon=False,
+        fontsize=10,
+    )
+    return fig
+
+
 @click.command()
 @click.argument("names", nargs=-1, type=click.Choice(TASKS + ["all"]))
 def main(names):
@@ -571,6 +645,12 @@ def main(names):
     OUTPUT.mkdir(exist_ok=True)
     defaults = TASKS
     for task in defaults if "all" in names or not names else names:
+        if task == "models":
+            model_sensitivity().savefig(
+                OUTPUT / "models.pdf", metadata={"CreationDate": None}
+            )
+            plt.close()
+            continue
         if task == "tables":
             rice_table()
             maf_tables()

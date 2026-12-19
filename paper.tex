@@ -301,6 +301,32 @@ paired diploid resamples. Table~\ref{tab:maf-rice} gives the number of carriers 
 \end{figure}
 
 \FloatBarrier
+\subsection{Sensitivity to the copying model}
+
+When a copying parent disappears, the conserving model redistributes
+its weight among the active nodes. The tree-node model applies the
+ordinary switch weight even in this case. At the nominal Canadian
+rate, the differences in dosage RMSE (conserving minus tree nodes)
+were $-0.00375$, $-0.00424$, $-0.00198$ for 100, 1,000 and 10,000 donors,
+respectively (Figure~\ref{fig:models}). Across these panels,
+0.51\% to 0.85\% of parent changes in dense
+conserving Viterbi paths at the nominal rate coincided with the
+previous parent leaving the tree.
+
+\begin{figure}
+\centering
+\plotfile{models}
+\caption{\textbf{Copying model and switch rate.}
+Both models use the same 50 Canadian diploids, 24,805 markers and
+98,480 hidden sites. Shading gives 95\% intervals from 10,000 paired
+diploid resamples. Dashed lines mark the main analysis. Dotted lines
+mark the mean odds for the same map with all nodes in the denominator,
+a reference value without a measured accuracy point. Vertical scales
+vary by donor count.}
+\label{fig:models}
+\end{figure}
+
+\FloatBarrier
 \subsection{Phasing dense genotypes}
 
 To model unphased WGS, we remove phase from dense diploid genotypes.
@@ -510,6 +536,20 @@ $D=N$ or $n_j$, the switch-to-stay weight ratio is
 $(r_j/D)/(1-r_j+r_j/D)$ and the mismatch-to-match ratio is $\mu_j/m_j$.
 Thus identical recombination probabilities can imply different switch
 penalties in graphs of different sizes.
+
+The Canadian baseline conserves transition mass when a node
+disappears. The rice baseline assigns the ordinary switch weight
+using the current tree size. The viral comparison uses all nodes
+to match the historical engine's odds. To separate model choice
+from switch rate on the Canadian panels we multiplied the hazard
+$4N_e d_j/H$ by 0.1, 0.3, 1, 3 and 10 before converting it to a
+probability. We averaged switch-to-stay odds over sites after the
+first. Matching these odds site by site makes the all-node and
+tree-node weights proportional, giving the same normalised posterior.
+The active count spanned less than 1\% of its median in each panel.
+A parent change required distinct consecutive parent IDs and we
+checked the previous parent's presence at the next retained site.
+We evaluated the full grid on the same targets without selecting a rate.
 
 \subsection{Reference panels and targets}
 

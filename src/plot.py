@@ -12,13 +12,13 @@ SOURCE = Path("plot_data")
 OUTPUT = Path("figures")
 COLOURS = {"tsls": "tab:blue", "beagle": "tab:orange"}
 TASKS = [
+    "rice-joint",
     "viterbi",
     "imputation",
     "phasing",
     "joint",
     "matching",
     "rice",
-    "rice-joint",
     "assays",
     "tables",
 ]
@@ -235,6 +235,39 @@ def rice_imputation():
     return fig
 
 
+def assays():
+    rows = load("array_qc")
+    fig, axes = plt.subplots(1, 3, figsize=(7, 2.6), layout="constrained")
+    regions = [r["arm"][3] + r["arm"][5].upper() for r in rows]
+    metrics = [
+        ("Matched markers", [int(r["markers"]) for r in rows]),
+        (
+            "Missing calls (%)",
+            [
+                100 * int(r["missing"]) / (int(r["markers"]) * int(r["targets"]))
+                for r in rows
+            ],
+        ),
+        (
+            "Discordant calls (%)",
+            [100 * int(r["discordant"]) / int(r["called"]) for r in rows],
+        ),
+    ]
+    for ax, (label, values) in zip(axes, metrics, strict=True):
+        style(ax, label)
+        ax.bar(regions, values, width=0.66, color="tab:blue")
+        ax.set_ylim(0, max(values) * 1.25)
+        for i, v in enumerate(values):
+            ax.annotate(
+                f"{v:.1f}" if isinstance(v, float) else str(v),
+                (i, v),
+                textcoords="offset points",
+                xytext=(0, 3),
+                ha="center",
+            )
+    return fig
+
+
 def rice_joint():
     rows = [
         r
@@ -271,8 +304,8 @@ def rice_joint():
                         marker="s" if j else "o",
                         label=("Beagle" if j else "tsls") if i == 0 else None,
                     )
-                else:
-                    ax.text(x, 0, "NA", ha="center", color=colour, fontsize=8)
+                elif j == 0 and not any(r[key] for r in rows if r["arm"] == arm):
+                    ax.text(i, 0, "NA", ha="center", va="bottom", color="0.35", fontsize=9)
         ax.set_xticks(range(4), [a[3] + a[5].upper() for a in arms])
         ax.set_xlim(-0.5, 3.5)
     fig.legend(
@@ -281,39 +314,6 @@ def rice_joint():
         frameon=False,
         ncol=2,
     )
-    return fig
-
-
-def assays():
-    rows = load("array_qc")
-    fig, axes = plt.subplots(1, 3, figsize=(7, 2.6), layout="constrained")
-    regions = [r["arm"][3] + r["arm"][5].upper() for r in rows]
-    metrics = [
-        ("Matched markers", [int(r["markers"]) for r in rows]),
-        (
-            "Missing calls (%)",
-            [
-                100 * int(r["missing"]) / (int(r["markers"]) * int(r["targets"]))
-                for r in rows
-            ],
-        ),
-        (
-            "Discordant calls (%)",
-            [100 * int(r["discordant"]) / int(r["called"]) for r in rows],
-        ),
-    ]
-    for ax, (label, values) in zip(axes, metrics, strict=True):
-        style(ax, label)
-        ax.bar(regions, values, width=0.66, color="tab:blue")
-        ax.set_ylim(0, max(values) * 1.25)
-        for i, v in enumerate(values):
-            ax.annotate(
-                f"{v:.1f}" if isinstance(v, float) else str(v),
-                (i, v),
-                textcoords="offset points",
-                xytext=(0, 3),
-                ha="center",
-            )
     return fig
 
 
@@ -397,14 +397,14 @@ def main(names):
             quality_table()
             rice_table()
             continue
-        if task == "rice-joint":
-            fig = rice_joint()
-        elif task == "assays":
+        if task == "assays":
             fig = assays()
         elif task == "matching":
             fig = matching()
         elif task == "rice":
             fig = rice_imputation()
+        elif task == "rice-joint":
+            fig = rice_joint()
         else:
             fig = scaling(task)
         fig.savefig(OUTPUT / f"{task}.pdf", metadata={"CreationDate": None})

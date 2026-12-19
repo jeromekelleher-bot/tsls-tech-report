@@ -1,7 +1,3 @@
 job,status
-chr2-right-t40-100000-hdra/joint-tsls,"failed attempt, completion pending"
-chr2-right-t40-100000-masked/phasing-tsls,"failed attempt, completion pending"
-chr3-left-t34-100000-hdra/joint-tsls,"failed attempt, completion pending"
-chr3-left-t34-100000-masked/phasing-tsls,"failed attempt, completion pending"
 replay/sc2ts-input-wgs-penalty-3-legacy-release-offset-3-queries-9,"failed attempt, completion pending"
 replay/sc2ts-input-wgs-penalty-4-legacy-release-offset-3-queries-9,"failed attempt, completion pending"

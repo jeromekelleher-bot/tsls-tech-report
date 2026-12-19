@@ -10,12 +10,34 @@ Write a concise academic account of what upstream tsls does, when it works
 and what it costs. Use the rice prototype to identify final methods and
 limitations. Leave its development history and new algorithm research out
 of the report. Explain each application before presenting measurements.
-Put stochastic Viterbi in the final threading section.
 
-Every application needs a French Canadian panel-size comparison and an
-estimated rice ARG example. Use the uploaded sc2ts data for the additional
-Viterbi comparison. Keep threading illustrative. Preserve negative results
-and explain differences in data, assumptions and available truth.
+## Fixed study designs
+
+Keep the design simple. Change one factor per contrast. The protocol is
+the source of truth. Do not add a new cohort, parameter sweep, algorithm,
+mask, interval or endpoint to fill a missing result. Record any user
+change here and in the protocol before scheduling affected work.
+
+- **Exactly 50 diploids per species.** Check ordered identities, both
+  homologues and donor exclusion before production. A count alone is
+  insufficient. Small fixtures and pilot batches are for validation only.
+- **Canada:** use test100.npz, its 123,285 sites and its fixed 24,805-marker
+  mask everywhere, including rank sensitivity. Vary only the donor prefix.
+  Never restore the smaller evaluations, even as dashed timing curves.
+- **Rice:** use the same ordered panel.json paired list for every arm,
+  WGS, synthetic arrays, measured HDRA and ancestor matching. Derive
+  synthetic calls from those individuals' WGS. Selecting a mask must
+  never select individuals. The masked list is excluded from evaluation.
+  The 41-accession sensitivity is a rescore of the same predictions.
+- **Scope:** Viterbi, phased imputation, dense phasing and joint inference.
+  Keep sc2ts as the additional Viterbi example. Threading, placement and
+  stochastic traceback are deferred. Do not schedule, plot or write them
+  back into the report unless the user restores them.
+- **Before publishing:** check task, cohort identity, donor count, sites,
+  map, mask, rank and method against PROTOCOL.md. Compare paired runs
+  only at identical intervals. Separate sensitivity results. Keep failed
+  cells visible. Never borrow incompatible results to complete a figure.
+  Update text, captions, plots and CSVs together at manuscript checkpoints.
 
 ## Starting and resuming work
 

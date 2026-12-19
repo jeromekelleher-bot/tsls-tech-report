@@ -146,3 +146,19 @@ had five of six panels. Wait for 1M before updating the figure. The six
 rice retry markers remain visible until successful completion. The
 first two 2L dense WGS constant-map triplets agreed in score but differed
 in path for all three queries at each mismatch. These are partial batches.
+
+[Draft PR 5](https://github.com/jeromekelleher/tsls-tech-report/pull/5)
+contains the shared checkpoint. The VM user timer tsls-results.timer
+runs at each hour and half hour. The first service run pushed 125 stages.
+It checks the fixed series and completion markers, updates aggregates and
+checks complete panel and query sets for the nine benchmark figure drafts.
+The unchanged assay QC figure has no new jobs. The four rice NAM probe
+pairs passed and all diagnostic holds were released.
+
+Keep the root checkout at 7591952 during the active run. The checkpoint
+worktree lives at data/work/results-pr. The publication scripts, preview
+renders and timer.log live under data/work/publish on the VM. Back up
+the two tsls-results user unit files as well as data/ before migration.
+Check the timer journal for errors and review the draft figures, timings,
+source tables and any conflicts with author edits before merging. The
+publisher never merges. Incomplete panels stay out of manuscript updates.

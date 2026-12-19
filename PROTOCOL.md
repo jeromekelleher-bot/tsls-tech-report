@@ -97,9 +97,21 @@ paths separately before interpreting speedups.
 Use the locked tsls revision. Record setup, solver, export and batch wall
 time, CPU time and peak RSS. One inference thread per batch. Count shared
 export in each standalone Beagle task, and report whether donors were
-prepacked. Exclude statistical scoring. Use one timed process at a time
-on the current VM. Check space for the 25 GB Canadian donor VCF and keep
-8 GiB spare. The current 12 GiB process limit is a host constraint.
+prepacked. Exclude statistical scoring. Check space for the 25 GB Canadian
+donor VCF and keep 8 GiB spare.
+
+On 19 December the user prioritised comparable scaling and utilisation
+over isolated timing. Measure all 446 stages on the new VM, giving priority
+to unfinished jobs. Retain the 65 earlier checkpoints separately for
+validation. Repeating them under the same pinning policy avoids a host
+change partway along a curve. Use one physical core per active process
+tree, with distinct cores across workers. Allow concurrent timings for
+the report. Record host, CPU ID, worker ceiling, memory cap and start
+and finish times. Check CPU against wall time and inspect overlap before
+interpreting differences. Shared cache, memory bandwidth and I/O can
+affect elapsed times even with pinning. Describe scaling under concurrent
+load and keep results from other hosts separate. No change to cohorts,
+intervals, parameters, inference threads or endpoints.
 Keep failures visible and continue independent jobs.
 
 Use [QUALITY.md](QUALITY.md) for metrics, frequency strata, denominators

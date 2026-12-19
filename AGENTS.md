@@ -74,9 +74,13 @@ benchmark design or launch competing timed jobs.
   the resolved revision and use it throughout. Isolate historical comparators.
   No runtime imports from sibling repositories, temporary paths or private
   development builds. Flag upstream gaps explicitly.
-- Before launching jobs check available RAM, disk and CPU. Run one timed
-  batch at a time on an otherwise idle host. Use spare capacity for compatible
-  work outside timed intervals. Write results atomically and resume only
+- Before launching jobs check available RAM, disk and CPU. For the
+  19 December parallel restart, measure scaling with concurrent single-core
+  workers pinned to distinct cores on one host. Keep previous serial
+  measurements separate. Record contention and check CPU against wall time.
+  Use one coordinator, bounded
+  memory and worker counts, and project-local scratch under data/ instead
+  of /tmp. Write results atomically and resume only
   when input hashes, settings, code and environment agree. Keep failures
   visible. Never silently shrink a workload, change a mask or replace data.
 - Record protocol changes, rationale, affected rows and required reruns.

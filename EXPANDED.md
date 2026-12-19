@@ -116,3 +116,31 @@ series. Carry forward only completed Canadian 50-diploid stages, actual
 HDRA stages and unchanged sc2ts replays from the previous series.
 Never copy WGS or masked rice results from the donor or development
 lists. Keep old data directories intact for provenance.
+
+### Parallel production
+
+Use a single coordinator. On the 48-CPU, 369 GiB VM the restart command is
+
+```sh
+mkdir -p data/work/scratch
+TMPDIR="$PWD/data/work/scratch" uv run --locked --extra legacy python -u src/schedule.py --workers 46 --memory-gib 272
+```
+
+The scheduler reserves the full systemd limit for every live stage.
+The limits in `memory_gib` range from 3 GiB for small Canadian jobs
+to 48 GiB for sparse rice NAM replays. Leave room for two independent
+40 GiB diagnostic scopes. Use taskset to pin each worker and its children
+to a distinct core, spreading assignments across L3 caches.
+The original serial mode retains its 12 GiB cap. The coordinator
+rechecks dependencies on completion and collects all successful markers.
+A sibling `.hold` file suspends a pending stage until removed. Failed or
+held stages block descendants. Extend a replay only after the previous
+batch succeeds. Require the corresponding prefix score before launching
+a whole-arm solve. A stage limit counts new launches.
+
+Parallel workers use data/work/expanded/pinned/<host>/<key>/, including
+scratch/ for temporary files and aggregates/ for atomic CSVs. Use the same
+worker options with `--collect-only` after the coordinator stops. Preserve
+the original serial series. The worker count is a ceiling. Use the start
+and finish timestamps to check overlap. Review results before updating
+manuscript CSVs.

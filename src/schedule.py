@@ -1,8 +1,9 @@
-"""Resumable, single-process schedule for the expanded report."""
+"""Resumable, single-coordinator schedule for the expanded report."""
 
 import csv
 import dataclasses
 import fcntl
+import itertools
 import json
 import os
 import platform
@@ -10,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import time
+from concurrent import futures
 from pathlib import Path
 
 import click
@@ -169,11 +171,63 @@ def plan():
                     )
 
 
-def execute(root, job, key):
+def memory_gib(job):
+    """Reserve the full scope limit, using prior peaks plus headroom."""
+    if job.args[0] == "viterbi":
+        if job.args[1] == "sc2ts":
+            return 12
+        if job.args[3] in ("masked", "hdra") and "nam" in job.args:
+            return 48
+        return 16 if job.args[1] == ARMS[0] else 24
+    _, stage, arm, cell, *args = job.args
+    if stage == "beagle":
+        if arm.isdecimal() and int(arm) <= 10000:
+            return 4
+        return 10 if "-all-" in cell else 5
+    if arm.isdecimal():
+        if int(arm) >= 100000:
+            return 16 if stage == "tsls" else 6
+        return 6 if int(arm) == 10000 else 3
+    if "-all-" in cell:
+        return 40 if stage == "tsls" else 20
+    if stage == "tsls" and "imputation" in args:
+        return 14
+    return 7
+
+
+def worker_cores():
+    """Choose one allowed CPU per physical core, spreading across L3 caches."""
+    cores = {}
+    for cpu in sorted(os.sched_getaffinity(0)):
+        path = Path(f"/sys/devices/system/cpu/cpu{cpu}")
+        siblings = (path / "topology/thread_siblings_list").read_text()
+        cores.setdefault(siblings, cpu)
+    groups = {}
+    for cpu in cores.values():
+        cache = Path(f"/sys/devices/system/cpu/cpu{cpu}/cache/index3/id")
+        group = cache.read_text() if cache.exists() else "shared"
+        groups.setdefault(group, []).append(cpu)
+    return [
+        cpu
+        for row in itertools.zip_longest(*groups.values())
+        for cpu in row
+        if cpu is not None
+    ]
+
+
+def execute(root, job, key, memory, workers, cpu):
+    scratch = (root / "scratch").resolve()
+    scratch.mkdir(exist_ok=True)
     path = root / job.name
     path.parent.mkdir(exist_ok=True, parents=True)
     script, *args = job.args
-    env = dict(os.environ, OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
+    env = dict(
+        os.environ,
+        OPENBLAS_NUM_THREADS="1",
+        OMP_NUM_THREADS="1",
+        TMPDIR=str(scratch),
+        JAVA_TOOL_OPTIONS=f"-Djava.io.tmpdir={scratch}",
+    )
     if script == "expanded":
         args[2] = str(root / args[2])
         args.extend(["--key", key])
@@ -185,9 +239,10 @@ def execute(root, job, key):
         "--user",
         "--scope",
         "-p",
-        "MemoryMax=12G",
+        f"MemoryMax={memory}G",
         "-p",
         "MemorySwapMax=0",
+        *(["taskset", "--cpu-list", str(cpu)] if cpu is not None else []),
         "/usr/bin/time",
         "-o",
         str(path.with_suffix(".time")),
@@ -198,6 +253,7 @@ def execute(root, job, key):
         f"src/{script}.py",
         *args,
     ]
+    start = time.time()
     with path.with_suffix(".log").open("w") as stream:
         result = subprocess.run(
             command, check=False, env=env, stdout=stream, stderr=subprocess.STDOUT
@@ -207,6 +263,13 @@ def execute(root, job, key):
     wall, rss, user, system = map(float, path.with_suffix(".time").read_text().split())
     record = {
         "job": job.name,
+        "host": platform.node(),
+        "mode": "parallel" if workers > 1 else "serial",
+        "workers": workers,
+        "cpu": cpu,
+        "memory_gib": memory,
+        "started": start,
+        "finished": time.time(),
         "wall_s": wall,
         "peak_mib": rss / 1024,
         "cpu_s": user + system,
@@ -231,6 +294,11 @@ def collect(root):
             for old, new in zip(batch[::2], batch[1::2], strict=True):
                 assert old["query"] == new["query"]
                 assert old["engine"] == "tsinfer-0.5.1" and new["engine"] == "tsls"
+            for match in batch:
+                if "mode" in row:
+                    match.update(
+                        host=row["host"], mode=row["mode"], workers=row["workers"]
+                    )
             matches.extend(batch)
         elif path.stem == "contrast":
             contrasts.extend(json.loads(path.with_name("contrasts.json").read_text()))
@@ -239,6 +307,10 @@ def collect(root):
         elif path.stem.endswith("-tsls"):
             row.update(json.loads(path.with_suffix(".json").read_text()))
         times.append(row)
+    output = Path("plot_data")
+    if "pinned" in root.parts or any(row.get("mode") == "parallel" for row in times):
+        output = root / "aggregates"
+        output.mkdir(exist_ok=True)
     for name, rows in [
         ("timings", times),
         ("quality", scores),
@@ -246,7 +318,7 @@ def collect(root):
         ("contrasts", contrasts),
     ]:
         if rows:
-            summarise.write(Path(f"plot_data/{name}.csv"), rows)
+            summarise.write(output / f"{name}.csv", rows)
 
 
 def inputs():
@@ -298,13 +370,99 @@ def validate_cohorts():
             raise ValueError(f"Incorrect donors on {arm}")
 
 
+def ordered_jobs():
+    """Gate each replay extension and each full-arm stage on its pilot."""
+    previous = {}
+    for job in dict.fromkeys(plan()):
+        requires = job.requires
+        if job.args[0] == "viterbi":
+            condition = job.args[:-4]
+            if condition in previous:
+                requires += (previous[condition],)
+            previous[condition] = job.name
+        elif job.name.startswith("chr") and "-all-" in job.name:
+            prefix = job.name.replace("-all-", "-100000-")
+            if job.args[1] in ("tsls", "beagle"):
+                prefix = prefix.rsplit("-", 1)[0] + "-score"
+            requires += (prefix,)
+        yield dataclasses.replace(job, requires=requires)
+
+
+def dispatch(root, jobs, files, key, retry, limit, workers, budget):
+    done = {j.name for j in jobs if (root / j.name).with_suffix(".done").exists()}
+    pending = [
+        j
+        for j in jobs
+        if j.name not in done
+        and (retry or not (root / j.name).with_suffix(".failed").exists())
+    ]
+    available = worker_cores()[:workers] if workers > 1 else [None]
+    running = {}
+    attempted = 0
+    with futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        while True:
+            for job in pending.copy():
+                if len(running) == workers or attempted == limit:
+                    break
+                memory = memory_gib(job) if workers > 1 else 12
+                if memory > budget or not done.issuperset(job.requires):
+                    continue
+                if (root / job.name).with_suffix(".hold").exists():
+                    continue
+                if shutil.disk_usage(root).free < 8 * 2**30:
+                    raise click.ClickException("Less than 8 GiB remains")
+                if run.fingerprint(files) + platform.python_version() != key:
+                    raise click.ClickException(
+                        "Worker changed, restart in a fresh directory"
+                    )
+                print(time.ctime(), job.name, memory, "GiB", flush=True)
+                cpu = available.pop(0)
+                future = pool.submit(execute, root, job, key, memory, workers, cpu)
+                running[future] = (job, memory, cpu)
+                budget -= memory
+                pending.remove(job)
+                attempted += 1
+            if not running:
+                print(
+                    len(done), "done,", len(pending), "pending or blocked", flush=True
+                )
+                return
+            completed, _ = futures.wait(running, return_when=futures.FIRST_COMPLETED)
+            changed = False
+            for future in completed:
+                job, memory, cpu = running.pop(future)
+                available.append(cpu)
+                budget += memory
+                failed = (root / job.name).with_suffix(".failed")
+                if future.result():
+                    failed.unlink(missing_ok=True)
+                    done.add(job.name)
+                    changed = True
+                else:
+                    failed.touch()
+                    print("Failed", job.name, flush=True)
+            if changed:
+                try:
+                    collect(root)
+                except (
+                    AssertionError,
+                    KeyError,
+                    ValueError,
+                    OSError,
+                    csv.Error,
+                ) as error:
+                    print("Aggregation failed", repr(error), flush=True)
+
+
 @click.command()
 @click.option("--dry-run", is_flag=True)
 @click.option("--collect-only", is_flag=True)
 @click.option("--retry", is_flag=True)
-@click.option("--limit", type=int)
-def main(dry_run, collect_only, retry, limit):
-    jobs = list(dict.fromkeys(plan()))
+@click.option("--limit", type=click.IntRange(min=1))
+@click.option("--workers", type=click.IntRange(min=1), default=1)
+@click.option("--memory-gib", type=click.IntRange(min=48))
+def main(dry_run, collect_only, retry, limit, workers, memory_gib):
+    jobs = list(ordered_jobs())
     if dry_run:
         for i, job in enumerate(jobs, 1):
             print(i, job.name)
@@ -316,39 +474,27 @@ def main(dry_run, collect_only, retry, limit):
     key = run.fingerprint(files) + platform.python_version()
     validate_cohorts()
     root = ROOT / key
-    root.mkdir(exist_ok=True)
+    if workers > 1:
+        root = ROOT / "pinned" / platform.node() / key
+        # Start unfinished work first, interleaving prior timing controls.
+        jobs.sort(
+            key=lambda job: (
+                job.args[0] == "viterbi",
+                (ROOT / key / job.name).with_suffix(".done").exists(),
+            )
+        )
+    root.mkdir(exist_ok=True, parents=True)
     print(root, flush=True)
     if collect_only:
         collect(root)
         return
-    attempted = 0
-    for job in jobs:
-        path = root / job.name
-        if path.with_suffix(".done").exists():
-            continue
-        if not retry and path.with_suffix(".failed").exists():
-            continue
-        if any(
-            not (root / name).with_suffix(".done").exists() for name in job.requires
-        ):
-            continue
-        if shutil.disk_usage(root).free < 8 * 2**30:
-            raise click.ClickException("Less than 8 GiB remains")
-        if run.fingerprint(files) + platform.python_version() != key:
-            raise click.ClickException("Worker changed, restart in a fresh directory")
-        print(time.ctime(), job.name, flush=True)
-        if execute(root, job, key):
-            path.with_suffix(".failed").unlink(missing_ok=True)
-            try:
-                collect(root)
-            except (AssertionError, KeyError, ValueError, OSError, csv.Error) as error:
-                print("Aggregation failed", repr(error), flush=True)
-        else:
-            path.with_suffix(".failed").touch()
-            print("Failed", job.name, flush=True)
-        attempted += 1
-        if attempted == limit:
-            break
+    if workers > 1:
+        if memory_gib is None or workers > len(worker_cores()):
+            raise click.UsageError("Set --memory-gib and stay within available CPUs")
+        available = Path("/proc/meminfo").read_text().split("MemAvailable:")[1]
+        if memory_gib * 2**20 > int(available.split()[0]):
+            raise click.UsageError("Budget exceeds available RAM")
+    dispatch(root, jobs, files, key, retry, limit, workers, memory_gib or 12)
 
 
 if __name__ == "__main__":

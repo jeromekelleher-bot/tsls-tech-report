@@ -182,3 +182,11 @@ The conventional k is 3. Use k of 2 and 4 for sensitivity to the
 relative cost of a parent switch. Convert the unweighted odds to the
 equivalent all-nodes probability for tsls. These are exact matching
 passes without the threshold heuristic used for early sc2ts screening.
+
+### Concurrent budget runs
+
+For the replacement experiment pass the same
+`--peak-lock data/work/budgets/peak.lock` to every `budgets.py run`
+process. Batches rotate the order of the eight queries. Query IDs still
+index the prepared file. Match timers exclude the wait for other
+high-memory matches. Keep index setup and whole-batch time separate.

@@ -371,3 +371,15 @@ The user left scheduling to the worker. Next run `prepare` there, check its
 report, then run batch 0 of each engine before the rest. The holds on the
 old sc2ts queue stay in place. The figure and the report's viral matching
 text wait for complete results.
+
+### Replacement sc2ts execution, 19 December
+
+Verified both input hashes and prepared 80 distinct samples in ten
+balanced batches. Of 3,947 recent samples, none of the first 80 needed
+redrawing. The missing site counts ranged from 29 to 5,029 (median 307).
+Verified source calls, positions, mutation counts and missing masks
+against the v2.3 ARG and alignment. The private worktree is
+data/work/budget-run and its data/work/budgets directory holds the
+queries and preparation log. Use CPUs 39 and 47 for batch 0 with
+28 GiB each. Check both before admitting additional jobs. Use a
+common lock and rotated order as specified in PROTOCOL.md.

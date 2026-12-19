@@ -36,7 +36,8 @@ change here and in the protocol before scheduling affected work.
   The 41-accession sensitivity is a rescore of the same predictions.
 - **sc2ts:** Use the replacement design in PROTOCOL.md, run with
   src/budgets.py: recent ARG samples with a known number of added
-  mutations, matched at k = 4 under four pruning thresholds. The first
+  mutations, matched at k = 4 under four pruning thresholds. Stagger
+  the heavy matches using the common peak lock in VITERBI.md. The first
   design was cancelled on 19 December. Keep its partial results archived.
   Never schedule or retry it, or pool the two.
 - **Issue 12 (19 December)** adds a separate copying-model sensitivity

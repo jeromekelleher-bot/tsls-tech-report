@@ -245,3 +245,14 @@ dominate, with r², IQS and carrier sensitivity by frequency class. Give
 non-reference concordance by class only for rice, because near-fixed
 derived alleles dominate it at rare sites in the simulation.
 This reads the committed CSVs. No change to cohorts, strata or runs.
+
+### Interleaving the replacement sc2ts runs
+
+On 19 December the user requested staggering memory-intensive matches.
+Keep the eight queries per batch and all four budgets. Rotate the first
+query by three positions between successive batches, identically in
+both engines, retaining the original query IDs and low-cost warm-up.
+Use one shared lock for all 20-mutation matches and unpruned 10-mutation
+matches. Acquire it before resetting the memory peak and starting the
+match timer. Whole-process time includes any wait. Do not select or
+discard measurements on the basis of runtime or memory.

@@ -10,6 +10,7 @@ Set PYTHONPATH for tsinfer 0.5.1 as described in VITERBI.md.
 import collections
 import csv
 import ctypes
+import fcntl
 import hashlib
 import math
 import statistics
@@ -213,7 +214,12 @@ def match(ts, index, h, engine, budget):
     }
 
 
-def replay(ts, queries, engine):
+def query_order(size, batch):
+    """Cycle through all starting positions without changing query IDs."""
+    return [(3 * batch + i) % size for i in range(size)]
+
+
+def replay(ts, queries, engine, *, batch=0, peak_lock=None):
     """Yield a row for each query and budget, sharing one index."""
     work = viterbi.Workload(ts, queries, viterbi.DNA, MISMATCH, switch_odds())
     start = time.perf_counter()
@@ -221,9 +227,18 @@ def replay(ts, queries, engine):
     setup = time.perf_counter() - start
     # An unrecorded match, so that the first row is not a cold start.
     match(ts, index, queries[0], engine, BUDGETS[0])
-    for j, h in enumerate(queries):
+    for j in query_order(len(queries), batch):
+        h = queries[j]
         for budget in BUDGETS:
-            row = match(ts, index, h, engine, budget)
+            if peak_lock is not None and (
+                LEVELS[j] == 20 or (LEVELS[j] == 10 and budget is None)
+            ):
+                # Any wait happens outside match(), before resetting peak RSS.
+                with peak_lock.open("a") as lock:
+                    fcntl.flock(lock, fcntl.LOCK_EX)
+                    row = match(ts, index, h, engine, budget)
+            else:
+                row = match(ts, index, h, engine, budget)
             yield {"query": j, "engine": engine, "index_s": setup, **row}
 
 
@@ -318,17 +333,19 @@ def prepare(arg, alignment, queries):
     "--queries", type=click.Path(path_type=Path), default=ROOT / "queries.npz"
 )
 @click.option("--output", type=click.Path(path_type=Path), required=True)
-def run_batch(engine, batch, arg, queries, output):
+@click.option("--peak-lock", type=click.Path(path_type=Path, dir_okay=False))
+def run_batch(engine, batch, arg, queries, output, peak_lock):
     """Match one query per level at every budget with one engine."""
     with np.load(queries) as data:
         rows = slice(batch * len(LEVELS), (batch + 1) * len(LEVELS))
         h = np.ascontiguousarray(data["queries"][rows])
         levels = data["mutations"][rows]
     ts = load_reference(arg)
-    if h.shape[1] != ts.num_sites:
+    np.testing.assert_array_equal(levels, LEVELS)
+    if h.shape != (len(LEVELS), ts.num_sites):
         raise click.ClickException("The queries are for a different reference")
     results = []
-    for row in replay(ts, h, engine):
+    for row in replay(ts, h, engine, batch=batch, peak_lock=peak_lock):
         j = row.pop("query")
         results.append(
             {

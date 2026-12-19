@@ -11,20 +11,32 @@ from matplotlib.ticker import FuncFormatter, NullFormatter
 SOURCE = Path("plot_data")
 OUTPUT = Path("figures")
 COLOURS = {"tsls": "tab:blue", "beagle": "tab:orange"}
+STRATA = {
+    "<0.001": "<0.1",
+    "0.001-0.01": "0.1–1",
+    "0.01-0.05": "1–5",
+    ">=0.05": "≥5",
+}
+RICE_ARMS = ("chr2-left-t24", "chr2-right-t40", "chr3-left-t34", "chr3-right-t30")
 TASKS = [
+    "rice-joint",
     "viterbi",
     "imputation",
     "phasing",
     "joint",
     "matching",
     "rice",
+    "rice-phasing",
     "assays",
+    "maf",
+    "rice-maf",
     "tables",
 ]
 
 
-def load(name):
-    with (SOURCE / f"{name}.csv").open() as stream:
+def load(name, figure=None):
+    folder = SOURCE if figure is None else SOURCE / figure
+    with (folder / f"{name}.csv").open() as stream:
         return list(csv.DictReader(stream))
 
 
@@ -60,8 +72,10 @@ def line(ax, rows, key, label, colour, marker="o"):
 
 
 def predictions(task, *, rice=False):
-    timings = {r["job"]: r for r in load("timings")}
-    for row in load("quality"):
+    figure = "rice" if rice else task
+    source = figure if (SOURCE / figure / "quality.csv").exists() else None
+    timings = {r["job"]: r for r in load("timings", source)}
+    for row in load("quality", source):
         if (
             row["task"] != task
             or row["rank"] != "4"
@@ -89,7 +103,7 @@ def scaling(task):
     if task == "viterbi":
         data = [
             r
-            for r in load("timings")
+            for r in load("timings", "viterbi")
             if r["task"] == task and r["arm"].isdecimal() and r["pairs"] == "50"
         ]
         for row in data:
@@ -233,6 +247,156 @@ def rice_imputation():
     return fig
 
 
+def rice_phase():
+    rows = [
+        r
+        for r in load("quality", "rice-phasing")
+        if r["stratum"] == r["group"] == "all"
+    ]
+    arms = sorted({r["arm"] for r in rows})
+    assert len(arms) == 4 and len(rows) == 8
+    fig, axes = plt.subplots(1, 2, figsize=(7, 3.2), layout="constrained")
+    for ax, (key, label) in zip(
+        axes, [("ser", "Switch error (%)"), ("hamming", "Global disagreement (%)")]
+    ):
+        style(ax, label)
+        for j, (method, colour) in enumerate(COLOURS.items()):
+            group = sorted(
+                (r for r in rows if r["method"] == method), key=lambda r: r["arm"]
+            )
+            x = np.arange(4) + (j - 0.5) * 0.24
+            for pos, row in zip(x, group, strict=True):
+                if row.get(key + "_low"):
+                    ax.vlines(
+                        pos,
+                        100 * float(row[key + "_low"]),
+                        100 * float(row[key + "_high"]),
+                        color=colour,
+                    )
+            ax.scatter(
+                x,
+                [100 * float(r[key]) for r in group],
+                color=colour,
+                marker="s" if j else "o",
+                label="Beagle" if j else "tsls",
+            )
+        ax.set_xticks(range(4), [a[3] + a[5].upper() for a in arms])
+        ax.set_xlim(-0.5, 3.5)
+        ax.set_ylim(bottom=0)
+    fig.legend(
+        *axes[0].get_legend_handles_labels(),
+        loc="outside upper center",
+        frameon=False,
+        ncol=2,
+    )
+    return fig
+
+
+def by_maf(rows, arm, task, sites):
+    """Return each method's rows in MAF order, requiring every cell once."""
+    cells = {}
+    for row in rows:
+        if (
+            row["arm"] != arm
+            or row["task"] != task
+            or row["sites"] != str(sites)
+            or row["rank"] != "4"
+            or row["pairs"] != "50"
+            or row["group"] != "all"
+            or row["real"] != "False"
+            or row["stratum"] not in STRATA
+        ):
+            continue
+        key = row["method"], row["stratum"]
+        if key in cells:
+            raise click.ClickException(f"Duplicate {task} result on {arm}: {key}")
+        cells[key] = row
+    missing = [(m, s) for m in COLOURS for s in STRATA if (m, s) not in cells]
+    if missing:
+        raise click.ClickException(f"Missing {task} results on {arm}: {missing}")
+    return {m: [cells[m, s] for s in STRATA] for m in COLOURS}
+
+
+def values(rows, key, scale=1):
+    """Return scaled values, with NaN for an undefined statistic."""
+    return np.array([scale * float(r[key]) if r[key] else np.nan for r in rows])
+
+
+def maf_panel(ax, groups, key, scale=1):
+    x = np.arange(len(STRATA))
+    defined = np.zeros(len(STRATA), dtype=bool)
+    for j, (method, colour) in enumerate(COLOURS.items()):
+        rows = groups[method]
+        y = values(rows, key, scale)
+        defined |= np.isfinite(y)
+        pos = x + (j - 0.5) * 0.4
+        ax.bar(pos, y, width=0.36, color=colour, label="Beagle" if j else "tsls")
+        ax.vlines(
+            pos,
+            values(rows, key + "_low", scale),
+            values(rows, key + "_high", scale),
+            color="0.2",
+            lw=1.2,
+        )
+    for i in np.flatnonzero(~defined):
+        ax.text(i, 0.02, "NA", ha="center", transform=ax.get_xaxis_transform())
+    ax.set_xticks(x, STRATA.values(), fontsize=9)
+    ax.set_xlim(-0.5, len(STRATA) - 0.5)
+
+
+def rice_maf():
+    fields = [
+        ("rice", "imputation", "r2", "Centred dosage $r^2$", 1),
+        ("rice-phasing", "phasing", "ser", "Switch error (%)", 100),
+    ]
+    fig, axes = plt.subplots(
+        2, 4, figsize=(7, 4.6), sharex=True, sharey="row", layout="constrained"
+    )
+    for row, (figure, task, key, label, scale) in zip(axes, fields, strict=True):
+        data = load("quality", figure)
+        for ax, arm in zip(row, RICE_ARMS, strict=True):
+            style(ax, label if ax is row[0] else "")
+            maf_panel(ax, by_maf(data, arm, task, 100_000), key, scale)
+        row[0].set_ylim(bottom=0)
+    axes[0, 0].set_ylim(top=1)
+    for ax, arm in zip(axes[0], RICE_ARMS, strict=True):
+        ax.set_title(arm[3] + arm[5].upper(), fontsize=11)
+    fig.supxlabel("Donor minor allele frequency (%)", fontsize=11)
+    fig.legend(
+        *axes[0, 0].get_legend_handles_labels(),
+        loc="outside upper center",
+        frameon=False,
+        ncol=2,
+    )
+    return fig
+
+
+def simulated_strata():
+    """Return the largest committed simulated panel for each prediction task."""
+    return (
+        by_maf(load("quality", "imputation"), "100000", "imputation", 123_285),
+        by_maf(load("quality"), "10000", "joint", 123_285),
+    )
+
+
+def maf():
+    titles = ("Phased arrays, 100k donors", "Unphased arrays, 10k donors")
+    fig, axes = plt.subplots(1, 2, figsize=(7, 3.1), sharey=True, layout="constrained")
+    for ax, title, groups in zip(axes, titles, simulated_strata(), strict=True):
+        style(ax, "Centred dosage $r^2$" if ax is axes[0] else "")
+        maf_panel(ax, groups, "r2")
+        ax.set_title(title, fontsize=11)
+    axes[0].set_ylim(0, 1)
+    fig.supxlabel("Donor minor allele frequency (%)", fontsize=11)
+    fig.legend(
+        *axes[0].get_legend_handles_labels(),
+        loc="outside upper center",
+        frameon=False,
+        ncol=2,
+    )
+    return fig
+
+
 def assays():
     rows = load("array_qc")
     fig, axes = plt.subplots(1, 3, figsize=(7, 2.6), layout="constrained")
@@ -266,38 +430,53 @@ def assays():
     return fig
 
 
-def quality_table():
-    rows = {
-        (r["task"], r["method"]): r
-        for r in load("quality")
-        if r["rank"] == "4"
-        and r["pairs"] == "50"
-        and r["arm"] == "10000"
-        and r["stratum"] == "all"
-        and r["group"] == "all"
-    }
-    lines = []
-    for key, label in [
-        ("rmse", "Dosage RMSE"),
-        ("mae", "Mean absolute dosage error"),
-        ("r2", "Centred dosage $r^2$"),
-        ("iqs", "Imputation quality score"),
-        ("brier", "Brier score"),
-        ("ece", "Mean calibration gap"),
-        ("concordance", "Overall concordance"),
-        ("nonref_concordance", "Non-reference concordance"),
-        ("het_concordance", "Heterozygote concordance"),
-        ("minor_sensitivity", "Carrier sensitivity"),
-    ]:
-        values = [label]
-        for task in ("imputation", "joint"):
-            for engine in COLOURS:
-                value = float(rows[task, engine][key])
-                percent = key.endswith(("concordance", "sensitivity"))
-                values.append(f"{100 * value:.2f}" if percent else f"{value:.5f}")
-        lines.append(" & ".join(values) + r" \\")
-    lines.append(r"\bottomrule")
-    (OUTPUT / "quality-rows.tex").write_text("\n".join(lines) + "\n")
+def rice_joint():
+    rows = [
+        r
+        for r in load("contrasts", "rice-joint")
+        if r["stratum"] == r["group"] == "all"
+    ]
+    arms = sorted({r["arm"] for r in rows})
+    assert len(arms) == 4 and len(rows) == 8
+    fig, axes = plt.subplots(1, 2, figsize=(7, 3.3), layout="constrained")
+    for ax, key, label, factor in zip(
+        axes,
+        ("delta_rmse", "delta_ser"),
+        ("Dosage RMSE difference", "Switch difference (pp)"),
+        (1, 100),
+    ):
+        style(ax, label)
+        ax.axhline(0, lw=0.8, color="0.35", ls="--")
+        for j, (method, colour) in enumerate(COLOURS.items()):
+            for i, arm in enumerate(arms):
+                (row,) = [r for r in rows if r["arm"] == arm and r["method"] == method]
+                x = i + (j - 0.5) * 0.24
+                if row[key]:
+                    if row.get(key + "_low"):
+                        ax.vlines(
+                            x,
+                            factor * float(row[key + "_low"]),
+                            factor * float(row[key + "_high"]),
+                            color=colour,
+                        )
+                    ax.scatter(
+                        x,
+                        factor * float(row[key]),
+                        color=colour,
+                        marker="s" if j else "o",
+                        label=("Beagle" if j else "tsls") if i == 0 else None,
+                    )
+                elif j == 0 and not any(r[key] for r in rows if r["arm"] == arm):
+                    ax.text(i, 0, "NA", ha="center", va="bottom", color="0.35", fontsize=9)
+        ax.set_xticks(range(4), [a[3] + a[5].upper() for a in arms])
+        ax.set_xlim(-0.5, 3.5)
+    fig.legend(
+        *axes[0].get_legend_handles_labels(),
+        loc="outside upper center",
+        frameon=False,
+        ncol=2,
+    )
+    return fig
 
 
 def rice_table():
@@ -333,6 +512,56 @@ def rice_table():
     (OUTPUT / "rice-rows.tex").write_text("\n".join(lines) + "\n")
 
 
+def maf_rows(name, groups, metrics, phase=None):
+    """Return one LaTeX row per allele frequency class."""
+    labels = ["$<0.1$", "0.1--1", "1--5", r"$\ge 5$"]
+    lines = []
+    for i, label in enumerate(labels):
+        pair = [groups[m][i] for m in COLOURS]
+        cells = [name if i == 0 else "", label]
+        for key, scale in (("calls", int(pair[0]["pairs"])), ("carriers", 1)):
+            # Both methods score the same calls.
+            (count,) = {int(r[key]) for r in pair}
+            cells.append(f"{count // scale:,}")
+        for key in metrics:
+            if key in ("r2", "iqs"):
+                cells.extend(f"{float(r[key]):.3f}" for r in pair)
+            else:
+                cells.extend(f"{100 * float(r[key]):.1f}" for r in pair)
+        if phase is not None:
+            (links,) = {int(phase[m][i]["links"]) for m in COLOURS}
+            cells.append(f"{links:,}")
+        lines.append(" & ".join(cells) + r" \\")
+    return lines
+
+
+def maf_tables():
+    phased, joint = simulated_strata()
+    metrics = ("r2", "iqs", "minor_sensitivity")
+    human = [
+        maf_rows("Phased", phased, metrics),
+        maf_rows("Unphased", joint, metrics),
+    ]
+    imputed = load("quality", "rice")
+    dense = load("quality", "rice-phasing")
+    metrics = ("r2", "iqs", "nonref_concordance", "minor_sensitivity")
+    rice = [
+        maf_rows(
+            arm[3] + arm[5].upper(),
+            by_maf(imputed, arm, "imputation", 100_000),
+            metrics,
+            by_maf(dense, arm, "phasing", 100_000),
+        )
+        for arm in RICE_ARMS
+    ]
+    for name, sections in (("human", human), ("rice", rice)):
+        lines = sections[0]
+        for section in sections[1:]:
+            lines = [*lines, r"\addlinespace", *section]
+        lines = [*lines, r"\bottomrule"]
+        (OUTPUT / f"maf-{name}-rows.tex").write_text("\n".join(lines) + "\n")
+
+
 @click.command()
 @click.argument("names", nargs=-1, type=click.Choice(TASKS + ["all"]))
 def main(names):
@@ -340,18 +569,26 @@ def main(names):
         {"font.size": 11, "pdf.fonttype": 42, "axes.labelcolor": "#23343d"}
     )
     OUTPUT.mkdir(exist_ok=True)
-    defaults = [t for t in TASKS if t != "rice"]
+    defaults = TASKS
     for task in defaults if "all" in names or not names else names:
         if task == "tables":
-            quality_table()
             rice_table()
+            maf_tables()
             continue
-        if task == "assays":
+        if task == "rice-phasing":
+            fig = rice_phase()
+        elif task == "assays":
             fig = assays()
         elif task == "matching":
             fig = matching()
         elif task == "rice":
             fig = rice_imputation()
+        elif task == "rice-joint":
+            fig = rice_joint()
+        elif task == "maf":
+            fig = maf()
+        elif task == "rice-maf":
+            fig = rice_maf()
         else:
             fig = scaling(task)
         fig.savefig(OUTPUT / f"{task}.pdf", metadata={"CreationDate": None})

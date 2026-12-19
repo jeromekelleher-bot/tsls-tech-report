@@ -61,8 +61,10 @@ def line(ax, rows, key, label, colour, marker="o"):
 
 
 def predictions(task, *, rice=False):
-    timings = {r["job"]: r for r in load("timings")}
-    for row in load("quality"):
+    figure = "rice" if rice else task
+    source = figure if (SOURCE / figure / "quality.csv").exists() else None
+    timings = {r["job"]: r for r in load("timings", source)}
+    for row in load("quality", source):
         if (
             row["task"] != task
             or row["rank"] != "4"
@@ -341,7 +343,7 @@ def main(names):
         {"font.size": 11, "pdf.fonttype": 42, "axes.labelcolor": "#23343d"}
     )
     OUTPUT.mkdir(exist_ok=True)
-    defaults = [t for t in TASKS if t != "rice"]
+    defaults = TASKS
     for task in defaults if "all" in names or not names else names:
         if task == "tables":
             quality_table()

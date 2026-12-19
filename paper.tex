@@ -243,14 +243,20 @@ Measure & \tsls{} & Beagle & \tsls{} & Beagle \\
 }{\placeholder{47mm}{Run make to generate this table}{quality-rows.tex}}
 \end{table}
 
+Across the four rice arms, dosage RMSE for phased synthetic arrays
+ranged from $0.0570$ to $0.0699$ for \tsls{} and from $0.0559$ to $0.0724$
+for Beagle in the first 100,000 retained sites per arm
+(Figure~\ref{fig:rice}).
+
 \begin{figure}[htbp]
 \centering
-\placeholder{68mm}{Figure in preparation}{Time, peak memory and hidden dosage accuracy}
+\plotfile{rice}
 \caption{\textbf{Imputation from phased rice arrays.}
 For each of 50 paired accessions, we retain phased WGS alleles at
 array markers and predict dosages elsewhere. The comparison of \tsls{}
 and Beagle covers the first 100,000 retained sites on each of 2L, 2R,
-3L and 3R.}
+3L and 3R.
+Bars show seconds per haplotype and peak memory. Intervals for dosage RMSE and centred $r^2$ use 10,000 paired diploid resamples. All batches ran pinned to distinct cores under concurrent load.}
 \label{fig:rice}
 \end{figure}
 

@@ -111,3 +111,11 @@ both methods have evaluated the paired cohort on all four arms. The
 matching figure after both engines complete paired comparisons. Review
 the new 100,000-site joint contrasts before replacing the short HDRA
 table. Do not mix the 10,000-site measurements with longer intervals.
+
+### First pinned aggregate • 19 December, 11:40 UTC
+
+The independent checkpoint in plot_data/pinned/ covers Canadian 10, 100
+and 1,000 donors only. It includes 33 stage timings and 90 primary quality
+rows. All nine paired score files matched the previous VM byte for byte.
+Keep these provisional CSVs separate from manuscript inputs while the
+larger panels run. At 11:39 UTC 102 of 446 stages were complete.

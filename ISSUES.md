@@ -43,3 +43,18 @@ their consequences and any work that can continue independently.
 - The previous checkpoint logic withheld completed Canadian work after
   unrelated Beagle failures. All Canadian panels have now been rescored
   independently and checked against PR 49.
+
+## 19 December 2026
+
+- Four chromosome 2 left Viterbi comparisons exceeded the 12 GiB process
+  group limit. The systemd journals confirmed OOM kills for the masked WGS
+  and observed HDRA triplets on the NAM map at both mismatch probabilities
+  (1e-20 and 1e-8). The jobs ended before paired results were written.
+  The logs cannot identify the precise allocation responsible. Dense WGS
+  completed with this map, and all three inputs completed with constant
+  recombination. Keep these conditions distinct. Diagnose with individual
+  queries and separate engine measurements before repeating larger batches.
+- The 100,000-site rice imputation comparison finished on all arms.
+  The highest tsls process peak was 9,752 MiB on chromosome 2 right.
+  Check memory use during whole-arm work. Preserve the full interval when
+  reducing batch size. No decision from Jerome is needed at present.

@@ -642,7 +642,7 @@ depends only on its numbers of mismatches and switches. Write
 $q=\rho\varepsilon^k$ with $\rho\ge1$. A path of greatest weight with $t$
 switches also has the least cost if $\rho^t\varepsilon<1$. If $\rho>1$, it
 has the most switches among the paths of that cost. The parameters of
-\texttt{sc2ts} with $k=2$, 3 or 4 have $\rho\le1.1$ and $\varepsilon=1/76$, so this holds for
+\texttt{sc2ts} with $k=2$, 3 or 4 have $\rho\le1.1$ and $\varepsilon\le1/76$, so this holds for
 up to 45 switches. It does not cover fractional $k$, or the matching with
 $k=1000$ that \texttt{sc2ts} uses to prevent recombination, where a lower limit on
 the switch probability makes $\rho$ much larger. A breakpoint can also move past a site that
@@ -697,7 +697,7 @@ of sites $J$ with no observations, is at most
 $(w_1+w_2)\prod_{j\in J}(1-r_j)^2$. The error from a
 merge thus fades between markers. At an observed site the emission weights
 can amplify a difference, so this bound does not extend to a particular
-sequence of genotypes. On average over genotypes we can say more.
+sequence of genotypes. Summed over all genotypes we can say more.
 
 \paragraph{Backward pass and phase decision.}
 The backward recursion over phase histories mirrors the forward one, and
@@ -707,7 +707,7 @@ weights used in merging. Where both passes are exact, so are the genotype
 probabilities $P_j(g)$ and the probability that the next heterozygote has
 the same orientation. Here $g$ counts the alleles of the two copied donors. At
 an unobserved site this is the genotype that we impute. At an observed site it can differ from the
-genotype supplied, which \texttt{tsls} returns unchanged. For the latter, each pass labels the homologues by
+genotype supplied, which \texttt{tsls} returns unchanged. For the orientation, each pass labels the homologues by
 the alleles at its nearest heterozygote, and we compare the two alignments
 of these labels. The expected number of switch errors is the sum over
 consecutive heterozygotes of the posterior probability that the chosen
@@ -719,29 +719,46 @@ heterozygotes and four donors in which merging at rank four reverses a phase
 call. The exact probability there is close to one half (0.506).
 
 \paragraph{Average error of a limited rank.}
-Consider genotypes drawn from the conserving model, and the
-orientation between the heterozygote at site $i$ and the next one. Define the
-loss of a merge as
+Fix a site $i$, and consider the orientation between a heterozygote there and
+the next one, for sequences of genotypes that have both. We weight each
+possible sequence by its probability in the conserving model. Define the loss
+of a merge as
 \[
  \frac{w_1w_2}{w_1+w_2}\,\|p_1-p_2\|_1\,\|q_1-q_2\|_1 .
 \]
-The emission weights of the possible genotypes sum to one, so an
-observation cannot increase the sum of absolute errors over genotypes. Let
-$L_i$ be the expected total loss of the forward pass up to site $i$. Let
-$L'_i$ be that of the backward pass from the last site, with differences
-weighted by the prior probabilities of the donors. For any rank, the
-expected absolute error in the probability of the same orientation is at most
+Here $w_1,w_2$ are the weights of the histories before any normalisation. They
+include the weight of the genotypes seen so far, as computed with the limited
+rank. The emission weights of the possible genotypes at an observed site sum to
+one, so an observation cannot increase the sum of absolute errors over
+genotypes.
+
+Let $L_i$ be the total loss of the forward pass at the sites $j\le i$, where
+the total at site $j$ is over every sequence of genotypes up to $j$. Let
+$L'_i$ be the total loss of the backward pass at the sites $j>i$, over every
+sequence from $j$ to the last site, with the differences weighted by the
+prior probabilities of the donors at $j$. Let $X_i$ be half the sum over
+genotypes and pairs of donors of the product of the absolute errors of the two
+passes, over both alignments of the homologues. For any rank, the
+total over sequences of their probability times the absolute error
+in the probability of the same orientation is at most
 \[
  L_i+L'_i+X_i .
 \]
-Here $X_i$ is half the sum over genotypes and pairs of donors of the product
-of the absolute errors of the two passes, over both alignments of the
-homologues. The same bound holds for the
-increase in the probability of a switch error when we decide phase from
-the approximate probability. The merges themselves give $L_i$ and $L'_i$,
-without an exact calculation, but $X_i$ depends on the exact passes. The
-bound is an average for genotypes that follow the model. It does not cover one
-particular target, or errors from a model that does not fit.
+Sequences without the two heterozygotes count as no error in this total. If
+$P_i>0$ is the probability that a sequence has both, the mean
+error among those that do is at most $(L_i+L'_i+X_i)/P_i$. Without the
+division the bound can fail for this mean. The same two bounds hold for the increase in
+the probability of a switch error when we decide phase from the approximate
+probability.
+
+We take the emission weight at unobserved sites to be one here. With $m_j$
+instead, the weights of all the sequences sum to the product of $m_j^2$ over
+these sites, and we must divide the bound by the weight of the sequences
+considered. The totals $L_i$ and $L'_i$ need no exact pass, but the losses
+recorded in a single run do not give them. The term $X_i$ depends on the exact
+passes. The bound assumes genotypes that follow the model, and concerns one
+site $i$ at a time. It does not cover one particular target, the rate of switch errors pooled
+over the heterozygotes of a sample, or errors from a model that does not fit.
 
 \begin{table}
 \centering
@@ -781,10 +798,13 @@ Backward pass exact for $b+1$ heterozygotes & \texttt{rank\_exact\_back} \\
 Genotype probabilities from both passes & \texttt{Genealogy.genotype\_posterior} \\
 Orientation at the next heterozygote & \texttt{Genealogy.link\_posterior} \\
 Phase rule minimises expected switches & \texttt{decode\_optimal} \\
-Average error of the forward pass & \texttt{forward\_bound} \\
-Average error of the backward pass & \texttt{backward\_bound} \\
-Average error of a phase probability & \texttt{expected\_error\_le} \\
-Average cost of a phase decision & \texttt{expected\_switch\_le} \\
+Total error of the forward pass & \texttt{forward\_bound} \\
+Total error of the backward pass & \texttt{backward\_bound} \\
+Total error of a phase probability & \texttt{expected\_error\_le} \\
+\quad mean over chosen genotypes & \texttt{mean\_error\_le} \\
+Total cost of a phase decision & \texttt{expected\_switch\_le} \\
+\quad mean over chosen genotypes & \texttt{mean\_switch\_le} \\
+Total weight of the genotypes & \texttt{Genealogy.conserving\_sum\_genoWeight} \\
 \bottomrule
 \end{tabular}
 \end{table}

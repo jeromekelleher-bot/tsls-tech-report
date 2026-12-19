@@ -3,11 +3,15 @@ import ArgLS.Loss
 /-!
 # An average bound on the error of limiting the rank
 
-For a particular sequence of genotypes, a later observation can amplify the error of a merge. On
-average over genotypes drawn from the model it cannot, because the emission weights of the
-genotypes sum to one. The expected error is therefore at most the sum of the losses recorded when
-histories are merged. The phase decision combines two approximate passes, so its bound also has a
-term for the interaction of their errors.
+For a particular sequence of genotypes, a later observation can amplify the error of a merge. Summed
+over the possible genotypes it cannot, because their emission weights sum to one. The total error
+over all sequences is therefore at most the total of the losses when histories are merged. The
+phase decision combines two approximate passes, so its bound also has a term for the interaction of
+their errors.
+
+These are totals over every sequence, weighted by the probability of the sequence. The mean error
+over a set of sequences, such as those with two heterozygotes to phase, is at most the bound divided
+by the weight of the set.
 -/
 
 open Finset
@@ -110,8 +114,9 @@ def sumPrefix (m : ℕ) (f : (ℕ → Option Genotype) → K) : K :=
 def sumSuffix (j k : ℕ) (f : (ℕ → Option Genotype) → K) : K :=
   sumOver (possible observed) (fun _ => none) (after j k) f
 
-/-- The expected loss of the forward pass up to site `m`: the loss at each site, summed over the
-genotypes up to that site. The weights of the histories include the probability of the genotypes. -/
+/-- The total loss of the forward pass up to site `m`: the loss at each site, summed over every
+sequence of genotypes up to that site. The histories are not normalised, so their weights include
+that of the genotypes, as computed with the limit on their number. -/
 def forwardLoss (R m : ℕ) : K :=
   ∑ j ∈ range (m + 1), sumPrefix observed j fun g => capLoss (fun _ => 1) R (rawRun s T ε w R g j)
 
@@ -136,7 +141,7 @@ theorem nonneg_run (R : ℕ) (g : ℕ → Option Genotype) (m : ℕ) :
     exact ⟨this, by rw [run_eq_cap]; exact nonneg_cap R this⟩
 
 /-- **The forward pass.** Summed over genotypes, the error in the weights of pairs of donors is at
-most the expected loss of the merges. -/
+most the total loss of the merges. -/
 theorem forward_bound {R : ℕ} (hR : 1 ≤ R) (m : ℕ) :
     sumPrefix observed m (fun g => size (fun _ => 1) (fwdError s T ε w R g m)) ≤
       forwardLoss s T ε w observed R m := by
@@ -192,8 +197,9 @@ def prior (j : ℕ) : N → K := fwd s T (fun _ _ => 1) j
 def bwdError (R : ℕ) (g : ℕ → Option Genotype) (j k : ℕ) (u v : N) : K :=
   mat (runBack (cap R) T ε w g j k) u v - mat (runBack id T ε w g j k) u v
 
-/-- The expected loss of the backward pass from site `j + k` to site `j`. Differences are weighted
-by the prior probabilities of the donors. -/
+/-- The total loss of the backward pass from site `j + k` to site `j`: the loss at each site after
+`j`, summed over every sequence of genotypes from that site on. Differences are weighted by the
+prior probabilities of the donors, and the histories are not normalised. -/
 def backwardLoss (R : ℕ) : ℕ → ℕ → K
   | _, 0 => 0
   | j, k + 1 => backwardLoss R (j + 1) k + sumSuffix observed j (k + 1) fun g =>
@@ -399,13 +405,35 @@ def sameEstimate (limit : List (History N K) → List (History N K)) (g : ℕ �
   aligned F B / (aligned F B + opposed F B)
 
 /-- The weight of a sequence of genotypes at the sites `0, …, m`. In `conserving` it is their
-probability. -/
+probability times a factor `w j ^ 2` for each unobserved site `j`, by `sum_genoWeight`. -/
 def genoWeight (g : ℕ → Option Genotype) (m : ℕ) : K :=
   total (pairStart s) (pairTrans T) (fun j => genoEmission (ε j) (w j) (g j)) m
 
 /-- The genotypes `g` up to site `i`, and `g'` after it. -/
 def join (i : ℕ) (g g' : ℕ → Option Genotype) (j : ℕ) : Option Genotype :=
   if j ≤ i then g j else g' j
+
+/-- The sum over genotypes at every site up to `i + k`. -/
+def sumGenotypes (i k : ℕ) (f : (ℕ → Option Genotype) → K) : K :=
+  sumPrefix observed i fun g => sumSuffix observed i k fun g' => f (join i g g')
+
+/-- The total weight of the sequences of genotypes in the set `A`. -/
+def setWeight (A : (ℕ → Option Genotype) → Prop) [DecidablePred A] (i k : ℕ) : K :=
+  sumGenotypes observed i k fun g => if A g then genoWeight s T ε w g (i + k) else 0
+
+/-- The mean of `f` over the sequences of genotypes in the set `A`. Factors from unobserved sites
+cancel. -/
+def mean (A : (ℕ → Option Genotype) → Prop) [DecidablePred A] (i k : ℕ)
+    (f : (ℕ → Option Genotype) → K) : K :=
+  sumGenotypes observed i k (fun g => if A g then genoWeight s T ε w g (i + k) * f g else 0) /
+    setWeight s T ε w observed A i k
+
+/-- Site `i` is an observed heterozygote, and so is one of the next `k` sites. Phase is only decided
+for these sequences. -/
+def HasLink (i k : ℕ) (g : ℕ → Option Genotype) : Prop :=
+  g i = some .het ∧ 0 < hetsAfter g i k
+
+instance (i k : ℕ) : DecidablePred (HasLink i k) := fun g => by unfold HasLink; infer_instance
 
 /-- The interaction of the errors of the two passes at site `i`. -/
 def interaction (R i k : ℕ) : K :=
@@ -626,38 +654,233 @@ theorem genoWeight_join (g g' : ℕ → Option Genotype) (i k : ℕ) :
     run_congr s T ε w id i (g := join i g g') (g' := g) fun j hj => ite_eq_left hj,
     runBack_congr T ε w id k i (g := join i g g') (g' := g') fun j hj => ite_eq_right (not_le.2 hj)]
 
-/-- **The expected error of a phase probability.** Over genotypes drawn from the model, the expected
-error from limiting the rank is at most the expected losses of the two passes and their
-interaction. -/
-theorem expected_error_le {R : ℕ} (hR : 1 ≤ R) (i k : ℕ) :
-    sumPrefix observed i (fun g => sumSuffix observed i k fun g' =>
-      genoWeight s T ε w (join i g g') (i + k) *
-        |sameEstimate s T ε w (cap R) (join i g g') i k -
-          sameEstimate s T ε w id (join i g g') i k|) ≤
-      forwardLoss s T ε w observed R i + backwardLoss s T ε w observed R i k +
-        interaction s T ε w observed R i k := by
-  refine (sumOver_mono _ _ _ fun g => sumOver_mono _ _ _ fun g' => ?_).trans
-    (sum_change_le observed hp hR i k)
-  obtain ⟨⟨h1, h2⟩, h3, h4⟩ := weights_nonneg hp R g g' i k
-  rw [sameEstimate_join, sameEstimate_join, genoWeight_join, div_mul_eq_mul_div]
-  exact div_le_div_of_nonneg_right (ratio_error_le h3 h4 h1 h2) zero_le_two
+theorem genoWeight_nonneg (g : ℕ → Option Genotype) (m : ℕ) : 0 ≤ genoWeight s T ε w g m := by
+  rw [genoWeight, ← sum_fwd]
+  exact Finset.sum_nonneg fun x _ => fwd_pair_nonneg hp g m x
 
-/-- **The expected cost of a phase decision.** The same bound holds for the extra probability of a
-switch error, when the one-half rule uses the approximate probability instead of the exact one. -/
-theorem expected_switch_le {R : ℕ} (hR : 1 ≤ R) (i k : ℕ) :
-    sumPrefix observed i (fun g => sumSuffix observed i k fun g' =>
-      genoWeight s T ε w (join i g g') (i + k) *
-        (wrong (sameEstimate s T ε w id (join i g g') i k)
-            (1 / 2 ≤ sameEstimate s T ε w (cap R) (join i g g') i k) -
-          wrong (sameEstimate s T ε w id (join i g g') i k)
-            (1 / 2 ≤ sameEstimate s T ε w id (join i g g') i k))) ≤
+theorem setWeight_nonneg (A : (ℕ → Option Genotype) → Prop) [DecidablePred A] (i k : ℕ) :
+    0 ≤ setWeight s T ε w observed A i k :=
+  sumOver_nonneg _ _ _ fun _ => sumOver_nonneg _ _ _ fun _ => by
+    dsimp only
+    split_ifs
+    exacts [genoWeight_nonneg hp _ _, le_rfl]
+
+/-- **The total error of a phase probability.** Over the sequences of genotypes in any set `A`, the
+total error from limiting the rank, weighted by the weight of the sequence, is at most the total
+losses of the two passes and their interaction. -/
+theorem expected_error_le {R : ℕ} (hR : 1 ≤ R) (i k : ℕ)
+    (A : (ℕ → Option Genotype) → Prop) [DecidablePred A] :
+    sumGenotypes observed i k (fun g => if A g then genoWeight s T ε w g (i + k) *
+        |sameEstimate s T ε w (cap R) g i k - sameEstimate s T ε w id g i k| else 0) ≤
       forwardLoss s T ε w observed R i + backwardLoss s T ε w observed R i k +
         interaction s T ε w observed R i k := by
   refine (sumOver_mono _ _ _ fun g => sumOver_mono _ _ _ fun g' => ?_).trans
     (sum_change_le observed hp hR i k)
   obtain ⟨⟨h1, h2⟩, h3, h4⟩ := weights_nonneg hp R g g' i k
-  simp only [sameEstimate_join, genoWeight_join, div_mul_eq_mul_div]
-  exact div_le_div_of_nonneg_right (wrong_sub_le h3 h4 h1 h2) zero_le_two
+  dsimp only
+  split_ifs
+  · rw [sameEstimate_join, sameEstimate_join, genoWeight_join, div_mul_eq_mul_div]
+    exact div_le_div_of_nonneg_right (ratio_error_le h3 h4 h1 h2) zero_le_two
+  · positivity
+
+/-- **The total cost of phase decisions.** The same bound holds for the extra probability of a
+switch error, when the one-half rule uses the approximate probability instead of the exact one. -/
+theorem expected_switch_le {R : ℕ} (hR : 1 ≤ R) (i k : ℕ)
+    (A : (ℕ → Option Genotype) → Prop) [DecidablePred A] :
+    sumGenotypes observed i k (fun g => if A g then genoWeight s T ε w g (i + k) *
+        (wrong (sameEstimate s T ε w id g i k) (1 / 2 ≤ sameEstimate s T ε w (cap R) g i k) -
+          wrong (sameEstimate s T ε w id g i k) (1 / 2 ≤ sameEstimate s T ε w id g i k)) else 0) ≤
+      forwardLoss s T ε w observed R i + backwardLoss s T ε w observed R i k +
+        interaction s T ε w observed R i k := by
+  refine (sumOver_mono _ _ _ fun g => sumOver_mono _ _ _ fun g' => ?_).trans
+    (sum_change_le observed hp hR i k)
+  obtain ⟨⟨h1, h2⟩, h3, h4⟩ := weights_nonneg hp R g g' i k
+  by_cases hA : A (join i g g')
+  · simp only [hA, ite_true, sameEstimate_join, genoWeight_join, div_mul_eq_mul_div]
+    exact div_le_div_of_nonneg_right (wrong_sub_le h3 h4 h1 h2) zero_le_two
+  · simp only [hA, ite_false]
+    positivity
+
+/-- **The mean error of a phase probability** over the sequences in `A`, such as those with a link to
+phase, is at most the bound divided by the weight of `A`. -/
+theorem mean_error_le {R : ℕ} (hR : 1 ≤ R) (i k : ℕ)
+    (A : (ℕ → Option Genotype) → Prop) [DecidablePred A] :
+    mean s T ε w observed A i k (fun g =>
+        |sameEstimate s T ε w (cap R) g i k - sameEstimate s T ε w id g i k|) ≤
+      (forwardLoss s T ε w observed R i + backwardLoss s T ε w observed R i k +
+        interaction s T ε w observed R i k) / setWeight s T ε w observed A i k :=
+  div_le_div_of_nonneg_right (expected_error_le observed hp hR i k A)
+    (setWeight_nonneg observed hp A i k)
+
+/-- **The mean cost of a phase decision** over the sequences in `A`. -/
+theorem mean_switch_le {R : ℕ} (hR : 1 ≤ R) (i k : ℕ)
+    (A : (ℕ → Option Genotype) → Prop) [DecidablePred A] :
+    mean s T ε w observed A i k (fun g =>
+        wrong (sameEstimate s T ε w id g i k) (1 / 2 ≤ sameEstimate s T ε w (cap R) g i k) -
+          wrong (sameEstimate s T ε w id g i k) (1 / 2 ≤ sameEstimate s T ε w id g i k)) ≤
+      (forwardLoss s T ε w observed R i + backwardLoss s T ε w observed R i k +
+        interaction s T ε w observed R i k) / setWeight s T ε w observed A i k :=
+  div_le_div_of_nonneg_right (expected_switch_le observed hp hR i k A)
+    (setWeight_nonneg observed hp A i k)
+
+/-! ### The total weight of the genotypes -/
+
+theorem sum_geno_eq (j : ℕ) (x : N × N) :
+    ∑ a ∈ possible observed j, genoEmission (ε j) (w j) a x =
+      if observed j then 1 else w j ^ 2 := by
+  unfold possible
+  split_ifs
+  · rw [Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_singleton]
+    simp only [genoEmission]
+    calc _ = (ε j false x.1 + ε j true x.1) * (ε j false x.2 + ε j true x.2) := by ring
+      _ = 1 := by rw [hp.emit_sum, hp.emit_sum, one_mul]
+  · rw [Finset.sum_singleton, genoEmission, sq]
+
+theorem sumPrefix_fwd_eq (m : ℕ) (u v : N) :
+    sumPrefix observed m (fun g => fwd (pairStart s) (pairTrans T)
+      (fun j => genoEmission (ε j) (w j) (g j)) m (u, v)) =
+      prior s T m u * prior s T m v * ∏ j ∈ range (m + 1), if observed j then 1 else w j ^ 2 := by
+  induction m generalizing u v with
+  | zero =>
+    simp only [sumPrefix, upTo, sumOver, fwd, Function.update_self, ← Finset.mul_sum, prior, mul_one,
+      sum_geno_eq observed hp, pairStart, zero_add, Finset.prod_range_one]
+  | succ m ih =>
+    simp only [sumPrefix, upTo, sumOver]
+    have key : ∀ g : ℕ → Option Genotype, ∑ a ∈ possible observed (m + 1),
+        fwd (pairStart s) (pairTrans T)
+          (fun j => genoEmission (ε j) (w j) (Function.update g (m + 1) a j)) (m + 1) (u, v) =
+        ∑ x, ∑ y, (T (m + 1) x u * T (m + 1) y v *
+          if observed (m + 1) then 1 else w (m + 1) ^ 2) * fwd (pairStart s) (pairTrans T)
+          (fun j => genoEmission (ε j) (w j) (g j)) m (x, y) := by
+      intro g
+      have h1 : ∀ a, fwd (pairStart s) (pairTrans T)
+          (fun j => genoEmission (ε j) (w j) (Function.update g (m + 1) a j)) m =
+          fwd (pairStart s) (pairTrans T) (fun j => genoEmission (ε j) (w j) (g j)) m :=
+        fun a => fwd_congr _ _ m fun j hj => by rw [Function.update_of_ne (by omega)]
+      simp only [fwd_pair_succ, h1, Function.update_self, ← Finset.mul_sum,
+        sum_geno_eq observed hp]
+      simp only [Finset.sum_mul]
+      exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
+    simp only [key, sumOver_sum, sumOver_mul]
+    rw [Finset.prod_range_succ]
+    calc _ = ∑ x, ∑ y, (T (m + 1) x u * T (m + 1) y v *
+          if observed (m + 1) then 1 else w (m + 1) ^ 2) * (prior s T m x * prior s T m y *
+            ∏ j ∈ range (m + 1), if observed j then 1 else w j ^ 2) :=
+          Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by rw [← ih x y]; rfl
+      _ = _ := by
+        have e : ∀ v, prior s T (m + 1) v = ∑ x, prior s T m x * T (m + 1) x v := fun v => by
+          simp only [prior, fwd, mul_one]
+        rw [e, e, Finset.sum_mul_sum, Finset.sum_mul]
+        exact Finset.sum_congr rfl fun x _ => by
+          rw [Finset.sum_mul]
+          exact Finset.sum_congr rfl fun y _ => by ring
+
+theorem sumSuffix_bwd_eq (hT : ∀ j u, ∑ v, T j u v = 1) (k j : ℕ) (x : N × N) :
+    sumSuffix observed j k (fun g => bwd (pairTrans T)
+      (fun j => genoEmission (ε j) (w j) (g j)) j k x) =
+      ∏ l ∈ range k, if observed (j + 1 + l) then 1 else w (j + 1 + l) ^ 2 := by
+  induction k generalizing j x with
+  | zero => rfl
+  | succ k ih =>
+    simp only [sumSuffix, after, sumOver]
+    have key : ∀ g : ℕ → Option Genotype, ∑ a ∈ possible observed (j + 1), bwd (pairTrans T)
+        (fun i => genoEmission (ε i) (w i) (Function.update g (j + 1) a i)) j (k + 1) x =
+        ∑ y, (pairTrans T (j + 1) x y * if observed (j + 1) then 1 else w (j + 1) ^ 2) *
+          bwd (pairTrans T) (fun i => genoEmission (ε i) (w i) (g i)) (j + 1) k y := by
+      intro g
+      have h1 : ∀ a, bwd (pairTrans T)
+          (fun i => genoEmission (ε i) (w i) (Function.update g (j + 1) a i)) (j + 1) k =
+          bwd (pairTrans T) (fun i => genoEmission (ε i) (w i) (g i)) (j + 1) k :=
+        fun a => bwd_congr _ _ k fun i hi => by rw [Function.update_of_ne (by omega)]
+      simp only [bwd, h1, Function.update_self]
+      rw [Finset.sum_comm]
+      exact Finset.sum_congr rfl fun y _ => by
+        rw [← Finset.sum_mul, ← Finset.mul_sum, sum_geno_eq observed hp]
+    simp only [key, sumOver_sum, sumOver_mul]
+    have h2 : ∀ y, sumOver (possible observed) (fun _ => none) (after (j + 1) k) (fun g =>
+        bwd (pairTrans T) (fun i => genoEmission (ε i) (w i) (g i)) (j + 1) k y) =
+        ∏ l ∈ range k, if observed (j + 1 + 1 + l) then 1 else w (j + 1 + 1 + l) ^ 2 :=
+      fun y => ih (j + 1) y
+    have h3 : ∑ y, pairTrans T (j + 1) x y = 1 := by
+      simp only [pairTrans, Fintype.sum_prod_type, ← Finset.sum_mul_sum, hT, mul_one]
+    simp only [h2, ← Finset.sum_mul, h3, one_mul]
+    rw [Finset.prod_range_succ']
+    refine (mul_comm _ _).trans (congrArg₂ (· * ·) (Finset.prod_congr rfl fun l _ => ?_) rfl)
+    rw [show j + 1 + 1 + l = j + 1 + (l + 1) by omega]
+
+/-- **The total weight of the genotypes.** When no weight is lost, the weights of all sequences sum
+to one if every site is observed. Each unobserved site contributes a factor `w j ^ 2`. -/
+theorem sum_genoWeight (hs : ∑ v, s v = 1) (hT : ∀ j u, ∑ v, T j u v = 1) (i k : ℕ) :
+    sumGenotypes observed i k (fun g => genoWeight s T ε w g (i + k)) =
+      ∏ j ∈ range (i + k + 1), if observed j then 1 else w j ^ 2 := by
+  have h1 : ∀ g g' : ℕ → Option Genotype, genoWeight s T ε w (join i g g') (i + k) =
+      ∑ x, fwd (pairStart s) (pairTrans T) (fun j => genoEmission (ε j) (w j) (g j)) i x *
+        bwd (pairTrans T) (fun j => genoEmission (ε j) (w j) (g' j)) i k x := by
+    intro g g'
+    rw [genoWeight, ← sum_fwd, ← sum_fwd_mul_bwd]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    rw [fwd_congr (e' := fun j => genoEmission (ε j) (w j) (g j)) _ _ i fun j hj => by
+        simp only [join, hj, ite_true],
+      bwd_congr (e' := fun j => genoEmission (ε j) (w j) (g' j)) _ _ k fun j hj => by
+        simp only [join, not_le.2 hj, ite_false]]
+  have h2 : ∀ j, ∑ v, prior s T j v = 1 := by
+    intro j
+    induction j with
+    | zero => simpa only [prior, fwd, mul_one] using hs
+    | succ j ih =>
+      unfold prior at ih
+      simp only [prior, fwd, mul_one]
+      rw [Finset.sum_comm]
+      simpa only [← Finset.mul_sum, hT, mul_one] using ih
+  have h3 := fun x => sumSuffix_bwd_eq observed hp hT k i x
+  have h4 := fun u v => sumPrefix_fwd_eq observed hp i u v
+  simp only [sumSuffix] at h3
+  simp only [sumPrefix] at h4
+  have h5 : ∀ g : ℕ → Option Genotype, sumSuffix observed i k (fun g' =>
+      genoWeight s T ε w (join i g g') (i + k)) =
+      ∑ x, (∏ l ∈ range k, if observed (i + 1 + l) then 1 else w (i + 1 + l) ^ 2) *
+        fwd (pairStart s) (pairTrans T) (fun j => genoEmission (ε j) (w j) (g j)) i x := by
+    intro g
+    simp only [sumSuffix, h1, sumOver_sum, sumOver_mul, h3]
+    exact Finset.sum_congr rfl fun x _ => mul_comm _ _
+  unfold sumGenotypes
+  simp only [h5, sumPrefix, sumOver_sum, sumOver_mul, Fintype.sum_prod_type, h4]
+  simp only [← Finset.mul_sum, ← Finset.sum_mul, h2, one_mul]
+  rw [show i + k + 1 = i + 1 + k by omega, Finset.prod_range_add _ (i + 1) k, mul_comm]
+
+omit hp [Fintype N] [DecidableEq N] [LinearOrder K] [IsStrictOrderedRing K] [Field K] in
+/-- A sequence has a link at site `i` when another heterozygote follows. -/
+theorem hasLink_iff (i k : ℕ) (g : ℕ → Option Genotype) :
+    HasLink i k g ↔ ∃ i' ≤ i + k, Consecutive g i i' := by
+  have key : ∀ k j, 0 < hetsAfter g j k ↔
+      ∃ i' ≤ j + k, j < i' ∧ g i' = some .het ∧ ∀ l, j < l → l < i' → g l ≠ some .het := by
+    intro k
+    induction k with
+    | zero =>
+      intro j
+      simp only [hetsAfter, lt_irrefl, false_iff]
+      rintro ⟨i', h1, h2, -⟩
+      omega
+    | succ k ih =>
+      intro j
+      by_cases h : g (j + 1) = some .het
+      · simp only [hetsAfter, h, ite_true, Nat.succ_pos, true_iff]
+        exact ⟨j + 1, by omega, by omega, h, fun l h1 h2 => by omega⟩
+      · simp only [hetsAfter, h, ite_false, add_zero, ih (j + 1)]
+        constructor
+        · rintro ⟨i', h1, h2, h3, h4⟩
+          refine ⟨i', by omega, by omega, h3, fun l h5 h6 => ?_⟩
+          rcases (show l = j + 1 ∨ j + 1 < l by omega) with rfl | h7
+          exacts [h, h4 l h7 h6]
+        · rintro ⟨i', h1, h2, h3, h4⟩
+          have : i' ≠ j + 1 := fun h5 => h (h5 ▸ h3)
+          exact ⟨i', by omega, by omega, h3, fun l h5 h6 => h4 l (by omega) h6⟩
+  constructor
+  · rintro ⟨h, h'⟩
+    obtain ⟨i', h1, h2, h3, h4⟩ := (key k i).1 h'
+    exact ⟨i', h1, h2, h, h3, h4⟩
+  · rintro ⟨i', h1, h2, h, h3, h4⟩
+    exact ⟨h, (key k i).2 ⟨i', h1, h2, h3, h4⟩⟩
 
 omit hp in
 /-- Without a limit, the estimate is the posterior probability of the same orientation. -/
@@ -703,6 +926,21 @@ theorem genoWeight_transIn (x : Genealogy N K) (M : Model) (ε : ℕ → Bool �
     (g : ℕ → Option Genotype) (m : ℕ) :
     genoWeight (x.start M) (x.transIn M) ε w g m = genoWeight (x.start M) (x.trans M) ε w g m := by
   simp only [genoWeight, total, pathWeight_pair_transIn]
+
+/-- **The total weight of the genotypes in `conserving`** is one when every site is observed, and has
+a factor `w j ^ 2` for each unobserved site. -/
+theorem conserving_sum_genoWeight (x : Genealogy N K) (hS : ∀ j, (x.S j).Nonempty)
+    (h0 : ∀ j, 0 ≤ x.r j) (h1 : ∀ j, x.r j ≤ 1) (allele : ℕ → N → Bool) {μ : ℕ → K}
+    (hμ0 : ∀ j, 0 ≤ μ j) (hμ1 : ∀ j, μ j ≤ 1) {w : ℕ → K} (hw0 : ∀ j, 0 ≤ w j)
+    (hw1 : ∀ j, w j ≤ 1) (observed : ℕ → Bool) (i k : ℕ) :
+    sumGenotypes observed i k (fun g => genoWeight (x.start .conserving) (x.trans .conserving)
+        (fun j => biallelic (allele j) (μ j)) w g (i + k)) =
+      ∏ j ∈ range (i + k + 1), if observed j then 1 else w j ^ 2 :=
+  have hp := x.proper .conserving hS h0 h1 allele hμ0 hμ1 hw0 hw1
+  sum_genoWeight observed (T := x.trans .conserving)
+    ⟨hp.start_nonneg, fun j => x.trans_nonneg _ (h0 j) (h1 j),
+      fun j => x.row_sum_le_one _ (hS j) (h0 j) (h1 j), hp.emit_nonneg, hp.emit_sum, hw0, hw1⟩
+    (x.start_sum (hS 0) (by simp)) (fun _ => x.conserving_row_sum (hS _)) i k
 
 end Genealogy
 

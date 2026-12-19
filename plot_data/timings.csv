@@ -33,6 +33,8 @@ job,wall_s,peak_mib,cpu_s,arm,n,task,sites,pairs,rank,real,model,index_s,solve_s
 1000-all-masked/phasing-tsls,625.92,692.234375,625.86,1000,1000,phasing,123285,50,4,False,conserving,0.3833604240207933,624.4028480449924,,
 1000-all-masked/viterbi-tsls,65.32,548.21484375,65.03,1000,1000,viterbi,123285,50,4,False,conserving,0.3858295269892551,63.541263544990215,29128,1278
 10000-all-masked/export,14.65,1093.03125,14.59,,,,,,,,,,,,
+10000-all-masked/imputation-beagle,32.68,740.10546875,61.57,,,,,,,,,,,,
+10000-all-masked/imputation-score,24.85,1092.6875,24.84,,,,,,,,,,,,
 10000-all-masked/imputation-tsls,1359.96,1225.078125,1359.8,10000,10000,imputation,123285,50,4,False,conserving,1.1941999589907937,1356.3166901700315,,
 10000-all-masked/viterbi-tsls,247.22,1181.94921875,247.12,10000,10000,viterbi,123285,50,4,False,conserving,1.2211164780310355,243.483815176005,7609,664
 100000-all-masked/viterbi-tsls,851.18,2550.828125,849.51,100000,100000,viterbi,123285,50,4,False,conserving,3.481195120024495,840.3674323669984,2408,239
@@ -45,6 +47,8 @@ chr2-left-t24-10000-masked/export,1.86,274.5234375,1.99,,,,,,,,,,,,
 chr2-left-t24-10000-masked/imputation-beagle,1.32,168.80078125,2.6999999999999997,,,,,,,,,,,,
 chr2-left-t24-10000-masked/imputation-score,7.8,274.0,7.92,,,,,,,,,,,,
 chr2-left-t24-10000-masked/imputation-tsls,200.32,5836.06640625,190.42999999999998,chr2-left-t24,37870,imputation,10000,50,4,False,tree_nodes,0.028042952995747328,183.5416957809939,,
+chr2-left-t24-100000-masked/export,3.36,304.41015625,4.859999999999999,,,,,,,,,,,,
+chr2-left-t24-100000-masked/imputation-tsls,1870.25,5850.13671875,1860.1399999999999,chr2-left-t24,37870,imputation,100000,50,4,False,tree_nodes,0.3423165410058573,1851.706432403007,,
 chr2-right-t40-10000-hdra/export,0.38,69.4140625,0.37,,,,,,,,,,,,
 chr2-right-t40-10000-hdra/joint-beagle,1.68,165.734375,3.5300000000000002,,,,,,,,,,,,
 chr2-right-t40-10000-hdra/joint-score,4.54,240.125,4.739999999999999,,,,,,,,,,,,

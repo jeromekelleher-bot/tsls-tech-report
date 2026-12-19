@@ -156,10 +156,33 @@ example : (∀ p, pathWeight (twoDonors.start .conserving) (twoDonors.trans .con
 
 /-! ### The least cost with the parameters of sc2ts -/
 
-/-- With mismatch odds 1/76 and a factor of 1.1, `least_cost` applies to a path with up to 45
-switches. -/
+/-- With mismatch odds 1/76 and a factor of 1.1, as in sc2ts with a whole penalty of 2, 3 or 4,
+`least_cost` applies to a path with up to 45 switches. -/
 example : (∀ t ≤ 45, (11 / 10 : ℚ) ^ t * (1 / 76) < 1) ∧ ¬(11 / 10 : ℚ) ^ 46 * (1 / 76) < 1 := by
   decide +kernel
+
+/-- The switch odds of sc2ts are at most 1.1 times `ε ^ k` for these penalties. -/
+example : ∀ k ∈ ({2, 3, 4} : Finset ℕ), (11 / 10 : ℚ) * ((1 / 80) ^ k / ((1 / 80) ^ k +
+    (1 - 4 / 80) ^ k)) ≤ 11 / 10 * (1 / 76) ^ k := by decide +kernel
+
+/-! ### Distance after normalising -/
+
+/-- Node 1 leaves the tree, and the recombination probability is 1/10. -/
+def leaving : Genealogy (Fin 3) ℚ where
+  S j := if j = 0 then {0, 1} else {0, 2}
+  C j := if j = 0 then {0, 1} else {0}
+  C_subset j := by split_ifs <;> decide
+  r _ := 1 / 10
+
+/-- Normalising after a step of `tree_nodes` can increase the distance between two distributions,
+here from 1/50 to 9/109. -/
+example :
+    let p : Fin 3 → ℚ := ![1 / 100, 99 / 100, 0]
+    let q : Fin 3 → ℚ := ![0, 1, 0]
+    let p' := push (leaving.trans .treeNodes 1) p
+    let q' := push (leaving.trans .treeNodes 1) q
+    ∑ u, |p u - q u| = 1 / 50 ∧
+      ∑ v, |p' v / ∑ u, p' u - q' v / ∑ u, q' u| = 9 / 109 := by decide +kernel
 
 /-! ### Pruning with too small a budget -/
 

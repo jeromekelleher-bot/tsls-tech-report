@@ -325,10 +325,11 @@ theorem isIdeal (hx : x.Regular) (M : Model) (h : ℕ → Option A) :
           simp only [ideal, Finset.prod_range_succ]; ring
 
 /-- A path with `a` mismatches and `t` switches weighs at least `ε ^ a * q ^ t` times the ideal,
-where `ε` and `q` are at most the mismatch and switch odds at every site. -/
+where `ε` is at most the mismatch odds at every site, and `q` at most the switch odds on entry to
+every site after the first. -/
 theorem ideal_mul_le_pathWeight (hx : x.Regular) (M : Model) {h : ℕ → Option A} {ε q : K}
     (hε0 : 0 ≤ ε) (hε : ∀ j, ε ≤ x.μ j / x.matching j) (hq0 : 0 ≤ q)
-    (hq : ∀ j, q ≤ Genealogy.switchOdds (x.r j) (x.denom M j))
+    (hq : ∀ j, q ≤ Genealogy.switchOdds (x.r (j + 1)) (x.denom M (j + 1)))
     (hh : ∀ j o, h j = some o → o ∈ x.alleles j) {m : ℕ} {p : Fin (m + 1) → N}
     (hp : ∀ j : Fin (m + 1), p j ∈ x.S j) :
     ε ^ x.mismatches h p * q ^ x.switches p * x.ideal M m ≤
@@ -367,10 +368,11 @@ theorem ideal_mul_le_pathWeight (hx : x.Regular) (M : Model) {h : ℕ → Option
 
 /-- **The guarantee behind matching with a cost budget.** Prune with the threshold for a budget
 `b`. If any path costs at most `b`, then every traceback through the pruned values is a path of
-maximum weight. -/
+maximum weight. The cost counts a return to a node that has left the tree, and the switch odds at
+site 0 are not used. -/
 theorem budget_optimal [Nonempty N] (hx : x.Regular) (M : Model) {h : ℕ → Option A} {ε q : K}
     (hε0 : 0 ≤ ε) (hε : ∀ j, ε ≤ x.μ j / x.matching j) (hq0 : 0 ≤ q)
-    (hq : ∀ j, q ≤ Genealogy.switchOdds (x.r j) (x.denom M j))
+    (hq : ∀ j, q ≤ Genealogy.switchOdds (x.r (j + 1)) (x.denom M (j + 1)))
     (hh : ∀ j o, h j = some o → o ∈ x.alleles j) {k b m : ℕ} (hk : 0 < k)
     {L : ℕ → (N → K) → N → K} (hL : IsPruning (budget ε q k b) L)
     {p : Fin (m + 1) → N}

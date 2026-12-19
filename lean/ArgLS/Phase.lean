@@ -495,7 +495,8 @@ theorem sameProb_transIn (x : Genealogy N K) (M : Model) (ε : ℕ → Bool → 
       sameProb (x.start M) (x.trans M) ε w g m i i' := by
   simp only [sameProb, phaseWeight, total, pathWeight_transIn]
 
-/-- **Genotype probabilities in the copying models** from the two passes at rank `2 ^ b`. -/
+/-- **Genotype probabilities in the copying models** from the two passes at rank `2 ^ b`. The
+genotype is that of the copied donors, which can differ from the one observed at the site. -/
 theorem genotype_posterior (x : Genealogy N K) (M : Model) (ε : ℕ → Bool → N → K) (w : ℕ → K)
     (g : ℕ → Option Genotype) {b m : ℕ} (j : Fin (m + 1)) (hf : hets g (j + 1) ≤ b + 1)
     (hb : hetsAfter g j (m - j) ≤ b + 1) (allele : N → Bool) (c : ℕ) :

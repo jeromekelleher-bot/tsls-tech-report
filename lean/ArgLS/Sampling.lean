@@ -21,7 +21,8 @@ def drawProb (s : N → K) (T : ℕ → N → N → K) (e : ℕ → N → K) (m 
     ∏ j : Fin m, fwd s T e j (p j.castSucc) * T (j + 1) (p j.castSucc) (p j.succ) /
       ∑ u, fwd s T e j u * T (j + 1) u (p j.succ)
 
-/-- **The sampler draws each path with its posterior probability.** -/
+/-- **The sampler draws each path with its posterior probability.** If the total weight is zero,
+both sides are zero by the convention for division, and neither is a probability. -/
 theorem drawProb_eq {s : N → K} {T : ℕ → N → N → K} {e : ℕ → N → K} (hs : ∀ v, 0 ≤ s v)
     (hT : ∀ j u v, 0 ≤ T j u v) (he : ∀ j v, 0 ≤ e j v) (m : ℕ) (p : Fin (m + 1) → N) :
     drawProb s T e m p = pathWeight s T e m p / total s T e m := by

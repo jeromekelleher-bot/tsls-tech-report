@@ -261,7 +261,9 @@ theorem run_cap_eq {R m : ℕ} (h : 2 ^ (hets g (m + 1) - 1) ≤ R) :
     simp only [run, id, ih hm] at this ⊢
     simp only [cap, this, not_lt.2 h, ite_false]
 
-/-- **Rank `2 ^ b` is exact for up to `b + 1` observed heterozygotes.** -/
+/-- **Rank `2 ^ b` is exact for up to `b + 1` observed heterozygotes.** The histories label the
+homologues by the last heterozygote, so the exact matrix is the average of their matrix and its
+transpose. -/
 theorem rank_exact [CharZero K] {b m : ℕ} (h : hets g (m + 1) ≤ b + 1) (u v : N) :
     mat (run (cap (2 ^ b)) s T ε w g m) u v + mat (run (cap (2 ^ b)) s T ε w g m) v u =
       2 * fwd (pairStart s) (pairTrans T) (fun j => genoEmission (ε j) (w j) (g j)) m (u, v) := by
@@ -346,7 +348,8 @@ variable {N K : Type*} [Fintype N] [DecidableEq N] [Field K] [LinearOrder K]
   [IsStrictOrderedRing K]
 
 /-- **Transitions shrink differences.** In every model, a step from `j - 1` to `j` multiplies
-the total absolute difference of two distributions by at most `1 - r_j`. -/
+the total absolute difference of two distributions by at most `1 - r_j`. The vectors after the step
+are not normalised. -/
 theorem contraction (x : Genealogy N K) (M : Model) {j : ℕ} (hS : (x.S j).Nonempty)
     (h1 : x.r j ≤ 1) (d : N → K) (hd : ∑ u, d u = 0) :
     ∑ v, |push (x.trans M j) d v| ≤ (1 - x.r j) * ∑ u, |d u| := by

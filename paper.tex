@@ -131,13 +131,23 @@ smallest weight among the ways to spend it,
 \]
 If any path costs at most $b$, pruning with $\theta_b$ returns a path of
 maximum weight (Section~\ref{sec:formal}). A returned path within the
-budget is therefore known to be optimal without an unpruned run.
+budget is therefore known to be optimal without an unpruned run. This holds
+in exact arithmetic, and floating-point underflow can break it.
+
+The cost here must count a switch when a path leaves a node because it is
+absent from some of the trees before the next site, even if the path then
+returns to the same node. \texttt{sc2ts} joins adjacent segments with the same
+parent before it counts switches, so it omits this cost. In a small
+constructed example it reports a cost of zero for a path that is not optimal.
+Its reported cost does show that a path is optimal if every joined segment
+copies a node that is present throughout. We have not checked whether this
+always holds in the SARS-CoV-2 ARG.
 
 The samples for each day are matched in up to three passes. The first uses
 $b=1$. Samples whose path costs more than one are matched again with
 $b=2$. If the new path costs $c>2$, the sample is matched a last time with
-$b=c$. That path shows that the budget can be met, so the last pass is
-also optimal. Close matches are thus found with a strict threshold, and
+$b=c$. If $c$ includes every switch, that path shows that the budget can be
+met, so the last pass is also optimal. Close matches are thus found with a strict threshold, and
 only distant samples need a looser one.
 
 The human scaling experiment measures the cost of matching dense
@@ -600,12 +610,16 @@ persists to the next site. If $r_j,r'_j<1$ give equal switch-to-stay ratios
 in \texttt{all\_nodes} and \texttt{tree\_nodes} at every site, then all
 path weights in the two models differ by the same positive factor. Their
 Viterbi paths and posterior probabilities are therefore identical.
+We take $r_0=0$ throughout. In \texttt{all\_nodes}, \texttt{tsls} also applies
+a nonzero $r_0$, which multiplies every path weight by $1-r_0+r_0n_0/N$. This
+changes likelihoods, but not posterior probabilities or Viterbi paths.
 
 \paragraph{Inference.}
 The product $\alpha_j(v)\beta_j(v)$ is the total weight of the paths that
 copy $v$ at site $j$, which gives the expression for $p_j$. Every Viterbi
 traceback has maximum weight, however ties are broken. Missing observations
-cancel from posterior probabilities when $m_j\neq0$.
+cancel from posterior probabilities when $m_j\neq0$. Here and below,
+posterior probabilities require that some path has positive weight.
 
 \paragraph{Pruning.}
 Suppose that $A_j\mu_j\le1$, so that a mismatch never outweighs a match.
@@ -615,7 +629,8 @@ its weight relative to this ideal. If the weight of some path is at least
 $\theta$ times the ideal, no prefix of an optimal path is discarded, and
 every traceback after pruning has maximum weight. A path with $a$ mismatches
 and $t$ switches weighs at least $\varepsilon^a q^t$ times the ideal, where
-$\varepsilon$ and $q$ are at most the ratios at every site. This gives the
+$\varepsilon$ is at most the mismatch-to-match ratio at every site, and $q$ at
+most the switch-to-stay ratio on entry to every site after the first. This gives the
 guarantee for $\theta_b$ with whole $k>0$ in all three models, counting a return to a node
 after a gap as a switch. If no path is within the budget the guarantee
 does not apply, and we include a small example in which the best path is lost.
@@ -627,15 +642,20 @@ depends only on its numbers of mismatches and switches. Write
 $q=\rho\varepsilon^k$ with $\rho\ge1$. A path of greatest weight with $t$
 switches also has the least cost if $\rho^t\varepsilon<1$. If $\rho>1$, it
 has the most switches among the paths of that cost. The parameters of
-\texttt{sc2ts} have $\rho\le1.1$ and $\varepsilon\le1/76$, so this holds for
-up to 45 switches. A breakpoint can also move past a site that
+\texttt{sc2ts} with $k=2$, 3 or 4 have $\rho\le1.1$ and $\varepsilon=1/76$, so this holds for
+up to 45 switches. It does not cover fractional $k$, or the matching with
+$k=1000$ that \texttt{sc2ts} uses to prevent recombination, where a lower limit on
+the switch probability makes $\rho$ much larger. A breakpoint can also move past a site that
 both donors match equally well without changing the weight, if both
 donors persist in the trees around it. The position of
 a switch is then not determined by the model.
 
 \paragraph{Unobserved sites.}
-Suppose that site $j$ has no observation and that the tree is the same at
-site $j+1$. We can then leave out site $j$ in the conserving model, if the next
+Suppose that site $j$ is neither the first nor the last, and has no
+observation, so that its emission weight is the same nonzero constant for
+every node. Suppose also that no node enters or leaves the tree at any point
+between sites $j$ and $j+1$. It is not enough that the trees at the two sites
+are equal, since a node can leave and return between them. We can then leave out site $j$ in the conserving model, if the next
 transition has recombination probability $1-(1-r_j)(1-r_{j+1})$. The
 posterior probabilities at all other sites stay the same, for haplotypes and for
 diploids. This also holds for \texttt{tree\_nodes} if every node at site $j-1$
@@ -651,13 +671,17 @@ independent given the observations. Genotype probabilities are then exactly
 those of two independent alleles. Paths can also be drawn from right to
 left. We choose the last node in proportion to its forward weight, and each
 earlier node $u$ in proportion to $\alpha_j(u)T_{j+1}(u,v)$, where $v$ is
-the node drawn after it. Each path is then drawn with its posterior probability.
+the node drawn after it. Each path is then drawn with its posterior
+probability, if the observations have positive total weight.
 
 \paragraph{Rank-limited phasing.}
 The weight matrix for a diploid is the sum over phase histories of products
 of two haploid forward vectors. Each heterozygote after the first doubles
 the number of histories. The forward recursion with rank $R=2^b$ is thus
-exact for at most $b+1$ observed heterozygotes. With rank one, two
+exact for at most $b+1$ observed heterozygotes. The histories label the
+homologues by their alleles at the last heterozygote, so their matrix $M$ need
+not be symmetric even before any merge. The exact matrix is
+$(M+M^{\mathsf{T}})/2$. With rank one, two
 heterozygotes already suffice to change the matrix. Merging histories with
 weights $w_1,w_2$ and distributions $(p_1,q_1),(p_2,q_2)$ preserves the
 distribution of the donor on each homologue, and removes
@@ -665,10 +689,13 @@ distribution of the donor on each homologue, and removes
  \frac{w_1w_2}{w_1+w_2}\,(p_1-p_2)(q_1-q_2)^{\mathsf{T}}
 \]
 from the matrix. Only the dependence between homologues is lost. In every
-model a transition multiplies $\|p_1-p_2\|_1$ by at most $1-r_j$. For the
-conserving model the sum of absolute errors after a run of sites $J$ with
-no observations is at most $(w_1+w_2)\prod_{j\in J}(1-r_j)^2$. An error from
-merging thus fades between markers. At an observed site the emission weights
+model a transition multiplies $\|p_1-p_2\|_1$ by at most $1-r_j$, where the
+vectors after the transition are weights that we do not normalise. In the two models that
+lose weight, normalising them can increase the distance. For the
+conserving model the sum of absolute errors from one forward merge, after a run
+of sites $J$ with no observations, is at most
+$(w_1+w_2)\prod_{j\in J}(1-r_j)^2$. The error from a
+merge thus fades between markers. At an observed site the emission weights
 can amplify a difference, so this bound does not extend to a particular
 sequence of genotypes. On average over genotypes we can say more.
 
@@ -678,7 +705,9 @@ is exact for at most $b+1$ heterozygotes after the current site. Nodes outside
 the tree must have weight zero here, since they would otherwise change the
 weights used in merging. Where both passes are exact, so are the genotype
 probabilities $P_j(g)$ and the probability that the next heterozygote has
-the same orientation. For the latter, each pass labels the homologues by
+the same orientation. Here $g$ counts the alleles of the two copied donors. At
+an unobserved site this is the genotype that we impute. At an observed site it can differ from the
+genotype supplied, which \texttt{tsls} returns unchanged. For the latter, each pass labels the homologues by
 the alleles at its nearest heterozygote, and we compare the two alignments
 of these labels. The expected number of switch errors is the sum over
 consecutive heterozygotes of the posterior probability that the chosen

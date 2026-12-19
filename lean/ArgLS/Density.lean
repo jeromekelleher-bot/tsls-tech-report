@@ -130,8 +130,9 @@ def drop (x : Genealogy N K) (i : ℕ) : Genealogy N K where
     · exact x.C_subset _
   r j := if j = i then 1 - (1 - x.r i) * (1 - x.r (i + 1)) else x.r (skip i j)
 
-/-- The conditions for leaving out site `i`: the tree is the same at the next site, and in
-`tree_nodes` also at the site before. -/
+/-- The conditions for leaving out site `i`: the same nodes are in every tree from site `i` to the
+next site, and in `tree_nodes` every node at the site before persists to site `i`. Equal trees at
+the two sites are not enough, since a node can leave and return between them. -/
 structure SameTree (x : Genealogy N K) (M : Model) (i : ℕ) : Prop where
   pos : 0 < i
   nonempty : (x.S i).Nonempty

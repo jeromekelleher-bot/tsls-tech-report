@@ -273,7 +273,8 @@ For 50 simulated diploids, increasing the panel from 100 to 10,000
 haplotypes reduced dosage RMSE from 0.161 to 0.0568 with \tsls{} and
 from 0.181 to 0.0587 with Beagle (Figure~\ref{fig:imputation}).
 At 10,000 haplotypes the paired difference was $-0.00186$
-(95\% interval $-0.00261$ to $-0.00114$). The batch took 1,694 seconds
+(95\% interval $-0.00261$ to $-0.00114$). A difference of this size depends on
+the copying model (Section~\ref{sec:models}). The batch took 1,694 seconds
 with \tsls{} and 114.1 seconds with Beagle including export.
 
 At 100,000 donors, dosage RMSE was 0.03034 with \tsls{} and 0.03175 with Beagle.
@@ -380,16 +381,84 @@ paired diploid resamples. Table~\ref{tab:maf-rice} gives the number of carriers 
 
 \FloatBarrier
 \subsection{Sensitivity to the copying model}
+\label{sec:models}
 
-When a copying parent disappears, the conserving model redistributes
-its weight among the active nodes. The tree-node model applies the
-ordinary switch weight even in this case. At the nominal Canadian
-rate, the differences in dosage RMSE (conserving minus tree nodes)
-were $-0.00375$, $-0.00424$, $-0.00198$ for 100, 1,000 and 10,000 donors,
-respectively (Figure~\ref{fig:models}). Across these panels,
-0.51\% to 0.85\% of parent changes in dense
-conserving Viterbi paths at the nominal rate coincided with the
-previous parent leaving the tree.
+For each data set, the results above use one copying model and one switch
+rate, so they do not show how far accuracy depends on either. We repeated the phased Canadian
+imputation with two models over a hundredfold range of switch rates
+(Figure~\ref{fig:models}). At a given rate the models differ only
+when a copying parent leaves the tree. The conserving model then draws a new
+parent with weight $1/n_j$, and the tree-node model uses the ordinary switch
+weight $r_j/n_j$. Each such departure therefore costs a path a further
+factor of $r_j$ in the tree-node model. At the nominal rate $r_j$ averages
+$3.4\times10^{-3}$, $3.5\times10^{-4}$ and $3.5\times10^{-5}$ for 100, 1,000
+and 10,000 donors, so this model strongly avoids parents that are
+about to disappear. The models converge as $r_j$ approaches one.
+
+\paragraph{Choice of model.}
+At the nominal rate, the differences in dosage RMSE (conserving minus tree
+nodes) were $-0.00375$, $-0.00424$ and $-0.00198$ for 100, 1,000 and 10,000
+donors, or 2.3\%, 3.7\% and 3.4\% of the tree-node error. Dosage $r^2$ also
+favoured the conserving model in every allele frequency class. The gap
+narrowed as the rate increased, as expected, and reversed at
+100 donors for the highest rate.
+
+At 1,000 and 10,000 donors, these differences are about as large as those
+between methods. RMSE was 0.1144 and 0.0588 with tree nodes, 0.1145 and 0.0587 with
+Beagle, and 0.1101 and 0.0568 with the conserving model. The advantage of
+\tsls{} at the nominal rate in Figure~\ref{fig:imputation} thus depends on the
+copying model at these panel sizes, and we cannot attribute it to the use of a
+genealogy alone. At 100 donors both models had lower error than Beagle
+(0.161 and 0.164 against 0.181).
+
+Viterbi paths for the dense haplotypes suggest how the models differ. At the
+nominal rate the tree-node paths had 1.5 to 2.7 times as many mismatches and
+fewer changes of parent, consistent with keeping a longer-lived parent at the
+expense of fit. Only 0.51\% to 0.85\% of parent changes in the conserving
+paths coincided with the previous parent leaving the tree. This describes
+single optimal paths through dense data. It does not measure the posterior
+weight on departing parents given a sparse array, and so does not show that
+departures are unimportant for imputation.
+
+\paragraph{Choice of rate.}
+The nominal rate did not give the lowest RMSE for either model. At 1,000 and
+10,000 donors the error fell at every step up to the highest rate. For the
+conserving model it was then 2.9\% and 2.8\% below its nominal value, and the
+minimum may lie beyond the grid. At 100 donors the error was lowest at three
+times the nominal rate, and at ten times it was 10\% above the nominal value for
+the conserving model.
+
+The nominal rate may fall too quickly as the panel grows. It is inversely
+proportional to the number of donors, so the expected number of ordinary
+switches per haplotype, $\sum_j r_j$, fell from 418 to 43 to 4.3. The
+conserving Viterbi paths changed parent 708, 291 and 76 times per
+haplotype. These counts do not estimate a recombination rate, since
+a switch can also explain a mutation. We also held the mismatch
+probability fixed, and the best switch rate may depend on it.
+
+The measure of accuracy matters too. At 1,000 donors, a tenfold
+increase in rate reduced RMSE for the conserving model from 0.110 to 0.107 but
+also reduced the imputation quality score from 0.952 to 0.948. This score is
+linear in the probability given to the true genotype, so it can fall when
+probabilities become less extreme even if they are better calibrated.
+
+\paragraph{Consequences.}
+A comparison of models at the same $r_j$ can mostly reflect the rate. The
+all-node model spreads its switch weight over all $N$ nodes, so at the nominal
+rate its odds are 820, 190 and 51 times lower than those of the tree-node
+model (dotted lines). Since the two models are equivalent at equal odds, we
+would expect it to be less accurate here, because the tree-node error was
+still rising as the rate fell to the lowest we tested. We did not measure
+this. The total $N$ grows with the length of the region as well as the size of the panel, so a rate that
+suits one all-node analysis need not suit another.
+
+These curves describe sensitivity and do not recommend a rate. We scored every
+setting on the evaluation targets, and choosing one would need separate
+diploids. They also cover only phased imputation with the true genealogy. There a
+parent disappears because of recombination in the history of the panel. In an
+estimated ARG it may instead reflect an error of inference, so the ordering of the
+models need not carry over to rice, where we use tree nodes and a different
+rate. Nor have we tested phasing or joint inference.
 
 \begin{figure}
 \centering
@@ -397,7 +466,9 @@ previous parent leaving the tree.
 \caption{\textbf{Copying model and switch rate.}
 Both models use the same 50 Canadian diploids, 24,805 markers and
 98,480 hidden sites. Shading gives 95\% intervals from 10,000 paired
-diploid resamples. Dashed lines mark the main analysis. Dotted lines
+diploid resamples for each curve separately. Because the diploids are shared,
+overlap does not test the difference between models.
+Dashed lines mark the rate in the main analysis. Dotted lines
 mark the mean odds for the same map with all nodes in the denominator,
 a reference value without a measured accuracy point. Vertical scales
 vary by donor count.}
@@ -592,6 +663,16 @@ For prediction, the small
 differences in dosage accuracy varied in direction across the measured
 rice windows. These comparisons describe two configured workflows and
 cannot isolate the effect of using a genealogy.
+
+In the Canadian simulation, the choice of copying model changed dosage error by
+about as much as the choice between \tsls{} and Beagle at 1,000 and 10,000 donors.
+Raising the switch rate reduced it further. The model and rate are therefore
+part of the method, and should be reported with any accuracy. The Canadian
+results compare one setting of \tsls{} with the default settings of Beagle. A
+comparison of tuned methods would choose the settings of both on separate
+targets. Our human and rice
+analyses use different models and rates, so a contrast between species also
+reflects these choices.
 
 The simulated genealogy is known and the site selection favours
 variants already segregating in ten haplotypes. The 50 targets give

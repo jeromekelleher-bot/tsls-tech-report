@@ -4,7 +4,6 @@ import csv
 import dataclasses
 import gzip
 import importlib.metadata
-import itertools
 import json
 import math
 import time
@@ -170,20 +169,14 @@ def rice_queries(root, arm, ts, count, kind):
         h[h == 2] = 1
         columns = None
     else:
-        with (root / arm / "samples.tsv").open() as f:
-            samples = csv.DictReader(f, delimiter="\t")
-            columns = [
-                int(s["column"]) for s in itertools.islice(samples, 0, count * 2, 2)
-            ]
-        if len(set(columns)) != count:
-            raise ValueError("Expected distinct diploid donors")
-        data = rice.donors(arm, ts.sites_position, columns, root=root)
-        h = data.truth[:, ::2].T.copy()
+        data = rice.queries(
+            arm, n=(count + 1) // 2, paired=True, positions=ts.sites_position, root=root
+        )
+        h = data.truth[:, :count].T.copy()
+        columns = None
         het = None
         if kind == "masked":
-            typed = np.zeros(ts.num_sites, dtype=bool)
-            typed[list(rice.markers(root, arm[3], data).values())] = True
-            h[:, ~typed] = -1
+            h[:, ~data.typed] = -1
     ancestral = np.asarray(ts.sites_ancestral_state)
     match = data.alleles == ancestral[:, None]
     np.testing.assert_equal(match.sum(axis=1), 1)

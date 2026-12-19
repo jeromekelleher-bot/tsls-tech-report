@@ -13,7 +13,9 @@ import time
 from pathlib import Path
 
 import click
+import numpy as np
 
+import prepare
 import run
 import summarise
 
@@ -30,9 +32,12 @@ class Job:
     requires: tuple = ()
 
 
-def prediction(arm, task, sites=None, real=False):
+def prediction(arm, task, sites=None, real=False, rank=4):
     cell = f"{arm}-{sites or 'all'}-{'hdra' if real else 'masked'}"
     options = ()
+    if rank != 4:
+        cell += f"-rank{rank}"
+        options += ("--rank", str(rank), "--method", "tsls")
     if sites is not None:
         options += ("--sites", str(sites))
     if real:
@@ -52,6 +57,10 @@ def prediction(arm, task, sites=None, real=False):
             f"{cell}/{label}", args + options, tuple(f"{cell}/{x}" for x in requires)
         )
 
+    if rank != 4:
+        yield stage("tsls")
+        yield stage("score", [task + "-tsls"])
+        return
     if task != "viterbi":
         yield stage("export")
     yield stage("tsls")
@@ -82,14 +91,30 @@ def replay(arm, kind="wgs", setting="nam", mismatch="1e-20", start=0, stop=3):
     return Job("replay/" + "-".join(args[1:]).replace("---", "-"), args)
 
 
+def ranks(n):
+    for rank in (2, 8):
+        for task in ("joint", "phasing"):
+            yield from prediction(n, task, rank=rank)
+
+
+def rice_window(arm, sites):
+    for task in ("imputation", "joint"):
+        yield from prediction(arm, task, sites)
+    yield from prediction(arm, "joint", sites, real=True)
+    cell = f"{arm}-{sites or 'all'}"
+    yield Job(
+        f"{cell}-hdra/contrast",
+        ("expanded", "contrast", arm, f"{cell}-hdra", "--real")
+        + (() if sites is None else ("--sites", str(sites))),
+        (f"{cell}-hdra/joint-score", f"{cell}-masked/joint-score"),
+    )
+    yield from prediction(arm, "phasing", sites)
+
+
 def plan():
     yield replay("sc2ts", setting="3")
     for n in PANELS[:3]:
         yield from prediction(n, "viterbi")
-    for kind in ("wgs", "hdra", "masked"):
-        yield replay(ARMS[0], kind)
-    for arm in ARMS:
-        yield from prediction(arm, "imputation", 10000)
     yield from prediction("10000", "viterbi")
     for n in PANELS[:3]:
         for task in TASKS:
@@ -97,22 +122,23 @@ def plan():
     for k in ("2", "4"):
         yield replay("sc2ts", setting=k)
     yield replay("sc2ts", "recombinant", "3")
-    for kind in ("wgs", "masked", "hdra"):
-        for setting in ("constant", "nam"):
-            for mu in ("1e-20", "1e-8"):
-                yield replay(ARMS[0], kind, setting, mu)
     yield from prediction("100000", "viterbi")
     for arm in ARMS:
         yield from prediction(arm, "joint", 10000, True)
     yield from prediction("1000000", "viterbi")
     for task in TASKS:
         yield from prediction("10000", task)
-        for arm in ARMS:
-            yield from prediction(arm, task, 100000)
+    for n in ("10", "1000"):
+        yield from ranks(n)
     for arm in ARMS:
-        yield from prediction(arm, "joint", 100000, True)
+        yield from rice_window(arm, 100000)
     for task in TASKS:
         yield from prediction("100000", task)
+    yield from ranks("10000")
+    for kind in ("wgs", "masked", "hdra"):
+        for setting in ("constant", "nam"):
+            for mu in ("1e-20", "1e-8"):
+                yield replay(ARMS[0], kind, setting, mu)
     for start, stop in [(0, 3), (3, 12)]:
         for arm in ARMS:
             for kind in ("wgs", "masked", "hdra"):
@@ -120,9 +146,7 @@ def plan():
         for k in ("2", "3", "4"):
             yield replay("sc2ts", setting=k, start=start, stop=stop)
     for arm in ARMS:
-        for task in ("phasing", "imputation", "joint"):
-            yield from prediction(arm, task)
-        yield from prediction(arm, "joint", real=True)
+        yield from rice_window(arm, None)
     for start in range(12, 100, 10):
         for k in ("3", "2", "4"):
             yield replay("sc2ts", setting=k, start=start, stop=min(start + 10, 100))
@@ -197,6 +221,7 @@ def collect(root):
     times = []
     scores = []
     matches = []
+    contrasts = []
     for path in sorted(root.glob("*/*.done")):
         row = json.loads(path.read_text())
         if path.parent.name == "replay":
@@ -207,14 +232,70 @@ def collect(root):
                 assert old["query"] == new["query"]
                 assert old["engine"] == "tsinfer-0.5.1" and new["engine"] == "tsls"
             matches.extend(batch)
+        elif path.stem == "contrast":
+            contrasts.extend(json.loads(path.with_name("contrasts.json").read_text()))
         elif path.stem.endswith("-score"):
             scores.extend(json.loads(path.with_name(path.stem + "s.json").read_text()))
         elif path.stem.endswith("-tsls"):
             row.update(json.loads(path.with_suffix(".json").read_text()))
         times.append(row)
-    for name, rows in [("timings", times), ("quality", scores), ("replays", matches)]:
+    for name, rows in [
+        ("timings", times),
+        ("quality", scores),
+        ("replays", matches),
+        ("contrasts", contrasts),
+    ]:
         if rows:
             summarise.write(Path(f"plot_data/{name}.csv"), rows)
+
+
+def inputs():
+    sources = [
+        Path("src") / f"{s}.py"
+        for s in (
+            "expanded",
+            "prepare",
+            "rice",
+            "imputation",
+            "common",
+            "quality",
+            "beagle",
+            "viterbi",
+        )
+    ]
+    files = sources + [
+        Path("uv.lock"),
+        Path("inputs.sha256"),
+        *sorted(Path("data/tsinfer051").glob("_tsinfer*.so")),
+    ]
+    return files
+
+
+def validate_cohorts():
+    """Verify the production sample order and exclusions before resuming."""
+    root = Path("data/canadian")
+    targets, _ = prepare.select_nodes(np.load(root / "order.npy"))
+    with np.load(root / "test100.npz") as data:
+        np.testing.assert_array_equal(data["target_nodes"], targets)
+        if data["truth"].shape != (123285, 100) or data["typed"].sum() != 24805:
+            raise ValueError("Unexpected Canadian grid")
+    root = Path("data/rice")
+    meta = json.loads((root / "panel.json").read_text())
+    paired = meta["paired"]
+    if len(paired) != 50 or len(set(paired)) != 50:
+        raise ValueError("Expected 50 distinct WGS/HDRA pairs")
+    if sum(bool(meta["paired_neighbours"][name]) for name in paired) != 9:
+        raise ValueError("Unexpected rice sensitivity subset")
+    excluded = set(paired + meta["masked"])
+    if len(excluded) != 100:
+        raise ValueError("Unexpected rice exclusion list")
+    for arm in ARMS:
+        with (root / arm / "samples.tsv").open() as stream:
+            donors = {
+                row["sample_id"] for row in csv.DictReader(stream, delimiter="\t")
+            }
+        if len(donors) != 18935 or donors & excluded:
+            raise ValueError(f"Incorrect donors on {arm}")
 
 
 @click.command()
@@ -231,24 +312,9 @@ def main(dry_run, collect_only, retry, limit):
     ROOT.mkdir(exist_ok=True, parents=True)
     lock = (ROOT / "lock").open("w")
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    sources = [
-        Path("src") / f"{s}.py"
-        for s in (
-            "expanded",
-            "rice",
-            "imputation",
-            "common",
-            "quality",
-            "beagle",
-            "viterbi",
-        )
-    ]
-    files = sources + [
-        Path("uv.lock"),
-        Path("inputs.sha256"),
-        *sorted(Path("data/tsinfer051").glob("_tsinfer*.so")),
-    ]
+    files = inputs()
     key = run.fingerprint(files) + platform.python_version()
+    validate_cohorts()
     root = ROOT / key
     root.mkdir(exist_ok=True)
     print(root, flush=True)

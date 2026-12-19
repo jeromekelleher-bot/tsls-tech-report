@@ -67,3 +67,25 @@ class TestReplay:
         work = viterbi.rice_queries(tmp_path, "chr2-left-t24", reference, 1, "hdra")
         np.testing.assert_array_equal(work.queries, [[1, -1, -1]])
         np.testing.assert_array_equal(work.heterozygotes, [1])
+
+    def test_rice_homologues(self, reference, monkeypatch, tmp_path):
+        calls = viterbi.rice.Queries(
+            pos=reference.sites_position,
+            alleles=np.array([["A", "C"]] * 3),
+            truth=np.array([[0, 1, 1, 0], [1, 1, 0, 0], [0, 0, 1, 1]]),
+            typed=np.array([True, False, True]),
+            names=["A", "B"],
+            observed=None,
+        )
+
+        def select(arm, *, n, paired, **kwargs):
+            assert n == 2 and paired
+            return calls
+
+        monkeypatch.setattr(viterbi.rice, "queries", select)
+        for kind in ("wgs", "masked"):
+            work = viterbi.rice_queries(tmp_path, "chr2-left-t24", reference, 3, kind)
+            expected = calls.truth[:, :3].T.copy()
+            if kind == "masked":
+                expected[:, 1] = -1
+            np.testing.assert_array_equal(work.queries, expected)

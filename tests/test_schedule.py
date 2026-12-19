@@ -33,3 +33,32 @@ class TestSchedule:
             "job,pairs",
             "batch,50",
         ]
+
+    def test_fixed_design(self):
+        jobs = list(dict.fromkeys(schedule.plan()))
+        for job in jobs:
+            assert "thread" not in job.name
+            assert "--pairs" not in job.args
+        for arm in schedule.ARMS:
+            for sites in ("all", "100000"):
+                assert any(j.name == f"{arm}-{sites}-hdra/contrast" for j in jobs)
+            for kind, size in (("wgs", 100), ("masked", 100), ("hdra", 50)):
+                queries = []
+                for job in jobs:
+                    if job.args[:8] == (
+                        "viterbi",
+                        arm,
+                        "--input",
+                        kind,
+                        "--map",
+                        "nam",
+                        "--mismatch",
+                        "1e-20",
+                    ):
+                        start, count = map(int, (job.args[-3], job.args[-1]))
+                        queries.extend(range(start, start + count))
+                assert queries == list(range(size))
+        assert (
+            len([j for j in jobs if "-rank" in j.name and j.name.endswith("-score")])
+            == 12
+        )

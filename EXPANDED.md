@@ -119,17 +119,20 @@ lists. Keep old data directories intact for provenance.
 
 ### Parallel production
 
-Use a single coordinator. On the 48-CPU, 369 GiB VM the restart command is
+Use a single coordinator. On the 48-CPU, 369 GiB VM the post-diagnostic restart command is
 
 ```sh
 mkdir -p data/work/scratch
-TMPDIR="$PWD/data/work/scratch" uv run --locked --extra legacy python -u src/schedule.py --workers 46 --memory-gib 272
+TMPDIR="$PWD/data/work/scratch" uv run --locked --extra legacy python -u src/schedule.py --workers 46 --memory-gib 340
 ```
 
 The scheduler reserves the full systemd limit for every live stage.
 The limits in `memory_gib` range from 3 GiB for small Canadian jobs
-to 48 GiB for sparse rice NAM replays. Leave room for two independent
-40 GiB diagnostic scopes. Use taskset to pin each worker and its children
+to 48 GiB for sparse rice NAM replays. The original 272 GiB budget left room for
+two 40 GiB diagnostics. With those finished, 340 GiB leaves about
+29 GiB for the OS and other processes. Recheck available memory on restart.
+The cap is the sum of the limits of all running jobs, including any
+inherited workers. Never run two admission loops on the same queue. Use taskset to pin each worker and its children
 to a distinct core, spreading assignments across L3 caches.
 The original serial mode retains its 12 GiB cap. The coordinator
 rechecks dependencies on completion and collects all successful markers.

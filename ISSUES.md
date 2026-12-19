@@ -75,3 +75,12 @@ their consequences and any work that can continue independently.
   within 1e-8 before releasing each corresponding sparse NAM condition.
   Inspect any remaining holds after probes finish. Later batches require
   the preceding batch to succeed. Diagnostic runs do not enter the CSVs.
+
+### Viridian extensions on 19 December
+
+The first nine-query extensions at penalties 3 and 4 (offset 3) hit
+the 12 GiB scope limit. The user journal lists OOM kills at 12:19 and
+12:28 UTC. Penalty 2 completed all 100 queries. Preserve failure logs
+and retry at 28 GiB before admitting either chain's later batches.
+All four single-query sparse NAM checks finished with matching log
+scores. Their diagnostic scopes have exited.

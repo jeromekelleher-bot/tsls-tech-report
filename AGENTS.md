@@ -79,7 +79,9 @@ benchmark design or launch competing timed jobs.
   development builds. Flag upstream gaps explicitly.
 - Before launching jobs check available RAM, disk and CPU. For the
   19 December parallel restart, measure scaling with concurrent single-core
-  workers pinned to distinct cores on one host. Keep previous serial
+  workers pinned to distinct cores on one host. After the memory review,
+  reserve at most 340 GiB across the 46 pinned workers on this 369 GiB VM.
+  Keep previous serial
   measurements separate. Record contention and check CPU against wall time.
   Use one coordinator, bounded
   memory and worker counts, and project-local scratch under data/ instead

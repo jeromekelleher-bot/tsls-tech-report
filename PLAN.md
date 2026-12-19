@@ -162,3 +162,35 @@ the two tsls-results user unit files as well as data/ before migration.
 Check the timer journal for errors and review the draft figures, timings,
 source tables and any conflicts with author edits before merging. The
 publisher never merges. Incomplete panels stay out of manuscript updates.
+
+### Live memory review • 19 December, 14:10 UTC
+
+The 48-core VM now has no active diagnostic scopes. Sample RAM and
+per-worker scope peaks every ten seconds in data/work/ram/ for 30 minutes.
+At the first sample, 15 workers reserved 268 GiB, used 111 GiB in their
+scopes and left 255 GiB available. Keep the 46-worker ceiling and use at
+most 340 GiB of combined hard limits. Give the two failed sc2ts extensions
+priority, preserving their previous logs and settings. The live handoff
+must count existing workers against both RAM and CPU budgets. Do not
+restart long-running solves. Keep one admission loop and a single writer
+for the provisional aggregates.
+
+At 14:15 UTC tsls-admission took over new launches while tsls-pinned
+continued to wait for its 14 active jobs. The transfer preserves worker
+PIDs, pins, limits and stage output paths. The old process sees .hold
+markers for all pending jobs and cannot start them. These markers are
+owned by the transfer, distinct from the earlier NAM checks. Do not
+remove them during the handoff. The admission process uses commit
+366f997 on the bot's pinned-memory branch. Keep data/work/ram-pr
+and data/work/ram/ in place. The VM-only transfer script bridge.py
+reads the previous worker scopes and writes data/work/ram/admission.log.
+Its initial manifest is inherited.json. PR 5 reads successful .done
+records directly throughout. The old process remains the only local
+CSV collector until it exits. The new one then takes the series lock,
+clears its own holds and refreshes the local CSVs.
+
+Before any manual recovery, check both services and all worker scopes.
+If the VM reboots, confirm all are gone before clearing only the holds
+labelled “tsls-pinned drain 19 December 2026” and resuming from the
+verified series. Recheck failures before retry. Neither the timed
+worker code nor the series fingerprint changed.

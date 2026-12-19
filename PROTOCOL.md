@@ -129,3 +129,14 @@ partial results separately from the data used to build the manuscript.
 Keep intervals, ranks, exclusions and matching conditions identifiable.
 A figure update includes its data, caption and associated quantitative
 claims. No additional runs are required by this change.
+
+### Memory adjustment on 19 December
+
+At the user's request, sample host and worker memory for 30 minutes and
+increase parallelism within the 46-core ceiling. After the diagnostics
+finished, increase the total allowance from 272 to 340 GiB in steps.
+Reserve full per-worker hard limits. Keep existing processes pinned
+with unchanged limits. For future whole-arm rice solves, size the limits
+by arm and solver. For Viridian penalties 3 and 4 use 28 GiB and retry
+the two failed batches with unchanged query ranges. No completed result
+needs a rerun. Record the cap and overlap as before.

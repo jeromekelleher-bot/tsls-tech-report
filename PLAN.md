@@ -4,8 +4,9 @@
 
 The report must show what each application costs as the reference grows,
 how well it predicts held-out data, and how it works on estimated rice ARGs.
-Use [PR 3](https://github.com/jeromekelleher/tsls-tech-report/pull/3) and
-branch `expanded-report`. See [PROTOCOL.md](PROTOCOL.md) for frozen designs,
+Use branch `run-checkpoints` for results after
+[PR 3](https://github.com/jeromekelleher/tsls-tech-report/pull/3).
+See [PROTOCOL.md](PROTOCOL.md) for frozen designs,
 [ISSUES.md](ISSUES.md) for exceptions and [README.md](README.md) for commands.
 The 18 December expansion supersedes the earlier limits on cohort and
 interval size. Preserve the measured four-pair grid as a reproducibility
@@ -102,7 +103,7 @@ The first stage compares three stratified queries on Viridian v2.3
 at penalty three. The local wrapper interleaves the two control panel
 sizes after 11 and 26 stage attempts. It uses src/run.py batch with
 --method tsls and --task joint or phasing for ranks 2 and 8. It publishes
-only the compact result files on expanded-report at checkpoints. The
+only the compact result files on `run-checkpoints` at checkpoints. The
 wrapper and raw data remain on the VM. Inspect failed stage logs and
 the Git remote before resuming. Keep the queue separate from the
 first-series pipeline.
@@ -131,3 +132,12 @@ runs, revise the coverage and captions as the paired CSVs grow, and
 retain the separation between rank controls and the 50-diploid series.
 The matching plot intentionally selects the first triplet. Revisit
 that selection and the score and path agreement counts together.
+
+## Results after PR 3
+
+The running queue continues from the merged manuscript without restarting
+any stages. Its local publisher checks the current branch before committing
+and pushes only to the bot fork. Each checkpoint can update
+`plot_data/timings.csv`, `plot_data/quality.csv`, `plot_data/replays.csv`
+and `plot_data/rank.csv`. The manuscript describes the earlier snapshot
+until the next review of completed comparisons.

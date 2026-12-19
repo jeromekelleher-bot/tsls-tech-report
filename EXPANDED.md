@@ -72,9 +72,15 @@ Beagle worker reads the staged compressed donor panel directly.
    records also contain paired differences (tsls minus Beagle).
    `--method tsls` or `--method beagle` scores a single engine without
    paired differences. Scoring replaces the task's previous score file.
-   The observed-array analysis includes an additional `unrelated` group
+   Each rice prediction analysis includes an additional `unrelated` group
    excluding the nine flagged close matches. This label identifies a
    sensitivity analysis and implies no guarantee of unrelatedness.
+
+5. **contrast** uses the measured and synthetic joint predictions after
+   both scores succeed for one arm and interval. The corresponding
+   `contrasts.csv` columns are measured minus synthetic within each
+   method. Both phase calculations use the same jointly heterozygous
+   measured and WGS calls. The mask and hidden dosages are identical.
 
 Report the cost of data export separately and exclude accuracy scoring from
 inference time. Keep predictions and individual-level inputs local.
@@ -96,7 +102,17 @@ Recheck inputs before resuming. Each successful stage receives a .done
 record only after the subprocess exits successfully. Failed stages leave
 a .failed marker and log, and independent work continues. Resume with
 the same command. Use --retry after diagnosing failed stages, --limit N
-to stop after N new attempts and --collect-only to refresh the three
+to stop after N new attempts and --collect-only to refresh the
 compact CSVs from completed stages. The timings table includes scoring
 as a separate operation. Replays pair the two matchers by condition and
 query number. The quality table includes only completed comparisons.
+
+Only rank-four results feed primary prediction curves. Canadian rank
+two and eight use isolated directories and tsls-only scores. Never
+select a cohort from the folder suffix. In rice both `-masked` and
+`-hdra` contain the same 50 paired accessions. A `source_series` field
+on a timing row identifies an independently verified earlier worker
+series. Carry forward only completed Canadian 50-diploid stages, actual
+HDRA stages and unchanged sc2ts replays from the previous series.
+Never copy WGS or masked rice results from the donor or development
+lists. Keep old data directories intact for provenance.

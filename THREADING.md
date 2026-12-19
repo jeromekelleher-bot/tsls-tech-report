@@ -1,3 +1,5 @@
+> Deferred. This historical implementation has no active jobs or manuscript section.
+
 # Threading a diploid
 
 `src/threading_demo.py` adapts the frozen-reference placement and terminal

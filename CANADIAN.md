@@ -3,8 +3,7 @@
 Start from the downloaded chromosome 20 archive and the existing PR 49
 inputs in `data/canadian/`. The extension uses `simulated_chrom_20.ts.tsz`,
 `10.trees`, `order.npy` and `test.npz`. It never reruns the simulation or
-replaces an existing panel. The original four-pair comparison remains
-reproducible with its original ascertainment and mask.
+replaces an existing panel. Use only test100.npz for evaluation.
 
 Run these jobs separately on an idle host. On the 15 GiB Linux VM the
 following commands give each job a 12 GiB hard memory limit. A failed
@@ -51,4 +50,4 @@ coordinates without redrawing markers.
   haplotypes with the ten-haplotype reference.
 - For the extended series on existing panels, subset their original sites
   in memory using `indices`. Verify position equality before scoring and
-  report the retained counts alongside the original PR 49 counts.
+  use the same retained positions at every donor count.

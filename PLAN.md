@@ -62,3 +62,19 @@ The earlier manuscript is frozen in PR 3. See [ISSUES.md](ISSUES.md)
 for failures and provenance gaps. The live queue writes data/work/schedule.log
 and per-stage records under data/work/expanded. Check actual stage markers
 and the remote before resuming. Publish only validated aggregate results.
+
+### Transition checkpoint
+
+At the changeover, 65 compatible completed stages were retained. The
+10,000-donor Canadian phasing solve is allowed to finish under its original
+worker. At the stage boundary its completed artifacts can also be retained
+after verification. Recompute any incomplete scores with the active queue.
+The earlier worker fingerprint is recorded in source_series. The local
+wrapper uses a one-time migration and resumes the same tmux session.
+
+Keep the dedicated rice imputation figure out of the default build until
+both methods have evaluated the paired cohort on all four arms. The
+`rice` plot command checks for these cells. Restore the rice part of the
+matching figure after both engines complete paired comparisons. Review
+the new 100,000-site joint contrasts before replacing the short HDRA
+table. Do not mix the 10,000-site measurements with longer intervals.

@@ -40,53 +40,27 @@ data/sc2ts/. For imputation and phasing obtain
 [Beagle 5.5](https://faculty.washington.edu/browning/beagle/beagle.html)
 build 27Feb25.75f as data/beagle/beagle.jar. The adapter verifies its digest.
 
-Run a complete panel with `uv run --locked python src/run.py batch 10`.
-Select individual applications with repeated `--task` options. For example,
+## One design per cohort
 
-```bash
-uv run --locked python src/run.py batch 100 --task phasing
-uv run --locked python src/run.py batch 10 --task joint --rank 8 --method tsls
-uv run --locked python src/run.py batch chr2-left-t24 --sites 10000
-uv run --locked python src/run.py batch chr2-left-t24 --sites 10000 --pairs 50 --real
-uv run --locked python src/run.py batch 10 --sites 2048 --pairs 1 \
-    --task thread-wgs --task thread-prephase --task thread-joint --task thread-stochastic
+Read [PROTOCOL.md](PROTOCOL.md) before scheduling. For new Canadian
+inputs finish [target and million-panel extraction](CANADIAN.md).
+The small preparation files validate extraction only. Use all 50
+diploids for every application. In rice use the 50 paired accessions
+for both WGS-derived observations and measured arrays. Keep both
+excluded sets for the donor-frequency calculation.
+
+Follow [EXPANDED.md](EXPANDED.md) for staging, resuming and scoring.
+Install the [historical release](VITERBI.md) separately, then inspect
+the production schedule with the following command.
+
+```sh
+uv run --locked --extra legacy python src/schedule.py --dry-run
 ```
 
-For [threading](THREADING.md) also repeat thread-stochastic with
-`--seed 2027`. Keep test runs separate from publication runs. Inspect
-data/work/runs/ for manifests, process logs, predictions and completion
-records. A matching batch resumes completed stages. Archive a stale
-directory before rerunning it. Run `make summarise` to replace the CSVs
-with summaries of local runs, then `make` to render. Check that the local
-set is complete before publishing. Comparisons across machines should
-use independent timings.
-
-## Expanded series
-
-Follow [the expanded worker and queue instructions](EXPANDED.md) for the
-100-haplotype cohorts, [direct 0.5.1 replays](VITERBI.md), tuned rice
-comparisons and [frequency-stratified statistics](QUALITY.md).
-Run only one benchmark queue on a given machine.
-
-## Original control series
-
-Run `uv run --locked --extra legacy python src/pipeline.py --dry-run` to
-inspect the schedule. Omit `--dry-run` to run it. Use `--start N --stop M`
-for an inclusive range. Run one coordinator, with no overlapping benchmark
-processes. It locks data/work/queue.lock, continues independent jobs on
-failure and records each outcome in data/work/queue.jsonl. Redirect console
-output to a local log. Reinvoke a failed job by number after resolving the
-cause. Historical matcher jobs run afresh when explicitly scheduled.
-Review their score agreement before using the speed ratios. Generate the
-comparison CSV with `uv run --locked --extra legacy python src/pipeline.py
---summarise-matching`.
-
-For a new series start with a clean data/work/ directory. The schedule
-uses the inputs in the protocol, first the small panels and then progressively
-more expensive jobs. It does not prepare datasets or push results. Keep
-the VM alive until measurements finish and the summaries have been checked
-and pushed. The host needs room for a 28 GB uncompressed VCF at the largest
-Canadian panel size, in addition to the smaller panels and source files.
+Omit `--dry-run` to run. Use one coordinator per VM. The compact CSVs
+are updated independently of the paper build. The original pilot runner,
+inputs for smaller evaluations and threaded placement experiments are
+outside the active design. Their historical code and results are in PR 3.
 
 ## Provenance checks
 

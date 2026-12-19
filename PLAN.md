@@ -207,3 +207,18 @@ distinct measured IDs, 200 distinct source IDs and an identical
 first three controls between the new pilot and full selection.
 Use a separate worker fingerprint for these controls. Budget 28 GiB
 and one pinned core for one batch at a time within the shared limits.
+
+The live 445-job subset keeps its original worker code and series
+(data/work/handoff/pinned). The fixed control slot uses commit
+03cce8b archived in data/work/controls with locally linked inputs.
+The path in data/work/handoff/mosaics points to its separate series.
+The tsls-mosaics service runs data/work/ram/mosaics.py, waiting for the
+main pool to drain to 312 GiB before using CPU 39 and 28 GiB. CPU 39
+is outside that pool. The service restores the 340 GiB budget on
+completion. Check mosaics.log, budget and active scopes before recovery.
+The 30-minute publisher checks both series fingerprints, filters out
+the old penalty-3 pilot and verifies ordered columns for both engines
+against data/work/ram/expected.json. Keep that file private. The main
+series' local collector alone cannot reconstruct the combined results.
+Use data/work/publish/checkpoint.py with the publisher environment.
+A clean run using the revised schedule includes all four conditions.

@@ -147,7 +147,9 @@ penalty of three mismatches took 161.6 seconds with \texttt{tsinfer}
 and 6.6 seconds with \tsls{}. Reusable index construction took another
 8.35 and 0.50 seconds, respectively. For three artificial mosaics,
 both engines recovered one switch per genome and \tsls{} was 30.3
-times faster at matching. All 12 query--setting
+times faster at matching. The largest traceback for any measured genome
+at this penalty took 2.9\,GiB with \texttt{tsinfer} and 104\,MiB with
+\tsls{}. All 12 query--setting
 comparisons agreed in score and 11 agreed in path. The same three
 measured genomes recur across settings, so this pilot gives limited
 information about variation among queries.
@@ -156,12 +158,16 @@ information about variation among queries.
 \centering
 \plotfile[0.40\linewidth]{matching}
 \caption{\textbf{Improvements over the \texttt{tsinfer} 0.5 Li--Stephens HMM.}
-Each bar divides matching time in release 0.5.1 by \tsls{} time for
-the same three queries, excluding indexing. We used three aligned
+Each bar divides the value for release 0.5.1 by that for \tsls{} on
+the same three queries. Left: total matching time, excluding indexing.
+Right: the largest memory allocated for the Viterbi traceback of any one
+query, excluding the index and other working memory. Each engine allocates
+in blocks (64\,MiB for \texttt{tsinfer}, 104\,MiB for \tsls{} on this
+ARG), and \tsls{} never needed a second block. We used three aligned
 genomes spanning divergence thirds or three synthetic mosaics on the
 Viridian v2.3 SARS-CoV-2 ARG (3,423,603 nodes, 29,565 sites).
 The mismatch probability was 0.0125 and $k$ sets the switch penalty
-in mismatch units. The dashed line marks equal time.}
+in mismatch units. The dashed line marks no change.}
 \label{fig:matching}
 \end{figure}
 

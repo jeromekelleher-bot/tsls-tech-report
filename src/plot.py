@@ -157,38 +157,42 @@ def scaling(task):
     return fig
 
 
+def improvement(batch, key, combine):
+    """Return the release value over the tsls value for three paired queries."""
+    totals = {}
+    for engine in ("tsinfer-0.5.1", "tsls"):
+        group = [r for r in batch if r["engine"] == engine]
+        assert sorted(r["query"] for r in group) == ["0", "1", "2"]
+        totals[engine] = combine(float(r[key]) for r in group)
+    return totals["tsinfer-0.5.1"] / totals["tsls"]
+
+
 def matching():
     rows = [
-        r for r in load("replays") if int(r["query"]) < 3 and r["legacy"] == "release"
+        r
+        for r in load("replays")
+        if int(r["query"]) < 3 and r["legacy"] == "release" and r["version"] == "2.3"
     ]
-
-    def speedup(batch):
-        times = {}
-        for engine in ("tsinfer-0.5.1", "tsls"):
-            group = [r for r in batch if r["engine"] == engine]
-            assert sorted(r["query"] for r in group) == ["0", "1", "2"]
-            times[engine] = sum(float(r["wall_s"]) for r in group)
-        return times["tsinfer-0.5.1"] / times["tsls"]
-
-    fig, virus = plt.subplots(figsize=(6.8, 2.7), layout="constrained")
-    style(virus, "Matching speedup (fold)")
-    virus.axhline(1, lw=0.9, ls="--", color="0.35")
-    x = np.arange(4)
-    virus.set_title("sc2ts · Viridian v2.3")
-    values = [
-        speedup(
-            [
-                r
-                for r in rows
-                if r["version"] == "2.3" and r["input"] == kind and r["penalty"] == k
-            ]
-        )
+    batches = [
+        [r for r in rows if r["input"] == kind and r["penalty"] == k]
         for kind, k in (("wgs", "2"), ("wgs", "3"), ("wgs", "4"), ("recombinant", "3"))
     ]
-    bars = virus.bar(x, values, width=0.68, color=["tab:blue"] * 3 + ["tab:purple"])
-    virus.set_ylim(0, 1.18 * max(values))
-    virus.bar_label(bars, fmt="%.1f", fontsize=9, padding=2)
-    virus.set_xticks(x, ["k = 2", "k = 3", "k = 4", "Mosaic\nk = 3"], fontsize=9)
+    # Queries run in turn, so times add up and the largest traceback is the peak.
+    fields = [
+        ("wall_s", sum, "Matching speedup (fold)"),
+        ("matcher_bytes", max, "Memory reduction (fold)"),
+    ]
+    fig, axes = plt.subplots(1, 2, figsize=(7, 3.1), layout="constrained")
+    x = np.arange(len(batches))
+    for ax, (key, combine, label) in zip(axes, fields, strict=True):
+        style(ax, label)
+        ax.axhline(1, lw=0.9, ls="--", color="0.35")
+        folds = [improvement(batch, key, combine) for batch in batches]
+        bars = ax.bar(x, folds, width=0.68, color=["tab:blue"] * 3 + ["tab:purple"])
+        ax.set_ylim(0, 1.18 * max(folds))
+        ax.bar_label(bars, fmt="%.1f", fontsize=9, padding=2)
+        ax.set_xticks(x, ["k = 2", "k = 3", "k = 4", "Mosaic\nk = 3"], fontsize=9)
+    fig.suptitle("sc2ts · Viridian v2.3", fontsize=12)
     return fig
 
 

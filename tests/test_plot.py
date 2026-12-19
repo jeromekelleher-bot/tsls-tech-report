@@ -100,3 +100,22 @@ class TestCommittedStrata:
         for groups in plot.simulated_strata():
             for group in groups.values():
                 assert sum(int(r["n_sites"]) for r in group) == 123_285
+
+
+class TestImprovement:
+    @pytest.fixture
+    def batch(self):
+        return [
+            {"engine": engine, "query": str(j), "value": str(scale * (j + 1))}
+            for engine, scale in (("tsinfer-0.5.1", 12), ("tsls", 2))
+            for j in range(3)
+        ]
+
+    def test_sum_and_max(self, batch):
+        batch[2]["value"] = "60"
+        assert plot.improvement(batch, "value", sum) == 8
+        assert plot.improvement(batch, "value", max) == 10
+
+    def test_missing_query(self, batch):
+        with pytest.raises(AssertionError):
+            plot.improvement(batch[:-1], "value", max)

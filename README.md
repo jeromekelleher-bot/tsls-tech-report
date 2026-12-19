@@ -34,7 +34,10 @@ checks every proof, since warnings (including `sorry`) are errors.
 | Viterbi.lean | Viterbi recursion and traceback |
 | Model.lean | The three transition models, emissions, imputation |
 | Pruning.lean | Viterbi pruning and the cost budgets used by sc2ts |
+| Cost.lean | When the path of greatest weight has least cost, moving breakpoints |
+| Density.lean | Leaving out unobserved sites |
 | Diploid.lean | Pairs of donors, unphased genotypes, dosage |
+| Sampling.lean | Sampling paths, genotypes with known phase |
 | Rank.lean | Phase histories, merging and its error |
 | Phase.lean | Backward pass over phase histories, genotype probabilities, phase decision |
 | Examples.lean | Small exact calculations |

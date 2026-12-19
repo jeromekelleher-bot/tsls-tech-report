@@ -328,5 +328,7 @@ lean/ on bot branch `lean-model`, with a subsection and a table in
 Methods. All proofs build without `sorry` or extra axioms. The scope is
 the model only, with no claim about tsls. The user then asked for Viterbi
 pruning and its use in sc2ts (main at 1d9c450), and for the backward pass
-over phase histories and the phase decision. Not covered: any error bound
-across observed sites. Next the user reviews the statements in the table.
+over phase histories and the phase decision. A third request added path
+cost, breakpoints, unobserved sites, known phase and path sampling. Not
+covered: any error bound across observed sites, and how scores are shared
+along the tree, which needs tree structure in the Lean model. Next the user reviews the statements in the table.

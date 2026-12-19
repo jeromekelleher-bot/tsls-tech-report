@@ -617,10 +617,41 @@ every traceback after pruning has maximum weight. A path with $a$ mismatches
 and $t$ switches weighs at least $\varepsilon^a q^t$ times the ideal, where
 $\varepsilon$ and $q$ are at most the ratios at every site. This gives the
 guarantee for $\theta_b$ with whole $k>0$ in all three models, counting a return to a node
-after a gap as a switch. The optimum is the path of greatest weight, and
-may differ from the path of least cost, because $q$ need not equal
-$\varepsilon^k$. If no path is within the budget the guarantee
+after a gap as a switch. If no path is within the budget the guarantee
 does not apply, and we include a small example in which the best path is lost.
+
+\paragraph{Weight and cost.}
+Suppose that $\varepsilon$ and $q$ are the same at every site and, in the
+conserving model, that no node leaves the tree. The weight of a path then
+depends only on its numbers of mismatches and switches. Write
+$q=\rho\varepsilon^k$ with $\rho\ge1$. A path of greatest weight with $t$
+switches also has the least cost if $\rho^t\varepsilon<1$. If $\rho>1$, it
+has the most switches among the paths of that cost. The parameters of
+\texttt{sc2ts} have $\rho\le1.1$ and $\varepsilon\le1/76$, so this holds for
+up to 45 switches. A breakpoint can also move past a site that
+both donors match equally well without changing the weight, if both
+donors persist in the trees around it. The position of
+a switch is then not determined by the model.
+
+\paragraph{Unobserved sites.}
+Suppose that site $j$ has no observation and that the tree is the same at
+site $j+1$. We can then leave out site $j$ in the conserving model, if the next
+transition has recombination probability $1-(1-r_j)(1-r_{j+1})$. The
+posterior probabilities at all other sites stay the same, for haplotypes and for
+diploids. This also holds for \texttt{tree\_nodes} if every node at site $j-1$
+persists to site $j$. Our probabilities $1-\exp(-d)$ combine in this way over
+distances $d$. Within a tree, the number of hidden sites between two
+markers thus does not matter. It can matter in \texttt{all\_nodes},
+across a change of tree, and for the Viterbi path, and we include an
+example of each.
+
+\paragraph{Known phase and path sampling.}
+If the phase of every observation is known, the two homologues are
+independent given the observations. Genotype probabilities are then exactly
+those of two independent alleles. Paths can also be drawn from right to
+left. We choose the last node in proportion to its forward weight, and each
+earlier node $u$ in proportion to $\alpha_j(u)T_{j+1}(u,v)$, where $v$ is
+the node drawn after it. Each path is then drawn with its posterior probability.
 
 \paragraph{Rank-limited phasing.}
 The weight matrix for a diploid is the sum over phase histories of products
@@ -653,8 +684,10 @@ of these labels. The expected number of switch errors is the sum over
 consecutive heterozygotes of the posterior probability that the chosen
 orientation is wrong. Placing allele 1 on the opposite homologue when the
 probability of the same orientation is below one half thus minimises this
-expectation over all phasings. This result needs the exact probabilities.
-It concerns switches, and does not imply the fewest Hamming errors.
+expectation over all phasings. This result concerns switches, and does not imply the fewest Hamming errors.
+It also needs the exact probabilities. We include an example with six
+heterozygotes and four donors in which merging at rank four reverses a phase
+call. The exact probability there is close to one half (0.506).
 
 \begin{table}
 \centering
@@ -678,6 +711,12 @@ Missing observations cancel & \texttt{Panel.posterior\_missing} \\
 Viterbi traceback is optimal & \texttt{traceback\_optimal} \\
 Pruning with a threshold is lossless & \texttt{pruned\_optimal} \\
 Pruning with a cost budget is lossless & \texttt{Panel.budget\_optimal} \\
+Greatest weight implies least cost & \texttt{Panel.least\_cost} \\
+Breakpoints can move & \texttt{Panel.breakpoint\_move} \\
+Unobserved sites, haplotypes & \texttt{Genealogy.posterior\_unobserved} \\
+Unobserved sites, diploids & \texttt{Genealogy.posterior\_unobserved\_pair} \\
+Genotypes with known phase & \texttt{phased\_genotypes} \\
+Sampled paths follow the posterior & \texttt{drawProb\_eq} \\
 Sum over phase histories & \texttt{fwd\_diploid\_eq\_sum\_phase} \\
 Rank $2^b$ is exact for $b+1$ heterozygotes & \texttt{rank\_exact} \\
 Merging preserves each homologue & \texttt{merge\_fst}, \texttt{merge\_snd} \\
@@ -782,6 +821,7 @@ genotype probabilities and the indicator vector for the true genotype.
 
 For phased imputation we combine the two allele probabilities as
 independent Bernoulli predictions to obtain genotype probabilities.
+This is exact in the copying model when the phase is known (Section~\ref{sec:formal}).
 Hard calls maximise genotype probability. Carrier sensitivity counts
 the fraction of true minor-allele carriers predicted to carry the
 minor allele. We stratify by reference minor allele frequency using

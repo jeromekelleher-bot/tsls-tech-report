@@ -1,7 +1,10 @@
 import ArgLS.Chain
 import ArgLS.Viterbi
 import ArgLS.Model
+import ArgLS.Cost
+import ArgLS.Density
 import ArgLS.Phase
+import ArgLS.Sampling
 import ArgLS.Pruning
 import ArgLS.Diploid
 import ArgLS.Rank

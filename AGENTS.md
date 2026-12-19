@@ -29,6 +29,9 @@ change here and in the protocol before scheduling affected work.
   synthetic calls from those individuals' WGS. Selecting a mask must
   never select individuals. The masked list is excluded from evaluation.
   The 41-accession sensitivity is a rescore of the same predictions.
+- **sc2ts:** Replay the same 100 measured Viridian haplotypes at each
+  penalty (2, 3 and 4). Run 100 synthetic mosaics separately at penalty
+  4 only. Exclude the three penalty-3 pilot controls.
 - **Scope:** Viterbi, phased imputation, dense phasing and joint inference.
   Keep sc2ts as the additional Viterbi example. Threading, placement and
   stochastic traceback are deferred. Do not schedule, plot or write them

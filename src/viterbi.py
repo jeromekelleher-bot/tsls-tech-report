@@ -92,6 +92,7 @@ def sc2ts(root, count, penalty, version="2.3", recombinant=False):
         columns = []
         chunks = []
         ids.sort()
+        limit = 256 if recombinant else 128
         for block in blocks:
             offset = block * width
             names = vcz["sample_id"][offset : offset + width].astype("S16")
@@ -99,7 +100,7 @@ def sc2ts(root, count, penalty, version="2.3", recombinant=False):
             absent = (index == len(ids)) | (
                 ids[np.minimum(index, len(ids) - 1)] != names
             )
-            selected = offset + np.flatnonzero(absent)[:128]
+            selected = offset + np.flatnonzero(absent)[:limit]
             if len(selected):
                 columns.extend(selected)
                 chunks.append(genotype.oindex[:, selected, 0][rows].T)

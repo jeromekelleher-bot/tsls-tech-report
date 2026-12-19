@@ -86,8 +86,16 @@ partial haplotype per accession by masking heterozygotes and missing
 calls. Report times per query and speed ratios within each condition.
 The NAM map with mismatch 1e-20 is the main rice setting. Retain the
 constant 0.01 and 1e-8 sensitivity comparisons on 2L separately.
-Keep the sc2ts Viridian v2.3 comparison independent, with penalties
-2, 3 and 4 and a separately labelled synthetic mosaic stress test.
+For sc2ts Viridian v2.3 use the same ordered 100 measured haplotypes
+at penalties 2, 3 and 4. On 19 December the user requested 100 synthetic
+mosaics at penalty 4. Retire the three penalty-3 controls and rerun the
+entire stress test. Keep its timings and agreement counts separate.
+The measured candidate pool (up to 128 absent IDs per chunk) has 250
+eligible genomes. To obtain 100 triplets, take up to 256 absent IDs per
+chunk for controls only (355 eligible). Keep the eight chunks, 99% call
+threshold, seed, divergence thirds and midpoint rule fixed. Use 200
+distinct sources within the controls. Sources may overlap the measured
+sample. No measured query or other task changes.
 Partial batches are operational checkpoints. Only report completed
 matched query sets as full-cohort results. Check log scores and exact
 paths separately before interpreting speedups.
@@ -101,7 +109,7 @@ prepacked. Exclude statistical scoring. Check space for the 25 GB Canadian
 donor VCF and keep 8 GiB spare.
 
 On 19 December the user prioritised comparable scaling and utilisation
-over isolated timing. Measure all 446 stages on the new VM, giving priority
+over isolated timing. Measure all 456 current stages on the new VM, giving priority
 to unfinished jobs. Retain the 65 earlier checkpoints separately for
 validation. Repeating them under the same pinning policy avoids a host
 change partway along a curve. Use one physical core per active process

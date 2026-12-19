@@ -194,3 +194,16 @@ If the VM reboots, confirm all are gone before clearing only the holds
 labelled “tsls-pinned drain 19 December 2026” and resuming from the
 verified series. Recheck failures before retry. Neither the timed
 worker code nor the series fingerprint changed.
+
+### Viridian controls on 19 December
+
+Use 100 measured haplotypes at each of k = 2, 3 and 4. Replace the
+three k = 3 mosaics with 100 at k = 4, including a new first batch.
+The 456 current stages comprise 445 retained jobs and 11 control
+batches. The old control is historical only. The measured candidate
+pool cannot supply 100 triplets. Doubling the per-chunk candidate
+limit just for controls gave 355 eligible genomes. Verified 100
+distinct measured IDs, 200 distinct source IDs and an identical
+first three controls between the new pilot and full selection.
+Use a separate worker fingerprint for these controls. Budget 28 GiB
+and one pinned core for one batch at a time within the shared limits.

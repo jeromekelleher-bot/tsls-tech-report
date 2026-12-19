@@ -335,3 +335,14 @@ from the model. The mean over sequences with a link to phase needs division by
 their probability. The bound includes an interaction term that needs the exact
 passes. Not covered: a bound for one particular target, and how scores are
 shared along the tree, which needs tree structure in the Lean model. Next the user reviews the statements in the table.
+
+### Checkpoints after PR 5 • 19 December
+
+PRs 5, 10, 15 and 16 are merged. Continue aggregate checkpoints on
+pinned-results-2, branched from upstream/main at b62e01f. At 16:25 UTC
+225 of 412 active primary stages and 82 of 102 model stages had completed.
+The separate sc2ts archive remains closed. The new checkpoint includes
+rice 3L imputation and six Canadian posterior diagnostics. The 2R
+conserving imputation failure remains listed in plot_data/pinned/models.
+Inspect its logs before retrying. The existing series paths and worker
+checkouts are unchanged.

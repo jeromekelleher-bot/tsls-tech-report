@@ -479,40 +479,6 @@ def rice_joint():
     return fig
 
 
-def quality_table():
-    rows = {
-        (r["task"], r["method"]): r
-        for r in load("quality")
-        if r["rank"] == "4"
-        and r["pairs"] == "50"
-        and r["arm"] == "10000"
-        and r["stratum"] == "all"
-        and r["group"] == "all"
-    }
-    lines = []
-    for key, label in [
-        ("rmse", "Dosage RMSE"),
-        ("mae", "Mean absolute dosage error"),
-        ("r2", "Centred dosage $r^2$"),
-        ("iqs", "Imputation quality score"),
-        ("brier", "Brier score"),
-        ("ece", "Mean calibration gap"),
-        ("concordance", "Overall concordance"),
-        ("nonref_concordance", "Non-reference concordance"),
-        ("het_concordance", "Heterozygote concordance"),
-        ("minor_sensitivity", "Carrier sensitivity"),
-    ]:
-        values = [label]
-        for task in ("imputation", "joint"):
-            for engine in COLOURS:
-                value = float(rows[task, engine][key])
-                percent = key.endswith(("concordance", "sensitivity"))
-                values.append(f"{100 * value:.2f}" if percent else f"{value:.5f}")
-        lines.append(" & ".join(values) + r" \\")
-    lines.append(r"\bottomrule")
-    (OUTPUT / "quality-rows.tex").write_text("\n".join(lines) + "\n")
-
-
 def rice_table():
     rows = [
         r
@@ -546,39 +512,54 @@ def rice_table():
     (OUTPUT / "rice-rows.tex").write_text("\n".join(lines) + "\n")
 
 
-def maf_table():
-    phased, joint = simulated_strata()
-    sections = [("Human, phased", phased, None), ("Human, unphased", joint, None)]
-    imputed = load("quality", "rice")
-    dense = load("quality", "rice-phasing")
-    for arm in RICE_ARMS:
-        sections.append(
-            (
-                "Rice " + arm[3] + arm[5].upper(),
-                by_maf(imputed, arm, "imputation", 100_000),
-                by_maf(dense, arm, "phasing", 100_000),
-            )
-        )
+def maf_rows(name, groups, metrics, phase=None):
+    """Return one LaTeX row per allele frequency class."""
     labels = ["$<0.1$", "0.1--1", "1--5", r"$\ge 5$"]
     lines = []
-    for name, groups, phase in sections:
-        if lines:
-            lines.append(r"\addlinespace")
-        for i, label in enumerate(labels):
-            pair = [groups[m][i] for m in COLOURS]
-            cells = [name if i == 0 else "", label]
-            for key, scale in (("calls", 50), ("carriers", 1)):
-                # Both methods score the same calls.
-                (count,) = {int(r[key]) for r in pair}
-                cells.append(f"{count // scale:,}")
-            cells.extend(f"{float(r['r2']):.3f}" for r in pair)
-            cells.extend(f"{100 * float(r['minor_sensitivity']):.1f}" for r in pair)
-            cells.append(
-                "--" if phase is None else f"{int(phase['tsls'][i]['links']):,}"
-            )
-            lines.append(" & ".join(cells) + r" \\")
-    lines.append(r"\bottomrule")
-    (OUTPUT / "maf-rows.tex").write_text("\n".join(lines) + "\n")
+    for i, label in enumerate(labels):
+        pair = [groups[m][i] for m in COLOURS]
+        cells = [name if i == 0 else "", label]
+        for key, scale in (("calls", int(pair[0]["pairs"])), ("carriers", 1)):
+            # Both methods score the same calls.
+            (count,) = {int(r[key]) for r in pair}
+            cells.append(f"{count // scale:,}")
+        for key in metrics:
+            if key in ("r2", "iqs"):
+                cells.extend(f"{float(r[key]):.3f}" for r in pair)
+            else:
+                cells.extend(f"{100 * float(r[key]):.1f}" for r in pair)
+        if phase is not None:
+            (links,) = {int(phase[m][i]["links"]) for m in COLOURS}
+            cells.append(f"{links:,}")
+        lines.append(" & ".join(cells) + r" \\")
+    return lines
+
+
+def maf_tables():
+    phased, joint = simulated_strata()
+    metrics = ("r2", "iqs", "minor_sensitivity")
+    human = [
+        maf_rows("Phased", phased, metrics),
+        maf_rows("Unphased", joint, metrics),
+    ]
+    imputed = load("quality", "rice")
+    dense = load("quality", "rice-phasing")
+    metrics = ("r2", "iqs", "nonref_concordance", "minor_sensitivity")
+    rice = [
+        maf_rows(
+            arm[3] + arm[5].upper(),
+            by_maf(imputed, arm, "imputation", 100_000),
+            metrics,
+            by_maf(dense, arm, "phasing", 100_000),
+        )
+        for arm in RICE_ARMS
+    ]
+    for name, sections in (("human", human), ("rice", rice)):
+        lines = sections[0]
+        for section in sections[1:]:
+            lines = [*lines, r"\addlinespace", *section]
+        lines = [*lines, r"\bottomrule"]
+        (OUTPUT / f"maf-{name}-rows.tex").write_text("\n".join(lines) + "\n")
 
 
 @click.command()
@@ -591,9 +572,8 @@ def main(names):
     defaults = TASKS
     for task in defaults if "all" in names or not names else names:
         if task == "tables":
-            quality_table()
             rice_table()
-            maf_table()
+            maf_tables()
             continue
         if task == "rice-phasing":
             fig = rice_phase()

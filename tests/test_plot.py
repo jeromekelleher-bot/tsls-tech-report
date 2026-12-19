@@ -87,6 +87,15 @@ class TestCommittedStrata:
             ]
             assert sum(int(r[total]) for r in group) == int(pooled[total])
 
+    def test_tables(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(plot, "OUTPUT", tmp_path)
+        plot.maf_tables()
+        for name, num_sections, num_columns in [("human", 2, 10), ("rice", 4, 13)]:
+            lines = (tmp_path / f"maf-{name}-rows.tex").read_text().splitlines()
+            rows = [line for line in lines if "&" in line]
+            assert len(rows) == num_sections * len(plot.STRATA)
+            assert {row.count("&") + 1 for row in rows} == {num_columns}
+
     def test_simulated(self):
         for groups in plot.simulated_strata():
             for group in groups.values():

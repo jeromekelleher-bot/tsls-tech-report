@@ -8,7 +8,7 @@ FIGURES := $(addprefix figures/,$(addsuffix .pdf,$(NAMES)))
 figures/matching.pdf: plot_data/replays.csv
 figures/viterbi.pdf figures/imputation.pdf figures/rice.pdf figures/joint.pdf figures/phasing.pdf: plot_data/timings.csv plot_data/quality.csv
 figures/maf.pdf: plot_data/quality.csv
-TABLES := figures/rice-rows.tex figures/quality-rows.tex figures/maf-rows.tex
+TABLES := figures/rice-rows.tex figures/maf-human-rows.tex figures/maf-rice-rows.tex
 
 paper.pdf: paper.tex paper.bib $(FIGURES) $(TABLES)
 	latexmk -g -pdf -interaction=nonstopmode -halt-on-error paper.tex

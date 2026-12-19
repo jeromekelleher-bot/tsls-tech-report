@@ -86,8 +86,21 @@ partial haplotype per accession by masking heterozygotes and missing
 calls. Report times per query and speed ratios within each condition.
 The NAM map with mismatch 1e-20 is the main rice setting. Retain the
 constant 0.01 and 1e-8 sensitivity comparisons on 2L separately.
-Keep the sc2ts Viridian v2.3 comparison independent, with penalties
-2, 3 and 4 and a separately labelled synthetic mosaic stress test.
+The user cancelled the remaining sc2ts runs at 16:09 UTC on 19 December
+pending redesign. Preserve the 246 completed comparisons as a partial
+archive. Do not retry interrupted batches or prepare the old figure.
+See plot_data/pinned/sc2ts.csv for the batch ledger.
+
+The cancelled Viridian v2.3 plan used the same ordered 100 measured haplotypes
+at penalties 2, 3 and 4. On 19 December the user requested 100 synthetic
+mosaics at penalty 4. Retire the three penalty-3 controls and rerun the
+entire stress test. Keep its timings and agreement counts separate.
+The measured candidate pool (up to 128 absent IDs per chunk) has 250
+eligible genomes. To obtain 100 triplets, take up to 256 absent IDs per
+chunk for controls only (355 eligible). Keep the eight chunks, 99% call
+threshold, seed, divergence thirds and midpoint rule fixed. Use 200
+distinct sources within the controls. Sources may overlap the measured
+sample. No measured query or other task changes.
 Partial batches are operational checkpoints. Only report completed
 matched query sets as full-cohort results. Check log scores and exact
 paths separately before interpreting speedups.
@@ -101,7 +114,7 @@ prepacked. Exclude statistical scoring. Check space for the 25 GB Canadian
 donor VCF and keep 8 GiB spare.
 
 On 19 December the user prioritised comparable scaling and utilisation
-over isolated timing. Measure all 446 stages on the new VM, giving priority
+over isolated timing. Measure the 412 active primary stages on the new VM, giving priority
 to unfinished jobs. Retain the 65 earlier checkpoints separately for
 validation. Repeating them under the same pinning policy avoids a host
 change partway along a curve. Use one physical core per active process
@@ -120,6 +133,77 @@ correlation, hard-call concordance, calibration, switches, flips and
 global phase error together. Leave undefined rates blank. Never fill
 a missing cell with an earlier cohort or claim timings for an unmeasured
 workload. See [EXPANDED.md](EXPANDED.md) for execution.
+
+### Reporting checkpoints after PR 4
+
+On 19 December the user requested regular aggregate checkpoints and
+figure-level PRs with previews. This changes presentation only. Share
+partial results separately from the data used to build the manuscript.
+Keep intervals, ranks, exclusions and matching conditions identifiable.
+A figure update includes its data, caption and associated quantitative
+claims. No additional runs are required by this change.
+
+### Memory adjustment on 19 December
+
+At the user's request, sample host and worker memory for 30 minutes and
+increase parallelism within the 46-core ceiling. After the diagnostics
+finished, increase the total allowance from 272 to 340 GiB in steps.
+Reserve full per-worker hard limits. Keep existing processes pinned
+with unchanged limits. For future whole-arm rice solves, size the limits
+by arm and solver. For Viridian penalties 3 and 4 use 28 GiB and retry
+the two failed batches with unchanged query ranges. No completed result
+needs a rerun. Record the cap and overlap as before.
+
+### Copying-model sensitivity (issue 12, 19 December)
+
+Use the original ordered 50 diploids and original observations in each
+species. On the Canadian 100, 1,000 and 10,000 panels, compare tree_nodes
+and conserving at hazard multipliers 0.1, 0.3, 1, 3 and 10. Multiply
+the exponent before converting to probability. Score phased imputation
+at hidden sites overall and by donor MAF with the existing paired
+bootstrap. Use dense Viterbi queries for parent changes, changes where
+the old parent disappears, and mismatches. Reuse nominal conserving
+imputation. Describe the entire grid without choosing a rate or comparing
+raw likelihoods. Mark nominal all_nodes odds using the same map. If
+the active count varies by more than 1% of its median across sites,
+also run nominal all_nodes on that Canadian panel. This operational
+threshold is fixed before inspecting state counts.
+
+For rice change only tree_nodes to conserving on the four synthetic
+100,000-site imputation prefixes. Pair conserving minus tree_nodes for
+RMSE and centred r-squared and retain Beagle as the existing reference.
+Do not extend the experiment to phasing or joint inference.
+
+Record the distribution of active counts and total-to-active ratios.
+Measure posterior mass lost from the active set between consecutive
+sites under masked imputation, summed per haplotype then averaged,
+and compare with the sum of switch probabilities. Use the same
+site order for dense path departures. Keep these diagnostics and
+the sweep separate from primary speed measurements.
+
+The Canadian active counts span 198–199, 1,980–1,997 and
+18,969–19,094 respectively. All ranges fall below the threshold.
+Use mean switch odds per destination site (exclude the initial site)
+as the horizontal coordinate, computing the all_nodes reference
+directly from the nominal map and total node count. The posterior
+diagnostic covers all 30 Canadian conditions and both models at the
+nominal rate on the four rice prefixes.
+
+### Parallel model jobs on 19 December
+
+To raise utilisation, replace the single model worker with up to 20
+independent workers pinned outside the primary and mosaic pools. Keep
+the primary limits and existing workers unchanged. Reserve at most
+112 GiB of model worker limits. For each admission require MemAvailable
+to exceed the combined model limits including the new job by at least
+128 GiB. Recheck between staggered starts. This allows combined hard
+limits across pools to exceed installed memory. Monitor actual usage,
+pressure and failures. Give larger limits to posterior diagnostics.
+Only scheduling changes. Keep the same worker fingerprint, job keys,
+cohorts and comparisons. Include CPU, worker ceiling and hard limit
+in every timing record. Do not mix model stage timings with scaling.
+
+### Reporting by donor minor allele frequency
 
 On 19 December the user asked for results by donor minor allele frequency.
 Plot the existing strata for phased imputation and dense phasing on all

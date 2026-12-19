@@ -5,21 +5,36 @@ import time
 import numpy as np
 import tsls
 
+import copying
 
-def solve(panel, task, rank=4, *, model="conserving", gp=False):
+
+def solve(
+    panel, task, rank=4, *, model="conserving", gp=False, rate=1.0, diagnostics=False
+):
     start = time.perf_counter()
     index = tsls.Index(panel.ts, alleles=panel.alleles)
     metrics = {"index_s": time.perf_counter() - start}
-    rho = panel.rho
+    rho = panel.switch_probability(rate)
+    if diagnostics:
+        metrics.update(copying.state_counts(index, rho))
     start = time.perf_counter()
     if task == "viterbi":
         solver = tsls.Viterbi(index, model=model)
-        switches = errors = 0
+        switches = errors = forced = 0
+        if diagnostics:
+            exits = copying.departures(panel.ts)
         for h in panel.truth.T:
             path = solver.run(h, rho, panel.mismatch)
-            switches += len(path.parent) - 1
+            if diagnostics:
+                changes, departures = copying.changes(panel.ts, path, exits)
+                switches += changes
+                forced += departures
+            else:
+                switches += len(path.parent) - 1
             errors += int(np.count_nonzero(path.matched_haplotype != h))
         metrics.update(breakpoints=switches, mismatches=errors)
+        if diagnostics:
+            metrics["departure_changes"] = forced
         pred = {}
     elif task == "imputation":
         solver = tsls.AlleleProbabilities(index, model=model)

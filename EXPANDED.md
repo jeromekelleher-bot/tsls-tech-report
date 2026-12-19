@@ -119,17 +119,20 @@ lists. Keep old data directories intact for provenance.
 
 ### Parallel production
 
-Use a single coordinator. On the 48-CPU, 369 GiB VM the restart command is
+Use a single coordinator. On the 48-CPU, 369 GiB VM the post-diagnostic restart command is
 
 ```sh
 mkdir -p data/work/scratch
-TMPDIR="$PWD/data/work/scratch" uv run --locked --extra legacy python -u src/schedule.py --workers 46 --memory-gib 272
+TMPDIR="$PWD/data/work/scratch" uv run --locked --extra legacy python -u src/schedule.py --workers 46 --memory-gib 340
 ```
 
 The scheduler reserves the full systemd limit for every live stage.
 The limits in `memory_gib` range from 3 GiB for small Canadian jobs
-to 48 GiB for sparse rice NAM replays. Leave room for two independent
-40 GiB diagnostic scopes. Use taskset to pin each worker and its children
+to 48 GiB for sparse rice NAM replays. The original 272 GiB budget left room for
+two 40 GiB diagnostics. With those finished, 340 GiB leaves about
+29 GiB for the OS and other processes. Recheck available memory on restart.
+The cap is the sum of the limits of all running jobs, including any
+inherited workers. Never run two admission loops on the same queue. Use taskset to pin each worker and its children
 to a distinct core, spreading assignments across L3 caches.
 The original serial mode retains its 12 GiB cap. The coordinator
 rechecks dependencies on completion and collects all successful markers.
@@ -144,3 +147,64 @@ worker options with `--collect-only` after the coordinator stops. Preserve
 the original serial series. The worker count is a ceiling. Use the start
 and finish timestamps to check overlap. Review results before updating
 manuscript CSVs.
+
+## Copying models (issue 12)
+
+Use a completed primary run for the seven nominal imputation baselines.
+The baseline directory must contain the three Canadian panels and the four
+100,000-site rice cells, each with its imputation-tsls JSON, NPZ and done
+record. Verify the input manifest, ordered cohorts, masks and map against
+the primary series before starting. The scheduler fingerprints these
+baseline files alongside the worker sources and locked inputs. Keep the
+baseline path stable on resume. The revised sources would give a new
+fingerprint to an ordinary run too, so leave existing primary queues on
+their original checkout.
+
+With BASELINE set to the absolute path and CPU set to a physical core
+reserved outside the other worker pools, run the following in a separate
+checkout with the same data inputs.
+
+```bash
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+uv run --locked python src/schedule.py --models-from "$BASELINE" --model-cpu "$CPU"
+```
+
+Append --dry-run to inspect the grid or --collect-only to refresh its
+tables. Each worker has a 12 GiB hard limit. Inspect failed markers and
+logs before using --retry. Timings cover whole study stages including
+scoring, so exclude them from the primary scaling curves.
+
+The scheduler writes under data/work/expanded/models/HOST/KEY. In
+aggregates/, accuracy.csv contains all-site and donor-frequency estimates
+for hidden sites. For rice the delta columns are conserving minus
+tree_nodes. The unrelated subset is a rescore. Paths in paths.csv use
+dense observations and count changes of parent ID, including the subset
+where the outgoing parent is absent at the next retained site. The
+original timing series counts segment boundaries. In posterior.csv
+departure_mass is the mean over 100 masked haplotypes of the sum of
+posterior probabilities on departing nodes. Compare it with sum_r.
+In both diagnostic tables, tree_odds and all_odds average the per-node
+switch-to-stay odds over destination sites. Only use the complete grid
+for the figure. Keep raw prediction files local.
+
+### Parallel model queue
+
+For an existing model series, the alternative launcher below accepts
+one --cpu argument per reserved physical core. Use the same checkout,
+baseline path and environment. Set SERIES to the fingerprinted model
+directory. First let any single-core coordinator drain. Both launchers
+use the same exclusive lock. The launcher skips successful, held and
+failed jobs. Inspect failures before attempting recovery.
+
+```bash
+uv run --locked python src/model_pool.py --baseline "$BASELINE" \
+    --series "$SERIES" --cpu "$CPU_A" --cpu "$CPU_B" \
+    --budget 112 --headroom 128
+```
+
+The example gives the model pool up to 112 GiB of combined limits
+subject to host memory availability. For each launch it subtracts
+the entire pool reservation, including the candidate, from available
+host RAM and requires at least 128 GiB left. Model runs have limits of
+4–8 GiB for prediction and paths and 4–24 GiB for posterior diagnostics.
+See PROTOCOL.md for the concurrent primary workload.

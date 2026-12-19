@@ -11,6 +11,7 @@ import tskit
 
 import beagle
 import common
+import copying
 import imputation
 import prepare
 import quality
@@ -92,16 +93,30 @@ def save_json(path, data):
     tmp.replace(path)
 
 
-def predict(panel, task, folder, rank, base):
-    model = "conserving" if panel.canadian else "tree_nodes"
-    metrics, pred = imputation.solve(panel, task, rank, model=model, gp=task == "joint")
+def predict(
+    panel, task, folder, rank, base, *, model=None, rate=1.0, diagnostics=False
+):
+    if model is None:
+        model = "conserving" if panel.canadian else "tree_nodes"
+    metrics, pred = imputation.solve(
+        panel,
+        task,
+        rank,
+        model=model,
+        gp=task == "joint",
+        rate=rate,
+        diagnostics=diagnostics,
+    )
     if pred:
         output = folder / f"{task}-tsls.npz"
         tmp = output.with_suffix(".partial")
         with tmp.open("wb") as stream:
             np.savez(stream, **pred)
         tmp.replace(output)
-    save_json(folder / f"{task}-tsls.json", {**base, "model": model, **metrics})
+    save_json(
+        folder / f"{task}-tsls.json", {**base, "model": model, "rate": rate, **metrics}
+    )
+    return pred
 
 
 def groups(panel, predictions):
@@ -191,9 +206,60 @@ def contrast(panel, folder, freq, base):
     save_json(folder / "contrasts.json", rows)
 
 
+def model_scores(panel, folder, base, key, sites, baseline):
+    """Reuse the nominal imputation and pair rice predictions by diploid."""
+    nominal = "conserving" if panel.canadian else "tree_nodes"
+    source = baseline / f"{panel.arm}-{sites or 'all'}-masked"
+    meta = json.loads((source / "imputation-tsls.json").read_text())
+    for name in ("arm", "n", "sites", "pairs", "rank", "real", "task"):
+        if meta[name] != base[name]:
+            raise ValueError(f"Different baseline {name}")
+    if meta["model"] != nominal or meta.get("rate", 1) != 1:
+        raise ValueError("Wrong baseline model or rate")
+    if not (source / "imputation-tsls.done").is_file():
+        raise ValueError("Incomplete baseline")
+    control = read_predictions(panel, "imputation", source, "tsls")["tsls"]
+    reuse = base["model"] == nominal and base["rate"] == 1
+    if reuse:
+        pred = control
+    else:
+        pred = predict(
+            panel,
+            "imputation",
+            folder,
+            base["rank"],
+            base,
+            model=base["model"],
+            rate=base["rate"],
+            diagnostics=True,
+        )
+    freq = frequencies(panel, key, sites)
+    rows = []
+    for group, cohort, results in groups(panel, {"pred": pred, "control": control}):
+        comparator = None if panel.canadian else results["control"]
+        for row in quality.scores(
+            cohort, "imputation", results["pred"], freq, comparator=comparator
+        ):
+            rows.append(
+                {
+                    **base,
+                    "method": "tsls",
+                    "group": group,
+                    "pairs": cohort.truth.shape[1] // 2,
+                    "reused": reuse,
+                    "comparator": None if panel.canadian else nominal,
+                    **row,
+                }
+            )
+    save_json(folder / "imputation-study.json", rows)
+
+
 @click.command()
 @click.argument(
-    "stage", type=click.Choice(["export", "tsls", "beagle", "score", "contrast"])
+    "stage",
+    type=click.Choice(
+        ["export", "tsls", "beagle", "score", "contrast", "study", "posterior"]
+    ),
 )
 @click.argument("arm")
 @click.argument("folder", type=click.Path(path_type=Path))
@@ -204,7 +270,39 @@ def contrast(panel, folder, freq, base):
 @click.option("--real", is_flag=True)
 @click.option("--rank", type=int, default=4)
 @click.option("--method", type=click.Choice(["both", "beagle", "tsls"]), default="both")
-def main(stage, arm, folder, task, key, sites, pairs, real, rank, method):
+@click.option("--model", type=click.Choice(["tree_nodes", "conserving", "all_nodes"]))
+@click.option("--rate", type=click.FloatRange(min=0, min_open=True), default=1.0)
+@click.option("--baseline", type=click.Path(path_type=Path, exists=True))
+def main(
+    stage,
+    arm,
+    folder,
+    task,
+    key,
+    sites,
+    pairs,
+    real,
+    rank,
+    method,
+    model,
+    rate,
+    baseline,
+):
+    sensitivity = model is not None or rate != 1
+    if not np.isfinite(rate):
+        raise click.UsageError("Expected a finite hazard multiplier")
+    if stage in ("study", "posterior") and (model is None or task != "imputation"):
+        raise click.UsageError("Specify a model and phased imputation")
+    if stage == "study" and baseline is None:
+        raise click.UsageError("Specify the baseline series")
+    if sensitivity:
+        if model is None:
+            model = "conserving" if arm.isdecimal() else "tree_nodes"
+        if stage not in ("tsls", "study", "posterior", "score") or real:
+            raise click.UsageError("Expected a synthetic tsls cell")
+        rate_label = str(rate).removesuffix(".0")
+        if not folder.name.endswith(f"-{model}-rate{rate_label}"):
+            raise click.UsageError("Include the model and rate in the output cell")
     if stage == "contrast" and not real:
         raise click.UsageError("Contrasts require the observed HDRA folder")
     if real and (arm.isdecimal() or task != "joint"):
@@ -218,7 +316,9 @@ def main(stage, arm, folder, task, key, sites, pairs, real, rank, method):
     if arm.isdecimal():
         panel = canadian(arm, sites, pairs)
     else:
-        panel = rice_panel(arm, sites, pairs, real, key, solve=stage == "tsls")
+        panel = rice_panel(
+            arm, sites, pairs, real, key, solve=stage in ("tsls", "study", "posterior")
+        )
     if sites is not None and panel.ts.num_sites != sites:
         raise click.UsageError("Panel has fewer sites than requested")
     base = {
@@ -230,10 +330,26 @@ def main(stage, arm, folder, task, key, sites, pairs, real, rank, method):
         "rank": rank,
         "real": real,
     }
-    if stage == "export":
+    if sensitivity:
+        base.update(model=model, rate=rate)
+    if stage == "study":
+        model_scores(panel, folder, base, key, sites, baseline)
+    elif stage == "posterior":
+        metrics = copying.posterior(panel, model, panel.switch_probability(rate))
+        save_json(folder / "imputation-posterior.json", {**base, **metrics})
+    elif stage == "export":
         export(panel, folder)
     elif stage == "tsls":
-        predict(panel, task, folder, rank, base)
+        predict(
+            panel,
+            task,
+            folder,
+            rank,
+            base,
+            model=model,
+            rate=rate,
+            diagnostics=sensitivity,
+        )
     else:
         freq = frequencies(panel, key, sites)
         if stage == "contrast":

@@ -57,7 +57,7 @@ and stochastic traceback are deferred. They have no jobs or report section.
 
 ## Handoff
 
-Use branch `run-checkpoints` and [draft PR 4](https://github.com/jeromekelleher/tsls-tech-report/pull/4).
+[PR 4](https://github.com/jeromekelleher/tsls-tech-report/pull/4) is merged. See the latest checkpoint below.
 The earlier manuscript is frozen in PR 3. See [ISSUES.md](ISSUES.md)
 for failures and provenance gaps. Publish only validated aggregate results.
 
@@ -95,7 +95,7 @@ Never use the old start.sh, production.sh, auto-stage or adopt.py.
 - Next check the service, live assignments and completion markers, then
   review failed cells and paired aggregates. Check overlap and CPU/wall
   ratios before using elapsed time. Push reviewed aggregate checkpoints
-  to origin/run-checkpoints. The queue does not push automatically.
+  to the bot fork. Publication runs separately from the benchmark queue.
 
 ```sh
 systemctl --user status tsls-pinned --no-pager
@@ -130,3 +130,192 @@ Keep paper.tex available for the user's parallel edits. Check upstream
 and coordinate manuscript integration before replacing placeholders.
 The pinned queue remains active with its own local aggregates. No new
 timing rows entered the paper at this checkpoint.
+
+### Figure PRs • 19 December, 12:00 UTC
+
+PR 4 merged at 7c138e8. The benchmark process continues in its original
+checkout. Use separate worktrees to preserve the running worker sources
+and the author's parallel paper edits. Keep shared provisional aggregates
+on the pinned-results branch. Use a focused PR for each complete figure,
+combining closely related results when practical. Include the figure in
+the PR, update the manuscript with its source CSVs and leave merging to
+the author. Never combine serial and pinned points on a scaling curve.
+
+The first post-merge check found 120 completed stages. Canadian Viterbi
+had five of six panels. Wait for 1M before updating the figure. The six
+rice retry markers remain visible until successful completion. The
+first two 2L dense WGS constant-map triplets agreed in score but differed
+in path for all three queries at each mismatch. These are partial batches.
+
+[Draft PR 5](https://github.com/jeromekelleher/tsls-tech-report/pull/5)
+contains the shared checkpoint. The VM user timer tsls-results.timer
+runs at each hour and half hour. The first service run pushed 125 stages.
+It checks the fixed series and completion markers, updates aggregates and
+checks complete panel and query sets for the nine benchmark figure drafts.
+The unchanged assay QC figure has no new jobs. The four rice NAM probe
+pairs passed and all diagnostic holds were released.
+
+Keep the root checkout at 7591952 during the active run. The checkpoint
+worktree lives at data/work/results-pr. The publication scripts, preview
+renders and timer.log live under data/work/publish on the VM. Back up
+the two tsls-results user unit files as well as data/ before migration.
+Check the timer journal for errors and review the draft figures, timings,
+source tables and any conflicts with author edits before merging. The
+publisher never merges. Incomplete panels stay out of manuscript updates.
+
+### Live memory review • 19 December, 14:10 UTC
+
+The 48-core VM now has no active diagnostic scopes. Sample RAM and
+per-worker scope peaks every ten seconds in data/work/ram/ for 30 minutes.
+At the first sample, 15 workers reserved 268 GiB, used 111 GiB in their
+scopes and left 255 GiB available. Keep the 46-worker ceiling and use at
+most 340 GiB of combined hard limits. Give the two failed sc2ts extensions
+priority, preserving their previous logs and settings. The live handoff
+must count existing workers against both RAM and CPU budgets. Do not
+restart long-running solves. Keep one admission loop and a single writer
+for the provisional aggregates.
+
+At 14:15 UTC tsls-admission took over new launches while tsls-pinned
+continued to wait for its 14 active jobs. The transfer preserves worker
+PIDs, pins, limits and stage output paths. The old process sees .hold
+markers for all pending jobs and cannot start them. These markers are
+owned by the transfer, distinct from the earlier NAM checks. Do not
+remove them during the handoff. The admission process uses commit
+366f997 on the bot's pinned-memory branch. Keep data/work/ram-pr
+and data/work/ram/ in place. The VM-only transfer script bridge.py
+reads the previous worker scopes and writes data/work/ram/admission.log.
+Its initial manifest is inherited.json. PR 5 reads successful .done
+records directly throughout. The old process remains the only local
+CSV collector until it exits. The new one then takes the series lock,
+clears its own holds and refreshes the local CSVs.
+
+Before any manual recovery, check both services and all worker scopes.
+If the VM reboots, confirm all are gone before clearing only the holds
+labelled “tsls-pinned drain 19 December 2026” and resuming from the
+verified series. Recheck failures before retry. Neither the timed
+worker code nor the series fingerprint changed.
+
+### Viridian controls on 19 December
+
+Use 100 measured haplotypes at each of k = 2, 3 and 4. Replace the
+three k = 3 mosaics with 100 at k = 4, including a new first batch.
+The 456 current stages comprise 445 retained jobs and 11 control
+batches. The old control is historical only. The measured candidate
+pool cannot supply 100 triplets. Doubling the per-chunk candidate
+limit just for controls gave 355 eligible genomes. Verified 100
+distinct measured IDs, 200 distinct source IDs and an identical
+first three controls between the new pilot and full selection.
+Use a separate worker fingerprint for these controls. Budget 28 GiB
+and one pinned core for one batch at a time within the shared limits.
+
+The live 445-job subset keeps its original worker code and series
+(data/work/handoff/pinned). The fixed control slot uses commit
+03cce8b archived in data/work/controls with locally linked inputs.
+The path in data/work/handoff/mosaics points to its separate series.
+The tsls-mosaics service runs data/work/ram/mosaics.py, waiting for the
+main pool to drain to 312 GiB before using CPU 39 and 28 GiB. CPU 39
+is outside that pool. The service restores the 340 GiB budget on
+completion. Check mosaics.log, budget and active scopes before recovery.
+The 30-minute publisher checks both series fingerprints, filters out
+the old penalty-3 pilot and verifies ordered columns for both engines
+against data/work/ram/expected.json. Keep that file private. The main
+series' local collector alone cannot reconstruct the combined results.
+Use data/work/publish/checkpoint.py with the publisher environment.
+A clean run using the revised schedule includes all four conditions.
+
+At 14:40 UTC on 19 December, 232 of 456 stages had completed with no
+outstanding failures. Both measured retries succeeded. Measured counts
+at penalties 2, 3 and 4 were 100, 22 and 12 respectively. The first
+three penalty-4 mosaics passed ordered source checks. The next nine
+started at 14:37 UTC. Continue all three unfinished chains. Wait for
+all four conditions before opening the matching figure PR. Canadian
+imputation through 100,000 donors is in PR 11 with its preview.
+
+The 181 host samples at 10-second intervals from 14:10:27 to 14:40:27
+UTC gave mean RAM usage of 124.55 GiB and peak usage of 143.88 GiB
+out of 369.77 GiB. No additional memory stalls or OOM kills occurred.
+Peak concurrency rose from 15 to 17. At the end 16 workers had
+334 GiB of combined limits. Keep the 340 GiB ceiling. Local
+data/work/ram/report.py counts the separate control slot alongside
+the main series in samples.csv. The host totals include both throughout.
+
+### Issue 12, 19 December
+The user requested the copying-model study. Keep the 456-stage queue
+and its frozen worker files intact. Use a separate fingerprint and
+verify the seven saved imputation baselines before reusing them.
+Existing nominal runs suggest about 9 CPU hours plus scoring and
+posterior diagnostics. Reserve CPU 47 outside both existing pools,
+with a 12 GiB cap in addition to the 340 GiB ceiling for those pools.
+This leaves over 17 GiB for the host even at simultaneous hard caps.
+
+For issue 12, use the separate model schedule with --models-from
+pointing to the original pinned series and --model-cpu 47. The 102
+stages comprise 34 imputation evaluations (including three rescores),
+30 dense Viterbi runs and 38 posterior diagnostics. The latter follow
+the main grid because they may dominate time and memory. Holding
+both full compressed matrices exceeded 12 GiB on a 10,000-donor
+single-query test. Sequential extraction succeeded at about 9.8 GiB
+peak for that query. Keep any failing settings visible for review.
+
+The tsls-models service started at 14:51 UTC on CPU 47 using the
+66757fa archive in data/work/models. Its private input files are
+hard links to the verified originals with a separate rice cache.
+The service command is in data/work/ram/start-models.sh, its log
+in data/work/ram/models.log and its series path in data/work/handoff/models.
+The first nominal Canadian rescore reproduced the original RMSE,
+centred r-squared and bootstrap intervals exactly. Viterbi recorded
+70,767 parent changes versus 70,806 segment boundaries at 100 donors
+with nominal conserving transitions. Keep those definitions distinct.
+
+The publisher checks the model fingerprint and all reused scores and
+checkpoints aggregate CSVs under plot_data/pinned/models in PR 5.
+The VM-only model_figure.py and model_plot.txt in data/work/publish
+prepare the Canadian figure PR when all 30 accuracy and path cells
+are ready. The template built offline with fixture data only. Review
+the actual curves at that point. Review the four paired rice contrasts
+and diagnostic tables as they finish and integrate them separately.
+Do not infer model effects from partial results.
+
+### Higher utilisation on 19 December
+
+At 15:23 UTC the machine had 16 active jobs, 260 GiB available and
+348 GiB of worker limits. Drain tsls-models using labelled holds and
+transfer its exclusive lock to src/model_pool.py. Keep the original
+worker archive and series. Main queue jobs still take the first free
+cores in scheduler order. Of the unfinished main jobs only two have
+caps below 16 GiB (both 6 GiB). Even 23 jobs require at least 348 GiB,
+above that pool's 340 GiB maximum. Reserve model cores outside its
+first 22 cores, excluding all inherited pins and the mosaic core.
+Do not start a second model scheduler.
+
+The original tsls-models service drained after 28 successful stages.
+At 15:26 UTC tsls-model-pool started the remaining 74 with the
+8655429 launcher copied into the existing 66757fa worker archive.
+Use data/work/ram/start-pool.sh and pool.log on this VM. The
+transfer holds have been cleared. The publisher accepts both the
+original CPU 47 results and records from the 20 reserved model cores.
+At 15:27 UTC 35 distinct workers averaged 99.6% CPU each over ten
+seconds and host RAM usage was 130 GiB. Keep an eye on the heavier
+posterior stages. The tsls-utilisation service samples every ten
+seconds into data/work/ram/utilisation.csv for up to 24 hours.
+
+### Stop sc2ts pending redesign, 19 December at 16:09 UTC
+
+The user cancelled remaining sc2ts work. The measured penalty 2, 3
+and 4 runs completed 100, 82 and 42 queries. The penalty-4 mosaic
+run completed 22. These 28 batches remain in PR 5. The three
+interrupted batches and 13 unstarted batches are listed in
+plot_data/pinned/sc2ts.csv. No partly executed batch wrote query rows.
+No additional sc2ts figure or retry is scheduled. There are now 412
+active primary stages in total plus 102 model stages.
+
+On the VM the checksum-verified private archive is under
+data/work/archive/sc2ts-20261219-1609. It includes the earlier retired
+pilot separately from the counted runs. Keep the two original worker
+series and data/work/ram/expected.json intact for checkpoint verification.
+The two measured chains are blocked on the cancelled jobs and the
+mosaic launcher is disabled. Preserve the cancellation holds. Never
+restart the old queue with --retry. The admission budget returned to
+340 GiB. CPU 8 and 16 moved straight to rice jobs. The publisher validates
+the archived completions against the ledger, excludes them from active
+counts and skips the viral figure. Keep rice matching enabled.

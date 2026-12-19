@@ -114,16 +114,12 @@ def rice_window(arm, sites):
 
 
 def plan():
-    yield replay("sc2ts", setting="3")
     for n in PANELS[:3]:
         yield from prediction(n, "viterbi")
     yield from prediction("10000", "viterbi")
     for n in PANELS[:3]:
         for task in TASKS:
             yield from prediction(n, task)
-    for k in ("2", "4"):
-        yield replay("sc2ts", setting=k)
-    yield replay("sc2ts", "recombinant", "3")
     yield from prediction("100000", "viterbi")
     for arm in ARMS:
         yield from prediction(arm, "joint", 10000, True)
@@ -145,13 +141,9 @@ def plan():
         for arm in ARMS:
             for kind in ("wgs", "masked", "hdra"):
                 yield replay(arm, kind, start=start, stop=stop)
-        for k in ("2", "3", "4"):
-            yield replay("sc2ts", setting=k, start=start, stop=stop)
     for arm in ARMS:
         yield from rice_window(arm, None)
     for start in range(12, 100, 10):
-        for k in ("3", "2", "4"):
-            yield replay("sc2ts", setting=k, start=start, stop=min(start + 10, 100))
         for arm in ARMS:
             for kind in ("wgs", "masked", "hdra"):
                 limit = 50 if kind == "hdra" else 100
@@ -171,11 +163,97 @@ def plan():
                     )
 
 
+MODEL_PANELS = ("100", "1000", "10000")
+RATES = (1, 0.1, 0.3, 3, 10)
+
+
+def model_jobs(baseline):
+    """Use completed baseline predictions, then run independent diagnostics."""
+    cells = [
+        (arm, model, rate)
+        for arm in MODEL_PANELS
+        for rate in RATES
+        for model in ("conserving", "tree_nodes")
+    ]
+    rice = [(arm, "conserving", 1) for arm in ARMS]
+
+    def job(arm, model, rate, stage):
+        task = "viterbi" if stage == "tsls" else "imputation"
+        sites = "all" if arm.isdecimal() else "100000"
+        cell = f"{arm}-{sites}-masked-{model}-rate{rate:g}"
+        args = (
+            "expanded",
+            stage,
+            arm,
+            cell,
+            "--task",
+            task,
+            "--model",
+            model,
+            "--rate",
+            str(rate),
+        )
+        if sites != "all":
+            args += ("--sites", sites)
+        if stage == "study":
+            args += ("--baseline", str(baseline))
+        return Job(f"{cell}/{task}-{stage}", args)
+
+    for cell in cells:
+        yield job(*cell, "study")
+        yield job(*cell, "tsls")
+    for cell in rice:
+        yield job(*cell, "study")
+    for cell in cells + rice + [(arm, "tree_nodes", 1) for arm in ARMS]:
+        yield job(*cell, "posterior")
+
+
+def baseline_inputs(baseline):
+    for arm in MODEL_PANELS + ARMS:
+        sites = "all" if arm.isdecimal() else "100000"
+        folder = baseline / f"{arm}-{sites}-masked"
+        for ext in ("json", "npz", "done"):
+            yield folder / f"imputation-tsls.{ext}"
+
+
+def collect_models(root, jobs):
+    output = root / "aggregates"
+    output.mkdir(exist_ok=True)
+    tables = {
+        "accuracy": [],
+        "paths": [],
+        "posterior": [],
+        "timings": [],
+        "failures": [],
+    }
+    for job in jobs:
+        path = root / job.name
+        if not path.with_suffix(".done").exists():
+            if path.with_suffix(".failed").exists():
+                tables["failures"].append({"job": job.name})
+            continue
+        tables["timings"].append(json.loads(path.with_suffix(".done").read_text()))
+        data = json.loads(path.with_suffix(".json").read_text())
+        if job.args[1] == "study":
+            tables["accuracy"].extend(data)
+        elif job.args[1] == "posterior":
+            tables["posterior"].append(data)
+        else:
+            tables["paths"].append(data)
+    for name, rows in tables.items():
+        path = output / f"{name}.csv"
+        if rows:
+            summarise.write(path, rows)
+        elif name == "failures":
+            path.unlink(missing_ok=True)
+
+
 def memory_gib(job, key):
     """Reserve the full scope limit, using prior peaks plus headroom."""
     if job.args[0] == "viterbi":
         if job.args[1] == "sc2ts":
-            return 12
+            # The first nine-query extensions at penalties 3 and 4 exceeded 12 GiB.
+            return 28 if job.args[5] in ("3", "4") else 12
         if job.args[3] in ("masked", "hdra") and "nam" in job.args:
             return 48
         return 16 if job.args[1] == ARMS[0] else 24
@@ -189,7 +267,12 @@ def memory_gib(job, key):
             return 16 if stage == "tsls" else 6
         return 6 if int(arm) == 10000 else 3
     if "-all-" in cell:
-        return 40 if stage == "tsls" else 20
+        if stage != "tsls":
+            return 20
+        # The longest arm is 2R. Phased imputation uses the haploid solver.
+        if "imputation" in args:
+            return 20 if arm == ARMS[1] else 16
+        return dict(zip(ARMS, (24, 40, 32, 32), strict=True))[arm]
     if stage == "tsls":
         sites = args[args.index("--sites") + 1]
         cached = Path("data/rice/cache") / key / f"{arm}-{sites}.trees"
@@ -270,7 +353,7 @@ def execute(root, job, key, memory, workers, cpu):
     record = {
         "job": job.name,
         "host": platform.node(),
-        "mode": "parallel" if workers > 1 else "serial",
+        "mode": "parallel" if cpu is not None else "serial",
         "workers": workers,
         "cpu": cpu,
         "memory_gib": memory,
@@ -332,6 +415,7 @@ def inputs():
         Path("src") / f"{s}.py"
         for s in (
             "expanded",
+            "copying",
             "prepare",
             "rice",
             "imputation",
@@ -394,7 +478,7 @@ def ordered_jobs():
         yield dataclasses.replace(job, requires=requires)
 
 
-def dispatch(root, jobs, files, key, retry, limit, workers, budget):
+def dispatch(root, jobs, files, key, retry, limit, workers, budget, *, model_cpu=None):
     done = {j.name for j in jobs if (root / j.name).with_suffix(".done").exists()}
     pending = [
         j
@@ -403,14 +487,18 @@ def dispatch(root, jobs, files, key, retry, limit, workers, budget):
         and (retry or not (root / j.name).with_suffix(".failed").exists())
     ]
     available = worker_cores()[:workers] if workers > 1 else [None]
+    if model_cpu is not None:
+        available = [model_cpu]
     running = {}
     attempted = 0
     with futures.ThreadPoolExecutor(max_workers=workers) as pool:
         while True:
             for job in pending.copy():
-                if len(running) == workers or attempted == limit:
+                if not available or attempted == limit:
                     break
                 memory = memory_gib(job, key) if workers > 1 else 12
+                if model_cpu is not None:
+                    memory = 12
                 if memory > budget or not done.issuperset(job.requires):
                     continue
                 if (root / job.name).with_suffix(".hold").exists():
@@ -447,7 +535,9 @@ def dispatch(root, jobs, files, key, retry, limit, workers, budget):
                 else:
                     failed.touch()
                     print("Failed", job.name, flush=True)
-            if changed:
+            if model_cpu is not None:
+                collect_models(root, jobs)
+            elif changed:
                 try:
                     collect(root)
                 except (
@@ -467,19 +557,34 @@ def dispatch(root, jobs, files, key, retry, limit, workers, budget):
 @click.option("--limit", type=click.IntRange(min=1))
 @click.option("--workers", type=click.IntRange(min=1), default=1)
 @click.option("--memory-gib", type=click.IntRange(min=48))
-def main(dry_run, collect_only, retry, limit, workers, memory_gib):
-    jobs = list(ordered_jobs())
+@click.option(
+    "--models-from", type=click.Path(path_type=Path, file_okay=False, exists=True)
+)
+@click.option("--model-cpu", type=click.IntRange(min=0))
+def main(
+    dry_run, collect_only, retry, limit, workers, memory_gib, models_from, model_cpu
+):
+    study = models_from is not None
+    jobs = list(model_jobs(models_from)) if study else list(ordered_jobs())
     if dry_run:
         for i, job in enumerate(jobs, 1):
             print(i, job.name)
         return
     ROOT.mkdir(exist_ok=True, parents=True)
-    lock = (ROOT / "lock").open("w")
+    if study != (model_cpu is not None):
+        raise click.UsageError("Supply both --models-from and --model-cpu")
+    if study and (model_cpu not in worker_cores() or workers != 1):
+        raise click.UsageError("Reserve one physical core for model sensitivity")
+    lock = (ROOT / ("models.lock" if study else "lock")).open("w")
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     files = inputs()
+    if study:
+        files += [Path("src/schedule.py"), *baseline_inputs(models_from)]
     key = run.fingerprint(files) + platform.python_version()
     validate_cohorts()
     root = ROOT / key
+    if study:
+        root = ROOT / "models" / platform.node() / key
     if workers > 1:
         root = ROOT / "pinned" / platform.node() / key
         # Start unfinished work first, interleaving prior timing controls.
@@ -491,6 +596,13 @@ def main(dry_run, collect_only, retry, limit, workers, memory_gib):
         )
     root.mkdir(exist_ok=True, parents=True)
     print(root, flush=True)
+    if study:
+        collect_models(root, jobs)
+        if not collect_only:
+            dispatch(
+                root, jobs, files, key, retry, limit, workers, 12, model_cpu=model_cpu
+            )
+        return
     if collect_only:
         collect(root)
         return

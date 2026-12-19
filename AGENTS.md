@@ -29,8 +29,15 @@ change here and in the protocol before scheduling affected work.
   synthetic calls from those individuals' WGS. Selecting a mask must
   never select individuals. The masked list is excluded from evaluation.
   The 41-accession sensitivity is a rescore of the same predictions.
+- **sc2ts:** The user cancelled the remaining runs on 19 December.
+  Keep the partial results archived. Do not schedule, retry or publish
+  this design pending the user's replacement experiment.
+- **Issue 12 (19 December)** adds a separate copying-model sensitivity
+  analysis. Follow PROTOCOL.md for rates, diagnostics and paired contrasts.
+  Keep all primary settings and results unchanged. Do not select a rate
+  on the evaluation targets.
 - **Scope:** Viterbi, phased imputation, dense phasing and joint inference.
-  Keep sc2ts as the additional Viterbi example. Threading, placement and
+  The sc2ts example awaits redesign. Threading, placement and
   stochastic traceback are deferred. Do not schedule, plot or write them
   back into the report unless the user restores them.
 - **Before publishing:** check task, cohort identity, donor count, sites,
@@ -43,7 +50,7 @@ change here and in the protocol before scheduling affected work.
 
 1. Check the branch, draft PR, working tree, running jobs and last handoff.
    Reconcile the task list with actual files and completed outputs. Keep
-   unrelated changes intact. Resume the existing report branch and PR.
+   unrelated changes intact. After PR 4, use separate figure branches from upstream main.
 2. Select the cheapest useful unfinished work across the whole paper. Give
    precedence to dependencies that unlock multiple sections. Advance other
    sections when an input or upstream feature is unavailable.
@@ -53,7 +60,10 @@ change here and in the protocol before scheduling affected work.
 4. Save progress at each coherent milestone. Update the handoff in PLAN.md
    with completed work, active jobs and their output locations, unresolved
    issues and the next concrete action. Keep machine-specific logs in data/.
-   Commit and push regularly to the bot fork. Never merge the PR.
+   Commit and push regularly to the bot fork. Never merge a PR.
+   Checkpoint shared aggregates in a draft PR. As each figure becomes
+   ready, open a focused PR with the corresponding text, data and plot.
+   Embed a copy of the figure in the PR and preserve concurrent edits.
 
 One coordinator owns the protocol, benchmark queue and manuscript integration.
 When dividing work, give each worker bounded files, a specific deliverable
@@ -76,7 +86,10 @@ benchmark design or launch competing timed jobs.
   development builds. Flag upstream gaps explicitly.
 - Before launching jobs check available RAM, disk and CPU. For the
   19 December parallel restart, measure scaling with concurrent single-core
-  workers pinned to distinct cores on one host. Keep previous serial
+  workers pinned to distinct cores on one host. After the memory review,
+  keep the primary and mosaic reservations within 340 GiB. The separate
+  model pool uses the adaptive admission policy in PROTOCOL.md.
+  Keep previous serial
   measurements separate. Record contention and check CPU against wall time.
   Use one coordinator, bounded
   memory and worker counts, and project-local scratch under data/ instead

@@ -22,14 +22,18 @@ Keep release and port results separate.
 
 ## Paired comparisons
 
-Run one process at a time. The release builder stores several edge indexes
+The sc2ts commands and sampling description below document the cancelled
+19 December design only. Leave it paused pending redesign. Rice matching
+continues independently.
+
+Use one pinned core per process tree. The release builder stores several edge indexes
 and can require substantially more memory than the port on large rice arms.
 
 ```sh
 uv run --locked --extra legacy python src/viterbi.py sc2ts --legacy release \
-    --queries 6 --penalty 3 --output data/work/virus-k3.csv
+    --queries 3 --penalty 3 --output data/work/virus-k3.csv
 uv run --locked --extra legacy python src/viterbi.py sc2ts --legacy release \
-    --queries 3 --penalty 3 --input recombinant --output data/work/mosaics-k3.csv
+    --queries 3 --penalty 4 --input recombinant --output data/work/mosaics-k4.csv
 uv run --locked --extra legacy python src/viterbi.py chr2-left-t24 --legacy release \
     --input wgs --queries 4 --mismatch 1e-20 --output data/work/rice-default.csv
 uv run --locked --extra legacy python src/viterbi.py chr2-left-t24 --legacy release \
@@ -58,9 +62,13 @@ divergences from the ancestral sequence. They can still have exact
 matches among present-day donors. The earlier `--version 2.2` comparison
 used the first absent IDs in the first chunk without stratification.
 
-The alignment supplies no validated recombinant status. As a separate
-stress test `--input recombinant` creates a synthetic mosaic from each
-triplet. Use the first half of the retained sites from the lower-divergence
+Use the same 100 measured queries at penalties 2, 3 and 4. The alignment
+supplies no validated recombinant status. For the separate penalty-4
+stress test, `--input recombinant` takes up to 256 absent columns per
+chunk before applying the same filters and stratification. Make 100
+mosaics from the first 100 triplets. For both inputs start with three
+queries, extend to 12, then add batches of up to ten through 100.
+Use the first half of the retained sites from the lower-divergence
 query and the remainder from the higher-divergence query. The two source
 column indices appear together in the output. Do not pool these controls
 with measured samples or infer biological recombination from them.

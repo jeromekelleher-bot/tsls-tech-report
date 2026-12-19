@@ -59,73 +59,51 @@ and stochastic traceback are deferred. They have no jobs or report section.
 
 Use branch `run-checkpoints` and [draft PR 4](https://github.com/jeromekelleher/tsls-tech-report/pull/4).
 The earlier manuscript is frozen in PR 3. See [ISSUES.md](ISSUES.md)
-for failures and provenance gaps. The scheduler writes data/work/schedule.log
-and per-stage records under data/work/expanded. Check actual stage markers
-and the remote before resuming. Publish only validated aggregate results.
+for failures and provenance gaps. Publish only validated aggregate results.
 
-### Stopped for VM handoff • 19 December 2026, 10:52 UTC
+### Parallel restart • 19 December 2026, 11:15 UTC
 
-The user requested a stop. No report process or automatic restart is active.
-Wait for the user's restart instruction. The queue stopped during Canadian
-10,000-donor dense phasing. About 22 minutes of partial computation were
-discarded. The new cohort series already contains all 65 compatible completed
-stages. Its 381 outstanding stages include the interrupted solve, Beagle
-and paired scoring in that order. No need to rerun the migration.
+The user authorised restart and concurrent timing on pinned cores. The
+48-core EPYC 9R14 VM has 369 GiB RAM and started with 204 GiB free disk.
+The active systemd user service is `tsls-pinned`. User lingering is enabled.
+It survives logout. After reboot check for active workers and restart
+manually. Keep only one scheduler. Its log is data/work/pinned.log.
+Read the active series path from data/work/handoff/pinned. Its aggregates/
+directory holds provisional CSVs. The data, diagnostic scripts, checkpoints
+and logs are VM-only. Preserve data/ privately on any subsequent migration.
+Never use the old start.sh, production.sh, auto-stage or adopt.py.
 
-**Preserve the disk or transfer the entire ignored data/ tree (79 GiB)
-privately before decommissioning this VM.** Git contains the code, aggregate
-CSVs and input manifest. Raw inputs, checkpoints, local historical extension
-and transfer checksums are on disk only. Keep the same relative paths.
-The active series directory is recorded in data/work/handoff/series and is
-
-    data/work/expanded/4a0aff12401ce288597fbf4f777a1bf5da73c0c051d8213e6513d3a55699c4753.12.3
-
-The old 810f849e series is historical. Never run the original start.sh,
-production.sh, auto-stage or adopt.py scripts. They include superseded
-jobs or migration steps. Resume from the tracked scheduler.
-
-### On the larger host
-
-1. Check out the latest run-checkpoints branch from origin. Read AGENTS.md
-   and PROTOCOL.md. Check for any later checkpoints before using the counts
-   below. Use the existing Python 3.12.3 environment or restore it with uv.
-   Keep the isolated tsinfer 0.5.1 extension. Confirm the inputs and state
-   from the project root before changing any workers.
-
-```sh
-sha256sum -c inputs.sha256
-echo '2b7f2b5493e3a590c0fefaa7fa1d50886d04db0128ab8d2f9695ca0d5d54d136  data/work/handoff/resume.sha256' | sha256sum -c -
-sha256sum -c data/work/handoff/resume.sha256
-uv sync --locked --extra legacy --python 3.12.3
-PYTHONPATH=data/tsinfer051 make test
-uv run --locked --extra legacy python src/schedule.py --dry-run
-uv run --locked --extra legacy python src/schedule.py --collect-only
-git diff --exit-code -- plot_data/
-```
-
-2. Confirm that collect-only printed the exact directory above and it
-   contains 65 .done files. An empty directory can also give a clean diff.
-   Investigate a different fingerprint before running anything. Recheck
-   Python patch version, extension binary, worker hashes, manifest and lock.
-   Preserve this snapshot when migrating caches.
-3. Check actual CPU, memory, disk and systemd user scopes. The scheduler
-   still serialises jobs with a lock and caps each at 12 GiB. A larger VM
-   alone will not parallelise the series. Before aiming at the three-day
-   target, plan bounded concurrency, memory budgets and a separate timing
-   policy. Keep one writer for aggregate CSVs. Record host, contention and
-   any changes to timing conditions. Do not mix timings from different
-   hosts into an unlabelled curve. Check prior sparse NAM failures.
-4. Once authorised, the existing serial command in EXPANDED.md can resume
-   from the first missing stage. For a single new stage use the following
-   command. It does not publish to GitHub.
+- Both inputs.sha256 and data/work/handoff/resume.sha256 passed. The latter
+  manifest matched 2b7f2b5493e3a590c0fefaa7fa1d50886d04db0128ab8d2f9695ca0d5d54d136.
+  Python 3.12.3, the historical extension, cohort checks, original fingerprint
+  and all 65 serial checkpoints matched. Serial collection reproduced plot_data/
+  unchanged. data/work/handoff/series still points to this preserved series.
+  No required data were lost from /tmp. Use data/work/scratch and the series
+  scratch directory going forward.
+- Remeasure the same 446 stages together for comparable scaling. The pinned
+  series is separate from the inherited serial one. See EXPANDED.md for the
+  resume command. The first job was 10K Canadian dense phasing. Verified
+  live CPU affinity and byte-identical Canadian rank-four 10-donor tsls
+  predictions for all three tasks. All 52 tests and a two-worker smoke
+  comparison passed. No new manuscript results have been published.
+- The coordinator restarted at 11:14:32 with --retry after preserving 39
+  successful stages and checking all eight rice prefix caches. At 11:15
+  there were at least 41 completed stages. The six old failure markers
+  persist during their retries. See ISSUES.md. Do not retry other failures
+  without diagnosis. Inspect data/work/diagnostics/gate.log and the two
+  legacy probe pairs before interpreting sparse NAM performance.
+- Next check the service, live assignments and completion markers, then
+  review failed cells and paired aggregates. Check overlap and CPU/wall
+  ratios before using elapsed time. Push reviewed aggregate checkpoints
+  to origin/run-checkpoints. The queue does not push automatically.
 
 ```sh
-uv run --locked --extra legacy python -u src/schedule.py --limit 1
+systemctl --user status tsls-pinned --no-pager
+tail data/work/pinned.log
+root=$(cat data/work/handoff/pinned)
+find "$root" -name '*.done' | wc -l
+find "$root" \( -name '*.failed' -o -name '*.hold' \)
 ```
-
-5. Restore periodic commits and pushes of reviewed compact results to
-   origin/run-checkpoints on PR 4. Keep raw data private. Save a fresh
-   handoff after resuming and record changes in the issue log.
 
 Keep the dedicated rice imputation figure out of the default build until
 both methods have evaluated the paired cohort on all four arms. The

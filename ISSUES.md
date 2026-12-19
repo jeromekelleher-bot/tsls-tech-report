@@ -58,3 +58,20 @@ their consequences and any work that can continue independently.
   The highest tsls process peak was 9,752 MiB on chromosome 2 right.
   Check memory use during whole-arm work. Preserve the full interval when
   reducing batch size. No decision from Jerome is needed at present.
+
+### Parallel restart on 19 December
+
+- Six 100,000-site rice tsls stages hit their 7 GiB scope limit during
+  concurrent reference extraction. The systemd journal confirms OOM kills
+  for dense phasing and both joint inputs on 2R and 3L. Initial logs are
+  under data/work/diagnostics/startup. Verified 37,870 reference haplotypes
+  and paired WGS positions for both prefix lengths on all four arms.
+  Uncached prefix solves now reserve 16 GiB. Retried all six using the
+  verified cache, preserving settings and cohort. Check final markers.
+- Separate 40 GiB single-query probes on 2L test each engine, sparse
+  input and mismatch on the NAM map. The tsls probes all peaked below
+  5 GiB RSS. Legacy probes are in progress. The local tsls-probe-gate
+  service checks data/work/diagnostics for both peaks and matching scores
+  within 1e-8 before releasing each corresponding sparse NAM condition.
+  Inspect any remaining holds after probes finish. Later batches require
+  the preceding batch to succeed. Diagnostic runs do not enter the CSVs.

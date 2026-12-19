@@ -222,3 +222,19 @@ against data/work/ram/expected.json. Keep that file private. The main
 series' local collector alone cannot reconstruct the combined results.
 Use data/work/publish/checkpoint.py with the publisher environment.
 A clean run using the revised schedule includes all four conditions.
+
+At 14:40 UTC on 19 December, 232 of 456 stages had completed with no
+outstanding failures. Both measured retries succeeded. Measured counts
+at penalties 2, 3 and 4 were 100, 22 and 12 respectively. The first
+three penalty-4 mosaics passed ordered source checks. The next nine
+started at 14:37 UTC. Continue all three unfinished chains. Wait for
+all four conditions before opening the matching figure PR. Canadian
+imputation through 100,000 donors is in PR 11 with its preview.
+
+The 181 host samples at 10-second intervals from 14:10:27 to 14:40:27
+UTC gave mean RAM usage of 124.55 GiB and peak usage of 143.88 GiB
+out of 369.77 GiB. No additional memory stalls or OOM kills occurred.
+Peak concurrency rose from 15 to 17. At the end 16 workers had
+334 GiB of combined limits. Keep the 340 GiB ceiling. Local
+data/work/ram/report.py counts the separate control slot alongside
+the main series in samples.csv. The host totals include both throughout.

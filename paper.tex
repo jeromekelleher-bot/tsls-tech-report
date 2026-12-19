@@ -311,13 +311,19 @@ incorrectly phased heterozygotes after global orientation in the
 \label{fig:phasing}
 \end{figure}
 
+Across the four rice arms, switch disagreement with stored WGS phase
+ranged from 23.870\% to 30.967\% for \tsls{} and from 25.840\% to 31.677\%
+for Beagle in the first 100,000 retained sites per arm
+(Figure~\ref{fig:rice-phasing}).
+
 \begin{figure}[htbp]
 \centering
-\placeholder{68mm}{Figure in preparation}{Switch error and global phase disagreement}
+\plotfile{rice-phasing}
 \caption{\textbf{Dense phasing in rice.}
 The comparison uses dense WGS genotypes from the same 50 accessions
-on each arm. We assess phase inferred by \tsls{} and Beagle against
-the stored WGS phase, which may itself contain errors.}
+at the first 100,000 retained sites on each arm. We assess phase inferred by \tsls{} and Beagle against
+the stored WGS phase, which may itself contain errors.
+Intervals for switch error use 10,000 paired diploid resamples. All batches ran pinned to distinct cores under concurrent load.}
 \label{fig:rice-phasing}
 \end{figure}
 

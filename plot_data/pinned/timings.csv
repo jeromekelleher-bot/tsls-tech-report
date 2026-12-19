@@ -193,6 +193,7 @@ replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-8-legacy-release-offs
 replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-8-legacy-release-offset-3-queries-10,ip-172-31-15-25,parallel,46,10,16,1797683685.9210265,1797685030.8235812,1344.88,8751.5859375,1344.8300000000002,,,,,,,,,,,,
 replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-8-legacy-release-offset-33-queries-10,ip-172-31-15-25,parallel,46,26,16,1797688032.4313357,1797689655.2979848,1622.84,9670.859375,1622.72,,,,,,,,,,,,
 replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-8-legacy-release-offset-43-queries-10,ip-172-31-15-25,parallel,46,1,16,1797689655.3432088,1797691150.045204,1494.68,10470.5859375,1494.62,,,,,,,,,,,,
+replay/chr2-left-t24-input-masked-map-nam-mismatch-1e-20-legacy-release-offset-0-queries-3,ip-172-31-15-25,parallel,46,8,48,1797696590.8359685,1797700139.3207603,3548.45,17057.65625,3548.24,,,,,,,,,,,,
 replay/chr2-left-t24-input-wgs-map-constant-mismatch-1e-20-legacy-release-offset-0-queries-3,ip-172-31-15-25,parallel,46,16,16,1797679962.0502787,1797680523.2552724,561.18,8334.45703125,561.15,,,,,,,,,,,,
 replay/chr2-left-t24-input-wgs-map-constant-mismatch-1e-20-legacy-release-offset-13-queries-10,ip-172-31-15-25,parallel,46,32,16,1797683698.7918715,1797684520.945711,822.13,8385.59765625,822.08,,,,,,,,,,,,
 replay/chr2-left-t24-input-wgs-map-constant-mismatch-1e-20-legacy-release-offset-23-queries-10,ip-172-31-15-25,parallel,46,38,16,1797684520.978733,1797685395.3667834,874.37,8395.55859375,874.31,,,,,,,,,,,,

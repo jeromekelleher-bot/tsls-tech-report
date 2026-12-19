@@ -256,3 +256,18 @@ Use one shared lock for all 20-mutation matches and unpruned 10-mutation
 matches. Acquire it before resetting the memory peak and starting the
 match timer. Whole-process time includes any wait. Do not select or
 discard measurements on the basis of runtime or memory.
+
+### Adaptive primary admission on 19 December
+
+For the remaining Canadian and rice stages, replace the 340 GiB sum
+of limits with the estimates in src/admission.py. The main pool had
+reserved 340 GiB with over 220 GiB still available on the host. Reserve
+growth from each primary worker's current cgroup usage to the larger
+of its observed peak and the estimate for its stage. Admit one stage
+at least eight seconds apart if its estimate leaves 76 GiB available
+after this adjustment. Pause starts during memory pressure. Use at most
+25 primary cores, excluding all model and pruning study pins, and pause
+primary starts at 35 active workers across pools. Other pools retain
+their own admission checks. Total hard limits can exceed physical RAM.
+Simultaneous peaks remain a risk. Retain the individual limits, failure
+records and timing checks. This changes scheduling only. No reruns.

@@ -409,3 +409,13 @@ The 2R copying-model imputation attempt exhausted its 8 GiB cgroup.
 The tsls-retry2r service waits on the existing model pool lock for a
 single 16 GiB retry on CPU 15. The first logs and journal are retained
 in data/work/ram/2r-first. Check retry2r.log and keep failures visible.
+
+### Adaptive primary queue • 19 December
+
+Use the adaptive policy in src/admission.py for new primary starts.
+The VM controller in data/work/ram/adaptive.py uses the frozen scheduler
+and original series. Keep data/work/ram/budget at zero while it owns
+admissions. The previous two coordinators finish their own jobs and
+retain their locks and transfer markers. Never restart those launchers
+alongside the adaptive controller. Inspect adaptive.log, utilisation.csv
+and the worker receipts before resuming. Exclude all retired sc2ts jobs.

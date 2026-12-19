@@ -95,7 +95,7 @@ benchmark design or launch competing timed jobs.
 - Before launching jobs check available RAM, disk and CPU. For the
   19 December parallel restart, measure scaling with concurrent single-core
   workers pinned to distinct cores on one host. After the memory review,
-  keep the primary and mosaic reservations within 340 GiB. The separate
+  use adaptive primary admission with 76 GiB projected headroom. The separate
   model pool uses the adaptive admission policy in PROTOCOL.md.
   Keep previous serial
   measurements separate. Record contention and check CPU against wall time.

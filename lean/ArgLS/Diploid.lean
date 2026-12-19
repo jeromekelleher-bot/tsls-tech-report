@@ -85,19 +85,17 @@ theorem fwd_eq_zero (s : N → K) (T : ℕ → N → N → K) (e : ℕ → N →
 def bit {m : ℕ} (b : Fin (m + 1) → Bool) (j : ℕ) : Bool :=
   if h : j < m + 1 then b ⟨j, h⟩ else false
 
-/-- **Conditional on a phase history the homologues factorise.** The weight matrix is the sum,
-over every phase of the observed heterozygotes, of products of two haploid forward vectors. -/
-theorem fwd_diploid_eq_sum_phase (s : N → K) (T : ℕ → N → N → K) (ε : ℕ → Bool → N → K)
-    (w : ℕ → K) (g : ℕ → Option Genotype) (m : ℕ) (u v : N) :
-    fwd (pairStart s) (pairTrans T) (fun j => genoEmission (ε j) (w j) (g j)) m (u, v) =
-      ∑ b : Fin (m + 1) → Bool, if ∀ j : Fin (m + 1), g j = some .het ∨ b j = false then
+/-- The forward weights when the phase bit `b` is allowed at site `j` only if `A j b`. -/
+theorem fwd_sum_allowed (s : N → K) (T : ℕ → N → N → K) (ε : ℕ → Bool → N → K) (w : ℕ → K)
+    (g : ℕ → Option Genotype) (A : ℕ → Bool → Prop) [∀ j b, Decidable (A j b)] (m : ℕ)
+    (u v : N) :
+    fwd (pairStart s) (pairTrans T) (fun j x => ∑ b : Bool, if A j b then
+        hapEmission (ε j) (w j) (g j) b x.1 * hapEmission (ε j) (w j) (g j) (!b) x.2 else 0)
+        m (u, v) =
+      ∑ b : Fin (m + 1) → Bool, if ∀ j : Fin (m + 1), A j (b j) then
         fwd s T (fun j => hapEmission (ε j) (w j) (g j) (bit b j)) m u *
           fwd s T (fun j => hapEmission (ε j) (w j) (g j) (!bit b j)) m v else 0 := by
-  have h : (fun j => genoEmission (ε j) (w j) (g j)) = fun j x => ∑ b : Bool,
-      if g j = some .het ∨ b = false then hapEmission (ε j) (w j) (g j) b x.1 *
-        hapEmission (ε j) (w j) (g j) (!b) x.2 else 0 := by
-    funext j x; exact genoEmission_eq_sum _ _ _ _
-  rw [h, fwd_sum_emission _ _ (fun j b (x : N × N) => if g j = some .het ∨ b = false then
+  rw [fwd_sum_emission _ _ (fun j b (x : N × N) => if A j b then
     hapEmission (ε j) (w j) (g j) b x.1 * hapEmission (ε j) (w j) (g j) (!b) x.2 else 0) false]
   refine Finset.sum_congr rfl fun b _ => ?_
   split_ifs with hb
@@ -113,6 +111,19 @@ theorem fwd_diploid_eq_sum_phase (s : N → K) (T : ℕ → N → N → K) (ε :
     refine fwd_eq_zero _ _ _ (j := j) (by omega) (fun x => ?_) _
     simp only [Fin.is_lt, dite_true, Fin.eta]
     simp [hj]
+
+/-- **Conditional on a phase history the homologues factorise.** The weight matrix is the sum,
+over every phase of the observed heterozygotes, of products of two haploid forward vectors. -/
+theorem fwd_diploid_eq_sum_phase (s : N → K) (T : ℕ → N → N → K) (ε : ℕ → Bool → N → K)
+    (w : ℕ → K) (g : ℕ → Option Genotype) (m : ℕ) (u v : N) :
+    fwd (pairStart s) (pairTrans T) (fun j => genoEmission (ε j) (w j) (g j)) m (u, v) =
+      ∑ b : Fin (m + 1) → Bool, if ∀ j : Fin (m + 1), g j = some .het ∨ b j = false then
+        fwd s T (fun j => hapEmission (ε j) (w j) (g j) (bit b j)) m u *
+          fwd s T (fun j => hapEmission (ε j) (w j) (g j) (!bit b j)) m v else 0 := by
+  rw [← fwd_sum_allowed s T ε w g fun j b => g j = some .het ∨ b = false]
+  congr 1
+  funext j x
+  exact genoEmission_eq_sum _ _ _ _
 
 theorem sum_pairStart {s : N → K} (hs : ∑ v, s v = 1) : ∑ x, pairStart s x = 1 := by
   simp only [pairStart, Fintype.sum_prod_type, ← Finset.mul_sum, hs, mul_one]

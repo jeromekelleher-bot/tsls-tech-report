@@ -36,6 +36,7 @@ checks every proof, since warnings (including `sorry`) are errors.
 | Pruning.lean | Viterbi pruning and the cost budgets used by sc2ts |
 | Diploid.lean | Pairs of donors, unphased genotypes, dosage |
 | Rank.lean | Phase histories, merging and its error |
+| Phase.lean | Backward pass over phase histories, genotype probabilities, phase decision |
 | Examples.lean | Small exact calculations |
 
 The proofs concern the model in exact arithmetic. They make no claim

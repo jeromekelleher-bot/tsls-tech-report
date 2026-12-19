@@ -111,6 +111,45 @@ theorem mat_push (T : N → N → K) (H : List (History N K)) (u v : N) :
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun b _ => by ring
 
+/-- Away from heterozygotes an observation only weights the matrix. -/
+theorem mat_observe_of_ne (ε : Bool → N → K) (w : K) {g : Option Genotype} (hg : g ≠ some .het)
+    (anchored : Prop) [Decidable anchored] (H : List (History N K)) (u v : N) :
+    mat (observe ε w g anchored H) u v = mat H u v * genoEmission ε w g (u, v) := by
+  unfold observe
+  rw [mat_weigh, ite_eq_right hg]
+  rcases g with _ | a | _
+  · rfl
+  · rfl
+  · exact absurd rfl hg
+
+/-- At a heterozygote an observation labels the homologues: the first carries allele 0. -/
+theorem mat_observe_het (ε : Bool → N → K) (w : K) (anchored : Prop) [Decidable anchored]
+    (H : List (History N K)) (F : N × N → K) (h1 : ¬anchored → ∃ c p, H = [(c, p, p)])
+    (hF : ∀ u v, mat H u v + mat H v u = 2 * F (u, v)) (u v : N) :
+    mat (observe ε w (some .het) anchored H) u v = 2 * F (u, v) * (ε false u * ε true v) := by
+  unfold observe
+  rw [mat_weigh, ite_eq_left rfl]
+  congr 1
+  split_ifs with ha
+  · rw [mat_append, mat_swap, hF]
+  · obtain ⟨c, p, rfl⟩ := h1 ha
+    rw [← hF]
+    simp only [mat, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+    ring
+
+/-- A transition keeps the symmetrised matrix equal to the matrix of ordered pairs. -/
+theorem push_symm (T : N → N → K) (H : List (History N K)) (F : N × N → K)
+    (hF : ∀ u v, mat H u v + mat H v u = 2 * F (u, v)) (u v : N) :
+    mat (H.map fun h => (h.1, push T h.2.1, push T h.2.2)) u v +
+        mat (H.map fun h => (h.1, push T h.2.1, push T h.2.2)) v u =
+      2 * ∑ a, ∑ b, T a u * F (a, b) * T b v := by
+  rw [mat_push, mat_push, Finset.sum_comm (γ := N) (f := fun a b => T a v * _ * _),
+    ← Finset.sum_add_distrib, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  rw [← Finset.sum_add_distrib, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun b _ => ?_
+  linear_combination (T a u * T b v) * hF a b
+
 /-- An observation keeps the symmetrised matrix equal to the matrix of ordered pairs. -/
 theorem observe_symm [CharZero K] (ε : Bool → N → K) (w : K) (g : Option Genotype)
     (anchored : Prop) [Decidable anchored] (H : List (History N K)) (F : N × N → K)
@@ -118,28 +157,18 @@ theorem observe_symm [CharZero K] (ε : Bool → N → K) (w : K) (g : Option Ge
     (hF : ∀ u v, mat H u v + mat H v u = 2 * F (u, v)) (u v : N) :
     mat (observe ε w g anchored H) u v + mat (observe ε w g anchored H) v u =
       2 * (F (u, v) * genoEmission ε w g (u, v)) := by
-  have hs : F (v, u) = F (u, v) := by
-    have := hF u v
-    rw [add_comm, hF v u] at this
-    exact mul_left_cancel₀ two_ne_zero this
-  unfold observe
-  rw [mat_weigh, mat_weigh]
-  rcases g with _ | a | _
-  · simp only [reduceCtorEq, ite_false, hapEmission, genoEmission]
-    linear_combination (w * w) * hF u v
-  · simp only [Option.some.injEq, reduceCtorEq, ite_false, hapEmission, genoEmission]
-    linear_combination (ε a u * ε a v) * hF u v
-  · simp only [ite_true, hapEmission, genoEmission]
-    have hd : ∀ u v, mat (if anchored then H ++ H.map (fun h => (h.1, h.2.2, h.2.1))
-        else H.map fun h => (2 * h.1, h.2)) u v = 2 * F (u, v) := by
-      intro u v
-      split_ifs with ha
-      · rw [mat_append, mat_swap, hF]
-      · obtain ⟨c, p, rfl⟩ := h1 ha
-        rw [← hF]
-        simp only [mat, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
-        ring
-    rw [hd, hd, hs]; ring
+  by_cases hg : g = some .het
+  · have hs : F (v, u) = F (u, v) := by
+      have := hF u v
+      rw [add_comm, hF v u] at this
+      exact mul_left_cancel₀ two_ne_zero this
+    subst hg
+    rw [mat_observe_het ε w anchored H F h1 hF, mat_observe_het ε w anchored H F h1 hF, hs]
+    simp only [genoEmission]; ring
+  · have he : genoEmission ε w g (v, u) = genoEmission ε w g (u, v) := by
+      rcases g with _ | a | _ <;> simp only [genoEmission] <;> ring
+    rw [mat_observe_of_ne ε w hg, mat_observe_of_ne ε w hg, he]
+    linear_combination genoEmission ε w g (u, v) * hF u v
 
 theorem length_observe (ε : Bool → N → K) (w : K) (g : Option Genotype) (anchored : Prop)
     [Decidable anchored] (H : List (History N K)) :
@@ -210,12 +239,7 @@ theorem run_exact [CharZero K] (m : ℕ) (u v : N) :
         T (m + 1) b x.2) (fun h => ?_) (fun u v => ?_) u v
     · obtain ⟨c, p, hc⟩ := run_single s T ε w g m (by omega)
       exact ⟨c, push (T (m + 1)) p, by rw [hc]; rfl⟩
-    · rw [mat_push, mat_push, Finset.sum_comm (γ := N) (f := fun a b => T (m + 1) a v * _ * _),
-        ← Finset.sum_add_distrib, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun a _ => ?_
-      rw [← Finset.sum_add_distrib, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun b _ => ?_
-      linear_combination (T (m + 1) a u * T (m + 1) b v) * ih a b
+    · exact push_symm _ _ _ ih u v
 
 theorem hets_mono {i j : ℕ} (h : i ≤ j) : hets g i ≤ hets g j := by
   induction h with

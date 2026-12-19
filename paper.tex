@@ -641,6 +641,21 @@ merging thus fades between markers. We have no such bound across observed
 sites, where the emission weights can amplify a difference, and so no bound
 on the error of a complete analysis.
 
+\paragraph{Backward pass and phase decision.}
+The backward recursion over phase histories mirrors the forward one, and
+is exact for at most $b+1$ heterozygotes after the current site. Nodes outside
+the tree must have weight zero here, since they would otherwise change the
+weights used in merging. Where both passes are exact, so are the genotype
+probabilities $P_j(g)$ and the probability that the next heterozygote has
+the same orientation. For the latter, each pass labels the homologues by
+the alleles at its nearest heterozygote, and we compare the two alignments
+of these labels. The expected number of switch errors is the sum over
+consecutive heterozygotes of the posterior probability that the chosen
+orientation is wrong. Placing allele 1 on the opposite homologue when the
+probability of the same orientation is below one half thus minimises this
+expectation over all phasings. This result needs the exact probabilities.
+It concerns switches, and does not imply the fewest Hamming errors.
+
 \begin{table}
 \centering
 \caption{\textbf{Statements checked in Lean.} Names are relative to the
@@ -669,6 +684,10 @@ Merging preserves each homologue & \texttt{merge\_fst}, \texttt{merge\_snd} \\
 Error of a merge & \texttt{merge\_error} \\
 Transitions shrink differences & \texttt{contraction} \\
 Bound between observations & \texttt{merge\_error\_bound} \\
+Backward pass exact for $b+1$ heterozygotes & \texttt{rank\_exact\_back} \\
+Genotype probabilities from both passes & \texttt{Genealogy.genotype\_posterior} \\
+Orientation at the next heterozygote & \texttt{Genealogy.link\_posterior} \\
+Phase rule minimises expected switches & \texttt{decode\_optimal} \\
 \bottomrule
 \end{tabular}
 \end{table}

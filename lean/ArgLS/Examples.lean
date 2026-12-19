@@ -1,5 +1,5 @@
+import ArgLS.Phase
 import ArgLS.Pruning
-import ArgLS.Rank
 
 /-!
 # Small worked examples
@@ -58,6 +58,20 @@ example : mat (histories 1 1) 0 1 + mat (histories 1 1) 1 0 ≠ 2 * exact 1 (0, 
 example : ∑ u, ∑ v, mat (histories 1 2) u v ≠ ∑ x, exact 2 x := by decide +kernel
 
 example : ∑ u, ∑ v, mat (histories 2 2) u v = ∑ x, exact 2 x := by decide +kernel
+
+/-- The probability of the same orientation at the first two of three heterozygotes, computed from
+the two passes at rank `R`. -/
+def linkEstimate (R : ℕ) : ℚ :=
+  let F := mat (histories R 0)
+  let B := mat (runBack (cap R) (twoDonors.trans .conserving) ε 1 allHet 0 2)
+  (∑ u, ∑ v, F u v * B u v) / (∑ u, ∑ v, F u v * B u v + ∑ u, ∑ v, F u v * B v u)
+
+/-- The same probability in the exact model. -/
+def linkExact : ℚ :=
+  sameProb (twoDonors.start .conserving) (twoDonors.trans .conserving) ε 1 allHet 2 0 1
+
+/-- Two heterozygotes follow the first, so rank two is exact and rank one is not. -/
+example : linkEstimate 2 = linkExact ∧ linkEstimate 1 ≠ linkExact := by decide +kernel
 
 /-! ### Pruning with too small a budget -/
 

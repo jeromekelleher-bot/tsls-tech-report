@@ -326,8 +326,7 @@ The user asked for Lean proofs of basic properties of the model and of
 the rank-limited approximation as part of the report. The code is in
 lean/ on bot branch `lean-model`, with a subsection and a table in
 Methods. All proofs build without `sorry` or extra axioms. The scope is
-the model only, with no claim about tsls. Not covered: the backward pass
-over phase histories, the phase decision between heterozygotes, and any
-error bound across observed sites. The user then asked for Viterbi
-pruning and its use in sc2ts (main at 1d9c450). Next the user reviews the
-statements in the table.
+the model only, with no claim about tsls. The user then asked for Viterbi
+pruning and its use in sc2ts (main at 1d9c450), and for the backward pass
+over phase histories and the phase decision. Not covered: any error bound
+across observed sites. Next the user reviews the statements in the table.

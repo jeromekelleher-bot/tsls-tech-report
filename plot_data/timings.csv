@@ -36,6 +36,8 @@ job,wall_s,peak_mib,cpu_s,arm,n,task,sites,pairs,rank,real,model,index_s,solve_s
 10000-all-masked/imputation-beagle,32.68,740.10546875,61.57,,,,,,,,,,,,
 10000-all-masked/imputation-score,24.85,1092.6875,24.84,,,,,,,,,,,,
 10000-all-masked/imputation-tsls,1359.96,1225.078125,1359.8,10000,10000,imputation,123285,50,4,False,conserving,1.1941999589907937,1356.3166901700315,,
+10000-all-masked/joint-beagle,106.97,540.62109375,147.76,,,,,,,,,,,,
+10000-all-masked/joint-tsls,2963.23,1790.4765625,2962.88,10000,10000,joint,123285,50,4,False,conserving,1.2195572159835137,2959.44361072802,,
 10000-all-masked/viterbi-tsls,247.22,1181.94921875,247.12,10000,10000,viterbi,123285,50,4,False,conserving,1.2211164780310355,243.483815176005,7609,664
 100000-all-masked/viterbi-tsls,851.18,2550.828125,849.51,100000,100000,viterbi,123285,50,4,False,conserving,3.481195120024495,840.3674323669984,2408,239
 1000000-all-masked/viterbi-tsls,3305.49,5994.55859375,3294.7400000000002,1000000,1000000,viterbi,123285,50,4,False,conserving,9.71673720999388,3278.1630294669885,577,23
@@ -84,6 +86,8 @@ chr3-right-t30-10000-masked/imputation-beagle,1.05,138.44140625,2.03,,,,,,,,,,,,
 chr3-right-t30-10000-masked/imputation-score,10.76,272.2109375,10.91,,,,,,,,,,,,
 chr3-right-t30-10000-masked/imputation-tsls,288.84,6804.11328125,278.16999999999996,chr3-right-t30,37870,imputation,10000,50,4,False,tree_nodes,0.049849278992041945,269.9468033380108,,
 chr3-right-t30-100000-masked/export,3.34,302.76953125,4.9399999999999995,,,,,,,,,,,,
+chr3-right-t30-100000-masked/imputation-beagle,4.05,320.13671875,7.220000000000001,,,,,,,,,,,,
+chr3-right-t30-100000-masked/imputation-score,22.82,613.5703125,22.96,,,,,,,,,,,,
 chr3-right-t30-100000-masked/imputation-tsls,2709.62,6818.12890625,2697.95,chr3-right-t30,37870,imputation,100000,50,4,False,tree_nodes,0.568621804995928,2686.828174878028,,
 replay/chr2-left-t24-input-hdra-map-constant-mismatch-1e-20-legacy-release-offset-0-queries-3,991.1,9565.27734375,984.72,,,,,,,,,,,,
 replay/chr2-left-t24-input-hdra-map-constant-mismatch-1e-8-legacy-release-offset-0-queries-3,1293.02,10327.44921875,1292.99,,,,,,,,,,,,

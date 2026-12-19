@@ -18,13 +18,15 @@ TASKS = [
     "joint",
     "matching",
     "rice",
+    "rice-phasing",
     "assays",
     "tables",
 ]
 
 
-def load(name):
-    with (SOURCE / f"{name}.csv").open() as stream:
+def load(name, figure=None):
+    folder = SOURCE if figure is None else SOURCE / figure
+    with (folder / f"{name}.csv").open() as stream:
         return list(csv.DictReader(stream))
 
 
@@ -233,6 +235,51 @@ def rice_imputation():
     return fig
 
 
+def rice_phase():
+    rows = [
+        r
+        for r in load("quality", "rice-phasing")
+        if r["stratum"] == r["group"] == "all"
+    ]
+    arms = sorted({r["arm"] for r in rows})
+    assert len(arms) == 4 and len(rows) == 8
+    fig, axes = plt.subplots(1, 2, figsize=(7, 3.2), layout="constrained")
+    for ax, (key, label) in zip(
+        axes, [("ser", "Switch error (%)"), ("hamming", "Global disagreement (%)")]
+    ):
+        style(ax, label)
+        for j, (method, colour) in enumerate(COLOURS.items()):
+            group = sorted(
+                (r for r in rows if r["method"] == method), key=lambda r: r["arm"]
+            )
+            x = np.arange(4) + (j - 0.5) * 0.24
+            for pos, row in zip(x, group, strict=True):
+                if row.get(key + "_low"):
+                    ax.vlines(
+                        pos,
+                        100 * float(row[key + "_low"]),
+                        100 * float(row[key + "_high"]),
+                        color=colour,
+                    )
+            ax.scatter(
+                x,
+                [100 * float(r[key]) for r in group],
+                color=colour,
+                marker="s" if j else "o",
+                label="Beagle" if j else "tsls",
+            )
+        ax.set_xticks(range(4), [a[3] + a[5].upper() for a in arms])
+        ax.set_xlim(-0.5, 3.5)
+        ax.set_ylim(bottom=0)
+    fig.legend(
+        *axes[0].get_legend_handles_labels(),
+        loc="outside upper center",
+        frameon=False,
+        ncol=2,
+    )
+    return fig
+
+
 def assays():
     rows = load("array_qc")
     fig, axes = plt.subplots(1, 3, figsize=(7, 2.6), layout="constrained")
@@ -346,7 +393,9 @@ def main(names):
             quality_table()
             rice_table()
             continue
-        if task == "assays":
+        if task == "rice-phasing":
+            fig = rice_phase()
+        elif task == "assays":
             fig = assays()
         elif task == "matching":
             fig = matching()

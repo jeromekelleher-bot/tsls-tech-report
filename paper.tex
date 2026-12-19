@@ -306,13 +306,19 @@ incorrectly phased heterozygotes after global orientation in the
 \label{fig:phasing}
 \end{figure}
 
+Across the four rice arms, switch disagreement with stored WGS phase
+ranged from 23.870\% to 30.967\% for \tsls{} and from 25.840\% to 31.677\%
+for Beagle in the first 100,000 retained sites per arm
+(Figure~\ref{fig:rice-phasing}).
+
 \begin{figure}[htbp]
 \centering
-\placeholder{68mm}{Figure in preparation}{Switch error and global phase disagreement}
+\plotfile{rice-phasing}
 \caption{\textbf{Dense phasing in rice.}
 The comparison uses dense WGS genotypes from the same 50 accessions
-on each arm. We assess phase inferred by \tsls{} and Beagle against
-the stored WGS phase, which may itself contain errors.}
+at the first 100,000 retained sites on each arm. We assess phase inferred by \tsls{} and Beagle against
+the stored WGS phase, which may itself contain errors.
+Intervals for switch error use 10,000 paired diploid resamples. All batches ran pinned to distinct cores under concurrent load.}
 \label{fig:rice-phasing}
 \end{figure}
 
@@ -558,8 +564,11 @@ global orientations for each sample. A long reversed segment may cause
 only two switches but substantial Hamming error.
 
 \paragraph{Measurement.}
-We time a single batch per configuration on a four-vCPU AMD EPYC host
-with 15\,GiB of RAM, using one inference thread. Batch time includes
+Each batch uses one inference thread. Figures labelled as pinned
+use distinct cores on a 48-core AMD EPYC 9R14 host with 369\,GiB
+of RAM. Up to 46 batches share cache, memory bandwidth and storage,
+so elapsed times reflect concurrent load. Earlier measurements use
+a four-vCPU AMD EPYC host with 15\,GiB of RAM. Batch time includes
 startup, input, index construction and output. For Beagle we add the
 full export time to each task and take the larger of the export and
 inference peaks. In Canada export includes the donor VCF. The expanded

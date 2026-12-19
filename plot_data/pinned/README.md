@@ -15,3 +15,13 @@ workers. The main manuscript uses separate, reviewed inputs.
   A retry may be active. A missing result is never a zero.
 
 See [the protocol](../../PROTOCOL.md) for cohort and method definitions.
+
+## Archived sc2ts experiment
+
+The user stopped this design on 19 December pending redesign. The
+sc2ts.csv ledger records 28 completed batches, three interrupted and
+13 cancelled before launch. Offsets are zero-based. The 246 completed
+comparisons remain in matching.csv and their stage costs in timings.csv.
+The measured inputs recur across penalties. The penalty-4 mosaics are
+separate. Only complete batches wrote results. Interrupted stages do
+not count as failures or completed observations.

@@ -73,20 +73,11 @@ class TestSchedule:
             if job.name == "chr2-left-t24-all-masked/joint-tsls":
                 assert job.requires == ("chr2-left-t24-100000-masked/joint-score",)
             seen.add(job.name)
-        assert len(seen) == 456
+        assert len(seen) == 412
 
-    def test_sc2ts(self):
-        queries = {}
+    def test_sc2ts_paused(self):
         for job in schedule.ordered_jobs():
-            if job.args[:2] == ("viterbi", "sc2ts"):
-                condition = job.args[3], job.args[5]
-                start, count = map(int, (job.args[-3], job.args[-1]))
-                queries.setdefault(condition, []).extend(range(start, start + count))
-        assert set(queries) == {
-            ("wgs", "2"), ("wgs", "3"), ("wgs", "4"), ("recombinant", "4")
-        }
-        for indices in queries.values():
-            assert indices == list(range(100))
+            assert job.args[:2] != ("viterbi", "sc2ts")
 
     def test_parallel_resume(self, tmp_path, monkeypatch):
 

@@ -114,15 +114,12 @@ def rice_window(arm, sites):
 
 
 def plan():
-    yield replay("sc2ts", setting="3")
     for n in PANELS[:3]:
         yield from prediction(n, "viterbi")
     yield from prediction("10000", "viterbi")
     for n in PANELS[:3]:
         for task in TASKS:
             yield from prediction(n, task)
-    for k in ("2", "4"):
-        yield replay("sc2ts", setting=k)
     yield from prediction("100000", "viterbi")
     for arm in ARMS:
         yield from prediction(arm, "joint", 10000, True)
@@ -144,17 +141,9 @@ def plan():
         for arm in ARMS:
             for kind in ("wgs", "masked", "hdra"):
                 yield replay(arm, kind, start=start, stop=stop)
-        for k in ("2", "3", "4"):
-            yield replay("sc2ts", setting=k, start=start, stop=stop)
-        yield replay("sc2ts", "recombinant", "4", start=start, stop=stop)
     for arm in ARMS:
         yield from rice_window(arm, None)
     for start in range(12, 100, 10):
-        for k in ("3", "2", "4"):
-            yield replay("sc2ts", setting=k, start=start, stop=min(start + 10, 100))
-        yield replay(
-            "sc2ts", "recombinant", "4", start=start, stop=min(start + 10, 100)
-        )
         for arm in ARMS:
             for kind in ("wgs", "masked", "hdra"):
                 limit = 50 if kind == "hdra" else 100

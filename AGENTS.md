@@ -29,15 +29,15 @@ change here and in the protocol before scheduling affected work.
   synthetic calls from those individuals' WGS. Selecting a mask must
   never select individuals. The masked list is excluded from evaluation.
   The 41-accession sensitivity is a rescore of the same predictions.
-- **sc2ts:** Replay the same 100 measured Viridian haplotypes at each
-  penalty (2, 3 and 4). Run 100 synthetic mosaics separately at penalty
-  4 only. Exclude the three penalty-3 pilot controls.
+- **sc2ts:** The user cancelled the remaining runs on 19 December.
+  Keep the partial results archived. Do not schedule, retry or publish
+  this design pending the user's replacement experiment.
 - **Issue 12 (19 December)** adds a separate copying-model sensitivity
   analysis. Follow PROTOCOL.md for rates, diagnostics and paired contrasts.
   Keep all primary settings and results unchanged. Do not select a rate
   on the evaluation targets.
 - **Scope:** Viterbi, phased imputation, dense phasing and joint inference.
-  Keep sc2ts as the additional Viterbi example. Threading, placement and
+  The sc2ts example awaits redesign. Threading, placement and
   stochastic traceback are deferred. Do not schedule, plot or write them
   back into the report unless the user restores them.
 - **Before publishing:** check task, cohort identity, donor count, sites,

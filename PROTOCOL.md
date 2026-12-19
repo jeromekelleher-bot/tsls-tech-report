@@ -86,7 +86,12 @@ partial haplotype per accession by masking heterozygotes and missing
 calls. Report times per query and speed ratios within each condition.
 The NAM map with mismatch 1e-20 is the main rice setting. Retain the
 constant 0.01 and 1e-8 sensitivity comparisons on 2L separately.
-For sc2ts Viridian v2.3 use the same ordered 100 measured haplotypes
+The user cancelled the remaining sc2ts runs at 16:09 UTC on 19 December
+pending redesign. Preserve the 246 completed comparisons as a partial
+archive. Do not retry interrupted batches or prepare the old figure.
+See plot_data/pinned/sc2ts.csv for the batch ledger.
+
+The cancelled Viridian v2.3 plan used the same ordered 100 measured haplotypes
 at penalties 2, 3 and 4. On 19 December the user requested 100 synthetic
 mosaics at penalty 4. Retire the three penalty-3 controls and rerun the
 entire stress test. Keep its timings and agreement counts separate.
@@ -109,7 +114,7 @@ prepacked. Exclude statistical scoring. Check space for the 25 GB Canadian
 donor VCF and keep 8 GiB spare.
 
 On 19 December the user prioritised comparable scaling and utilisation
-over isolated timing. Measure all 456 current stages on the new VM, giving priority
+over isolated timing. Measure the 412 active primary stages on the new VM, giving priority
 to unfinished jobs. Retain the 65 earlier checkpoints separately for
 validation. Repeating them under the same pinning policy avoids a host
 change partway along a curve. Use one physical core per active process

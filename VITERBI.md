@@ -22,6 +22,10 @@ Keep release and port results separate.
 
 ## Paired comparisons
 
+The sc2ts commands and sampling description below document the cancelled
+19 December design only. Leave it paused pending redesign. Rice matching
+continues independently.
+
 Use one pinned core per process tree. The release builder stores several edge indexes
 and can require substantially more memory than the port on large rice arms.
 

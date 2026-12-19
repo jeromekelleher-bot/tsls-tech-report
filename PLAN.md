@@ -298,3 +298,24 @@ At 15:27 UTC 35 distinct workers averaged 99.6% CPU each over ten
 seconds and host RAM usage was 130 GiB. Keep an eye on the heavier
 posterior stages. The tsls-utilisation service samples every ten
 seconds into data/work/ram/utilisation.csv for up to 24 hours.
+
+### Stop sc2ts pending redesign, 19 December at 16:09 UTC
+
+The user cancelled remaining sc2ts work. The measured penalty 2, 3
+and 4 runs completed 100, 82 and 42 queries. The penalty-4 mosaic
+run completed 22. These 28 batches remain in PR 5. The three
+interrupted batches and 13 unstarted batches are listed in
+plot_data/pinned/sc2ts.csv. No partly executed batch wrote query rows.
+No additional sc2ts figure or retry is scheduled. There are now 412
+active primary stages in total plus 102 model stages.
+
+On the VM the checksum-verified private archive is under
+data/work/archive/sc2ts-20261219-1609. It includes the earlier retired
+pilot separately from the counted runs. Keep the two original worker
+series and data/work/ram/expected.json intact for checkpoint verification.
+The two measured chains are blocked on the cancelled jobs and the
+mosaic launcher is disabled. Preserve the cancellation holds. Never
+restart the old queue with --retry. The admission budget returned to
+340 GiB. CPU 8 and 16 moved straight to rice jobs. The publisher validates
+the archived completions against the ledger, excludes them from active
+counts and skips the viral figure. Keep rice matching enabled.

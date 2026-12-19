@@ -86,24 +86,54 @@ partial haplotype per accession by masking heterozygotes and missing
 calls. Report times per query and speed ratios within each condition.
 The NAM map with mismatch 1e-20 is the main rice setting. Retain the
 constant 0.01 and 1e-8 sensitivity comparisons on 2L separately.
-The user cancelled the remaining sc2ts runs at 16:09 UTC on 19 December
-pending redesign. Preserve the 246 completed comparisons as a partial
-archive. Do not retry interrupted batches or prepare the old figure.
-See plot_data/pinned/sc2ts.csv for the batch ledger.
-
-The cancelled Viridian v2.3 plan used the same ordered 100 measured haplotypes
-at penalties 2, 3 and 4. On 19 December the user requested 100 synthetic
-mosaics at penalty 4. Retire the three penalty-3 controls and rerun the
-entire stress test. Keep its timings and agreement counts separate.
-The measured candidate pool (up to 128 absent IDs per chunk) has 250
-eligible genomes. To obtain 100 triplets, take up to 256 absent IDs per
-chunk for controls only (355 eligible). Keep the eight chunks, 99% call
-threshold, seed, divergence thirds and midpoint rule fixed. Use 200
-distinct sources within the controls. Sources may overlap the measured
-sample. No measured query or other task changes.
 Partial batches are operational checkpoints. Only report completed
 matched query sets as full-cohort results. Check log scores and exact
 paths separately before interpreting speedups.
+
+### sc2ts by distance from the ARG
+
+This experiment replaces the sc2ts design cancelled on 19 December. It
+measures how matching time and memory depend on a haplotype's distance
+from the ARG and on the pruning threshold. Most new genomes are within a
+few mutations of one already in the ARG, and sc2ts relies on strict
+thresholds to match them cheaply. Use src/budgets.py. The commands are
+in [VITERBI.md](VITERBI.md).
+
+- **Reference:** the Viridian v2.3 ARG without the sites that have an
+  allele other than A, C, G or T.
+- **Queries:** 80 distinct samples, drawn at random (seed 2026) from those
+  dated within 90 days of the newest sample in the ARG. Start from each
+  sample's own row in the Viridian alignment. Ambiguous calls and
+  deletions are missing. Apply no call-rate filter, so that missingness
+  is realistic. Redraw a sample if any called site differs from its own
+  ARG node, and report how many were redrawn.
+- **Mutations:** 0, 1, 2, 3, 4, 5, 10 or 20, with 10 queries at each.
+  Choose distinct called sites uniformly and change each to a random
+  different base. Use no recombinants.
+- **Model:** k = 4 and mismatch probability 0.0125, with equal switch odds
+  in both engines.
+- **Thresholds:** the sc2ts rule for budgets of 1, 2 and 3 mismatches, and
+  none. Each is a single pass. Give both engines the same threshold.
+- **Runs:** every query at every threshold with tsinfer 0.5.1 and tsls,
+  640 matches in total. Run each engine in its own process.
+- **Outcomes:** wall time, traceback memory and peak process memory per
+  match, stratified by engine, threshold and number of mutations. Report
+  index construction separately.
+
+Count the optimal paths in each stratum by comparing a pruned path's score
+with the same engine's unpruned score. A path that costs more than the
+budget may not be optimal. Keep its timing and show the count beside it.
+The engines treat pruned nodes differently, so their paths can also
+differ beyond the budget. Expect equal scores within the budget and
+without a threshold, and investigate any difference there. The strata have
+equal sizes by design. Do not pool them into an average cost for sc2ts,
+because real samples are not spread evenly across them.
+
+The cancelled design matched samples absent from the ARG, and synthetic
+mosaics, without a threshold. Its 246 completed comparisons are a partial
+archive in [plot_data/sc2ts](plot_data/sc2ts/README.md), with the batch
+ledger in plot_data/pinned/sc2ts.csv. Do not retry its interrupted
+batches or combine the two sets of results.
 
 ## Measurement and reporting
 

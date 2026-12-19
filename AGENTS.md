@@ -34,15 +34,17 @@ change here and in the protocol before scheduling affected work.
   synthetic calls from those individuals' WGS. Selecting a mask must
   never select individuals. The masked list is excluded from evaluation.
   The 41-accession sensitivity is a rescore of the same predictions.
-- **sc2ts:** The user cancelled the remaining runs on 19 December.
-  Keep the partial results archived. Do not schedule, retry or publish
-  this design pending the user's replacement experiment.
+- **sc2ts:** Use the replacement design in PROTOCOL.md, run with
+  src/budgets.py: recent ARG samples with a known number of added
+  mutations, matched at k = 4 under four pruning thresholds. The first
+  design was cancelled on 19 December. Keep its partial results archived.
+  Never schedule or retry it, or pool the two.
 - **Issue 12 (19 December)** adds a separate copying-model sensitivity
   analysis. Follow PROTOCOL.md for rates, diagnostics and paired contrasts.
   Keep all primary settings and results unchanged. Do not select a rate
   on the evaluation targets.
 - **Scope:** Viterbi, phased imputation, dense phasing and joint inference.
-  The sc2ts example awaits redesign. Threading, placement and
+  Viterbi includes the sc2ts experiment. Threading, placement and
   stochastic traceback are deferred. Do not schedule, plot or write them
   back into the report unless the user restores them.
 - **Before publishing:** check task, cohort identity, donor count, sites,

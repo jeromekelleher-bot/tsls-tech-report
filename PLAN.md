@@ -335,3 +335,28 @@ from the model. The mean over sequences with a link to phase needs division by
 their probability. The bound includes an interaction term that needs the exact
 passes. Not covered: a bound for one particular target, and how scores are
 shared along the tree, which needs tree structure in the Lean model. Next the user reviews the statements in the table.
+
+### Replacement sc2ts experiment • 19 December
+
+The user replaced the cancelled design because it did not reflect the
+savings that sc2ts gets from pruning. The new one starts from recent samples
+in the ARG, adds a known number of mutations and matches at k = 4 with
+thresholds for 1, 2 and 3 mismatches and none. The user asked for the starting
+sequences to come from the alignment, to keep realistic missingness, and for
+no synthetic recombinants. See PROTOCOL.md for the design and VITERBI.md
+for the commands.
+
+The code is src/budgets.py on bot branch `sc2ts-protocol` (PR 18). It
+leaves src/viterbi.py unchanged, so the active queue's fingerprint
+does not change. The unit tests pass, and sample selection was checked on the
+v2.2 ARG. The alignment reader has only run on a small fixture, and neither
+engine has run on a real ARG with this code. No results exist yet.
+
+The user listed eight mutation levels with 10 haplotypes each and a total
+of 100. The eight levels give 80, which is what the code uses. Any extra
+levels must be added to LEVELS before `prepare`, with the protocol.
+
+The user left scheduling to the worker. Next run `prepare` there, check its
+report, then run batch 0 of each engine before the rest. The holds on the
+old sc2ts queue stay in place. The figure and the report's viral matching
+text wait for complete results.

@@ -1,20 +1,19 @@
 .DEFAULT_GOAL := paper.pdf
 PYTHON := uv run --locked python
-NAMES := viterbi imputation phasing joint threading assays
+NAMES := viterbi matching imputation rice phasing joint threading assays
 FIGURES := $(addprefix figures/,$(addsuffix .pdf,$(NAMES)))
 .PHONY: figures test summarise check-canadian clean
 
-ifneq ($(wildcard plot_data/matching.csv),)
-FIGURES += figures/matching.pdf
-figures/matching.pdf: plot_data/matching.csv
-endif
+figures/matching.pdf: plot_data/replays.csv
+figures/viterbi.pdf figures/imputation.pdf figures/rice.pdf figures/joint.pdf figures/phasing.pdf: plot_data/timings.csv plot_data/quality.csv
+TABLES := figures/rice-rows.tex figures/quality-rows.tex
 
-paper.pdf: paper.tex paper.bib $(FIGURES) figures/rice-rows.tex
+paper.pdf: paper.tex paper.bib $(FIGURES) $(TABLES)
 	latexmk -pdf -interaction=nonstopmode -halt-on-error paper.tex
 
 figures: $(FIGURES)
 
-figures/rice-rows.tex: src/plot.py plot_data/benchmarks.csv pyproject.toml uv.lock
+$(TABLES) &: src/plot.py plot_data/quality.csv pyproject.toml uv.lock
 	$(PYTHON) src/plot.py tables
 
 figures/assays.pdf: plot_data/array_qc.csv
@@ -33,4 +32,4 @@ check-canadian:
 
 clean:
 	latexmk -C paper.tex
-	rm -f $(FIGURES) figures/rice-rows.tex
+	rm -f $(FIGURES) $(TABLES)

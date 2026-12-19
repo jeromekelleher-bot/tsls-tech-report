@@ -18,3 +18,4 @@ tsinfer-hmm = {git="https://github.com/tskit-dev/tsls.git", rev="1d70724f05f33fd
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
+testpaths = ["tests"]

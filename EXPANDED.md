@@ -1,0 +1,102 @@
+# Expanded prediction workers
+
+`src/expanded.py` runs one stage at a time for the 50-diploid series.
+Run each series in an isolated work directory. The caller supplies the
+input and code digest as `--key`, records timing and decides which successful
+jobs can be reused. Include the same source, code and environment digests
+for all tasks sharing cached data. Rice frequency scoring uses both sets
+of targets, so both sets of input files must be represented in the key.
+Use a distinct directory for each arm, sample count, site prefix, rank and
+choice of observed or synthetic array. The export can be shared across
+tasks in the same directory.
+
+## Small smoke test
+
+This untimed example exercises all four stages after Canadian input
+preparation. Keep pilot outputs separate from production measurements.
+
+```bash
+set -e
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+folder=$(mktemp -d data/work/smoke.XXXXXXXX)
+key=$(basename "$folder")
+for stage in export tsls beagle score
+do
+    uv run --locked python src/expanded.py "$stage" 10 "$folder" \
+        --key "$key" --sites 2048 --pairs 2 --task joint
+done
+```
+
+Omit `--sites` and `--pairs` for the whole region and 50 individuals.
+The default rank for diploid tsls is four. `--task` accepts `imputation`
+(phased sparse targets), `phasing` (dense unphased genotypes), `joint`
+(unphased sparse targets) or `viterbi` (dense haplotypes, tsls stage only).
+For observed rice arrays choose `--real --task joint` in a separate folder.
+
+## Inputs and models
+
+For a numeric arm, load the corresponding chromosome 20 panel from
+`data/canadian/`. For panels through 100,000 haplotypes select the
+123,285 retained sites using `indices` in `test100.npz` and validate all
+positions. The million-haplotype Viterbi input already has this site set.
+The paired targets, map and typed mask come from the same file. Use the
+conserving model and the human parameters specified in the protocol.
+Count donor frequencies on the specific reference panel being scored.
+
+For a rice arm, use the [rice inputs and cache](RICE.md). The tsls worker
+uses the prototype's tree-node model, mismatch probability 0.001 and
+switch probability `1 - exp(-1e-5 * distance_bp)`. Beagle uses the
+prototype's unscaled NAM map and fixed settings. This compares two fitted
+configurations with different recombination models. The 100,000-site
+first pass uses a prefix in tree-site order. Full-arm jobs use a single
+reference across all targets without segmenting the inference. The
+Beagle worker reads the staged compressed donor panel directly.
+
+## Stage boundaries
+
+1. **export** writes target VCFs and the map. For Canada it also writes
+   one reference VCF. At 100,000 haplotypes the reference alone occupies
+   about 24.7 GB. The export guard reserves 8 GiB beyond the estimated
+   requirement. The million-haplotype workload uses only Viterbi.
+2. **tsls** builds one shared index and solves all targets sequentially.
+   It writes `<task>-tsls.json` with dimensions, model, index time,
+   solve time and, for Viterbi, total breakpoints and mismatches.
+   Other tasks also produce `<task>-tsls.npz` containing predictions.
+3. **beagle** runs one task from the exported inputs. It produces
+   `<task>-beagle.vcf.gz`. Joint inference requests genotype probabilities
+   and phased imputation requests haplotype allele probabilities.
+4. **score** validates the Beagle output and writes `<task>-scores.json`,
+   a list of [aggregate statistics](QUALITY.md). Each record identifies
+   the method, arm, number of reference haplotypes, site count, cohort,
+   task and frequency stratum. With both predictions available, the tsls
+   records also contain paired differences (tsls minus Beagle).
+   `--method tsls` or `--method beagle` scores a single engine without
+   paired differences. Scoring replaces the task's previous score file.
+   The observed-array analysis includes an additional `unrelated` group
+   excluding the nine flagged close matches. This label identifies a
+   sensitivity analysis and implies no guarantee of unrelatedness.
+
+Report the cost of data export separately and exclude accuracy scoring from
+inference time. Keep predictions and individual-level inputs local.
+
+## Unattended queue
+
+Verify staged files with `sha256sum -c inputs.sha256`. Install the isolated
+0.5.1 wheel as in [VITERBI.md](VITERBI.md). On a Linux host with a user
+systemd manager and GNU time, run from the project root.
+
+```sh
+uv run --locked --extra legacy python src/schedule.py --dry-run
+uv run --locked --extra legacy python -u src/schedule.py
+```
+
+The scheduler takes an exclusive lock in data/work/expanded. It identifies
+a series by worker, input manifest, Python, wheel and lockfile digests.
+Recheck inputs before resuming. Each successful stage receives a .done
+record only after the subprocess exits successfully. Failed stages leave
+a .failed marker and log, and independent work continues. Resume with
+the same command. Use --retry after diagnosing failed stages, --limit N
+to stop after N new attempts and --collect-only to refresh the three
+compact CSVs from completed stages. The timings table includes scoring
+as a separate operation. Replays pair the two matchers by condition and
+query number. The quality table includes only completed comparisons.

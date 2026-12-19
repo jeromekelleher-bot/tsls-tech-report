@@ -130,6 +130,131 @@ def prepare(root, archive):
         print(n, len(t.edges))
 
 
+def select_nodes(order, panel_size=1_000_000):
+    """Keep the original eight pairs and take 42 pairs beyond the largest prefix."""
+    end = 16 + panel_size
+    targets = np.concatenate([order[:16], order[end : end + 84]])
+    reference = order[16:end]
+    assert len(targets) == 100
+    assert len(np.unique(np.concatenate([targets, reference]))) == end + 84
+    return targets, reference
+
+
+def select_sites(tables, z, coords, small):
+    """Keep original markers biallelic throughout the archive, including back mutations."""
+    original = small.tables
+    positions = coords[z["sites/position"][:]]
+    old = np.searchsorted(positions, small.sites_position)
+    np.testing.assert_array_equal(positions[old], small.sites_position)
+    ancestral = z["sites/ancestral_state"][:]
+    assert np.all(np.diff(z["sites/ancestral_state_offset"][:]) == 1)
+    np.testing.assert_array_equal(ancestral[old], original.sites.ancestral_state)
+    site = z["mutations/site"][:]
+    derived = z["mutations/derived_state"][:]
+    assert np.all(np.diff(z["mutations/derived_state_offset"][:]) == 1)
+    # The ten-haplotype panel carries one original mutation at each site.
+    np.testing.assert_array_equal(original.mutations.site, np.arange(len(old)))
+    alt = ancestral.copy()
+    alt[old] = original.mutations.derived_state
+    other = (derived != ancestral[site]) & (derived != alt[site])
+    eligible = np.ones(len(positions), dtype=bool)
+    eligible[site[other]] = False
+    indices = np.flatnonzero(eligible[old])
+    selected = old[indices]
+    offsets = np.arange(len(selected) + 1, dtype=np.uint32)
+    tables.sites.set_columns(
+        position=positions[selected],
+        ancestral_state=ancestral[selected],
+        ancestral_state_offset=offsets,
+    )
+    site_map = np.full(len(positions), -1, dtype=np.int32)
+    site_map[selected] = np.arange(len(selected))
+    mutations = np.flatnonzero(site_map[site] >= 0)
+    parent = z["mutations/parent"][:][mutations]
+    child = parent != tskit.NULL
+    parent[child] = np.searchsorted(mutations, parent[child])
+    tables.mutations.set_columns(
+        site=site_map[site[mutations]],
+        node=z["mutations/node"][:][mutations],
+        time=z["mutations/time"][:][mutations],
+        parent=parent,
+        derived_state=derived[mutations],
+        derived_state_offset=np.arange(len(mutations) + 1, dtype=np.uint32),
+    )
+    print(
+        "sites retained",
+        len(selected),
+        "excluded",
+        len(old) - len(selected),
+        "mutations",
+        len(mutations),
+        flush=True,
+    )
+    return indices
+
+
+def expand_panel(root, mode):
+    """Extract additional disjoint targets or the million-haplotype reference."""
+    order = np.load(root / "order.npy")
+    targets, reference = select_nodes(order)
+    output = root / ("test100.npz" if mode == "targets" else "1000000.trees")
+    if output.exists():
+        raise FileExistsError(output)
+    partial = output.with_suffix(".partial")
+    with zarr.storage.ZipStore(root / "simulated_chrom_20.ts.tsz", mode="r") as store:
+        z = zarr.open_group(store=store, mode="r")
+        small = tskit.load(root / "10.trees")
+        coords = z["coordinates"][:]
+        tables = tskit.TableCollection(z.attrs["sequence_length"])
+        indices = select_sites(tables, z, coords, small)
+        ids = z["nodes/individual"][:][order].reshape(-1, 2)
+        np.testing.assert_array_equal(ids[:, 0], ids[:, 1])
+        assert len(np.unique(ids)) == len(ids) and ids.min() >= 0
+        del ids
+        tables.nodes.set_columns(
+            flags=z["nodes/flags"][:].astype("u4"), time=z["nodes/time"][:]
+        )
+        tables.edges.set_columns(
+            left=coords[z["edges/left"][:]],
+            right=coords[z["edges/right"][:]],
+            parent=z["edges/parent"][:],
+            child=z["edges/child"][:],
+        )
+        del coords
+    samples = targets if mode == "targets" else reference
+    print("simplifying to", len(samples), flush=True)
+    tables.simplify(samples, filter_sites=False, record_provenance=False)
+    ts = tables.tree_sequence()
+    del tables
+    print("edges", ts.num_edges, "nodes", ts.num_nodes, flush=True)
+    if mode == "targets":
+        truth = ts.genotype_matrix().astype(np.int8)
+        data = np.load(root / "test.npz")
+        np.testing.assert_array_equal(ts.sites_position, data["pos"][indices])
+        np.testing.assert_array_equal(truth[:, :16], data["truth"][indices])
+        assert truth.min() == 0 and truth.max() == 1
+        with partial.open("wb") as stream:
+            np.savez(
+                stream,
+                truth=truth,
+                indices=indices,
+                target_nodes=targets,
+                typed=data["typed"][indices],
+                cm=data["cm"][indices],
+                pos=ts.sites_position,
+            )
+    else:
+        data = np.load(root / "test100.npz")
+        np.testing.assert_array_equal(data["indices"], indices)
+        np.testing.assert_array_equal(ts.sites_position, data["pos"])
+        np.testing.assert_array_equal(
+            ts.simplify(ts.samples()[:10], filter_sites=False).genotype_matrix(),
+            small.genotype_matrix()[indices],
+        )
+        ts.dump(partial)
+    partial.replace(output)
+
+
 def audit_arm(arm):
     folder = rice.ROOT / arm
     panel = json.loads((rice.ROOT / "panel.json").read_text())
@@ -175,7 +300,13 @@ def audit_arm(arm):
     help="Create subsets in a new directory.",
 )
 @click.option("--root", type=click.Path(path_type=Path), default=ROOT)
-def main(output, root, array_qc):
+@click.option("--expand", type=click.Choice(["targets", "million"]))
+def main(output, root, array_qc, expand):
+    if expand is not None:
+        if output is not None or array_qc:
+            raise click.UsageError("Run --expand separately")
+        expand_panel(root, expand)
+        return
     if array_qc:
         rows = [audit_arm(arm) for arm in rice.ARMS]
         path = Path("plot_data/array_qc.csv")

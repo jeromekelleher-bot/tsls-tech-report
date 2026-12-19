@@ -45,8 +45,8 @@ benchmark design or launch competing timed jobs.
   checksums and keep source files intact. Never commit large inputs, raw
   predictions, individual-level genotypes or local environments.
 - Port preparation code, including rice inference and Canadian subset
-  generation. Do not rerun these procedures on the real datasets in this
-  phase. Test on tiny fixtures. Reproduction starts with downloading the
+  generation. Keep the original rice inference and prepared subsets intact in this
+  phase. Extract the additional 1M Canadian panel and 100 query haplotypes from the archive. Test on tiny fixtures. Reproduction starts with downloading the
   published Canadian simulation. Never attempt to simulate it again.
 - Use the latest upstream tsls from Git at the benchmark freeze. Record
   the resolved revision and use it throughout. Isolate historical comparators.

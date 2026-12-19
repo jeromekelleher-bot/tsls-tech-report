@@ -61,7 +61,14 @@ with summaries of local runs, then `make` to render. Check that the local
 set is complete before publishing. Comparisons across machines should
 use independent timings.
 
-## Unattended series
+## Expanded series
+
+Follow [the expanded worker and queue instructions](EXPANDED.md) for the
+100-haplotype cohorts, [direct 0.5.1 replays](VITERBI.md), tuned rice
+comparisons and [frequency-stratified statistics](QUALITY.md).
+Run only one benchmark queue on a given machine.
+
+## Original control series
 
 Run `uv run --locked --extra legacy python src/pipeline.py --dry-run` to
 inspect the schedule. Omit `--dry-run` to run it. Use `--start N --stop M`
@@ -95,7 +102,7 @@ from the HDRA matrix and WGS calls.
 The primary batches used Ubuntu on an AWS m7a.xlarge with an AMD EPYC
 9R14, Python 3.12.3, the default extension build with GCC 13.3.0 and
 OpenJDK 21.0.13.1. The source versions and Python packages are locked.
-We validated the 10-, 100- and 1,000-haplotype comparisons against the
+We validated all five panel sizes from 10 through 100,000 against the
 [PR 49 tables](https://github.com/jeromekelleher-bot/tsls/blob/43acc70040bc8c944a8ab10a82a81015d7444c6f/verification/chr20/summary.csv).
 Haplotype and dosage RMSE and site-centred squared correlation agreed
 to within 1e-10 for both methods on the two overlapping tasks.

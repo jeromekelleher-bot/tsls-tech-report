@@ -1,0 +1,45 @@
+job,input,penalty,offset,queries,status
+replay/sc2ts-input-wgs-penalty-3-legacy-release-offset-0-queries-3,wgs,3,0,3,completed
+replay/sc2ts-input-wgs-penalty-2-legacy-release-offset-0-queries-3,wgs,2,0,3,completed
+replay/sc2ts-input-wgs-penalty-4-legacy-release-offset-0-queries-3,wgs,4,0,3,completed
+replay/sc2ts-input-recombinant-penalty-4-legacy-release-offset-0-queries-3,recombinant,4,0,3,completed
+replay/sc2ts-input-wgs-penalty-2-legacy-release-offset-3-queries-9,wgs,2,3,9,completed
+replay/sc2ts-input-wgs-penalty-3-legacy-release-offset-3-queries-9,wgs,3,3,9,completed
+replay/sc2ts-input-wgs-penalty-4-legacy-release-offset-3-queries-9,wgs,4,3,9,completed
+replay/sc2ts-input-recombinant-penalty-4-legacy-release-offset-3-queries-9,recombinant,4,3,9,completed
+replay/sc2ts-input-wgs-penalty-3-legacy-release-offset-12-queries-10,wgs,3,12,10,completed
+replay/sc2ts-input-wgs-penalty-2-legacy-release-offset-12-queries-10,wgs,2,12,10,completed
+replay/sc2ts-input-wgs-penalty-4-legacy-release-offset-12-queries-10,wgs,4,12,10,completed
+replay/sc2ts-input-recombinant-penalty-4-legacy-release-offset-12-queries-10,recombinant,4,12,10,completed
+replay/sc2ts-input-wgs-penalty-3-legacy-release-offset-22-queries-10,wgs,3,22,10,completed
+replay/sc2ts-input-wgs-penalty-2-legacy-release-offset-22-queries-10,wgs,2,22,10,completed
+replay/sc2ts-input-wgs-penalty-4-legacy-release-offset-22-queries-10,wgs,4,22,10,completed
+replay/sc2ts-input-recombinant-penalty-4-legacy-release-offset-22-queries-10,recombinant,4,22,10,interrupted
+replay/sc2ts-input-wgs-penalty-3-legacy-release-offset-32-queries-10,wgs,3,32,10,completed
+replay/sc2ts-input-wgs-penalty-2-legacy-release-offset-32-queries-10,wgs,2,32,10,completed
+replay/sc2ts-input-wgs-penalty-4-legacy-release-offset-32-queries-10,wgs,4,32,10,completed
+replay/sc2ts-input-recombinant-penalty-4-legacy-release-offset-32-queries-10,recombinant,4,32,10,cancelled before start
+replay/sc2ts-input-wgs-penalty-3-legacy-release-offset-42-queries-10,wgs,3,42,10,completed
+replay/sc2ts-input-wgs-penalty-2-legacy-release-offset-42-queries-10,wgs,2,42,10,completed
+replay/sc2ts-input-wgs-penalty-4-legacy-release-offset-42-queries-10,wgs,4,42,10,interrupted
+replay/sc2ts-input-recombinant-penalty-4-legacy-release-offset-42-queries-10,recombinant,4,42,10,cancelled before start
+replay/sc2ts-input-wgs-penalty-3-legacy-release-offset-52-queries-10,wgs,3,52,10,completed
+replay/sc2ts-input-wgs-penalty-2-legacy-release-offset-52-queries-10,wgs,2,52,10,completed
+replay/sc2ts-input-wgs-penalty-4-legacy-release-offset-52-queries-10,wgs,4,52,10,cancelled before start
+replay/sc2ts-input-recombinant-penalty-4-legacy-release-offset-52-queries-10,recombinant,4,52,10,cancelled before start
+replay/sc2ts-input-wgs-penalty-3-legacy-release-offset-62-queries-10,wgs,3,62,10,completed
+replay/sc2ts-input-wgs-penalty-2-legacy-release-offset-62-queries-10,wgs,2,62,10,completed
+replay/sc2ts-input-wgs-penalty-4-legacy-release-offset-62-queries-10,wgs,4,62,10,cancelled before start
+replay/sc2ts-input-recombinant-penalty-4-legacy-release-offset-62-queries-10,recombinant,4,62,10,cancelled before start
+replay/sc2ts-input-wgs-penalty-3-legacy-release-offset-72-queries-10,wgs,3,72,10,completed
+replay/sc2ts-input-wgs-penalty-2-legacy-release-offset-72-queries-10,wgs,2,72,10,completed
+replay/sc2ts-input-wgs-penalty-4-legacy-release-offset-72-queries-10,wgs,4,72,10,cancelled before start
+replay/sc2ts-input-recombinant-penalty-4-legacy-release-offset-72-queries-10,recombinant,4,72,10,cancelled before start
+replay/sc2ts-input-wgs-penalty-3-legacy-release-offset-82-queries-10,wgs,3,82,10,interrupted
+replay/sc2ts-input-wgs-penalty-2-legacy-release-offset-82-queries-10,wgs,2,82,10,completed
+replay/sc2ts-input-wgs-penalty-4-legacy-release-offset-82-queries-10,wgs,4,82,10,cancelled before start
+replay/sc2ts-input-recombinant-penalty-4-legacy-release-offset-82-queries-10,recombinant,4,82,10,cancelled before start
+replay/sc2ts-input-wgs-penalty-3-legacy-release-offset-92-queries-8,wgs,3,92,8,cancelled before start
+replay/sc2ts-input-wgs-penalty-2-legacy-release-offset-92-queries-8,wgs,2,92,8,completed
+replay/sc2ts-input-wgs-penalty-4-legacy-release-offset-92-queries-8,wgs,4,92,8,cancelled before start
+replay/sc2ts-input-recombinant-penalty-4-legacy-release-offset-92-queries-8,recombinant,4,92,8,cancelled before start

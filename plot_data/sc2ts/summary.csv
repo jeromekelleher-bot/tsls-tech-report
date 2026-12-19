@@ -1,0 +1,5 @@
+input,penalty,completed_batches,completed_queries,planned_queries,tsinfer_match_s,tsinfer_index_s,tsls_match_s,tsls_index_s,same_score,same_path
+wgs,2,11,100,100,5879.367832,111.473889,208.06245,7.882649,100,93
+wgs,3,9,82,100,6346.815837,85.882616,207.579071,6.026152,82,81
+wgs,4,5,42,100,5807.954246,46.765898,144.610535,3.457549,42,42
+recombinant,4,3,22,100,4493.481592,31.083789,91.817763,2.278601,22,22

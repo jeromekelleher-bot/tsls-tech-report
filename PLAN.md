@@ -287,3 +287,14 @@ caps below 16 GiB (both 6 GiB). Even 23 jobs require at least 348 GiB,
 above that pool's 340 GiB maximum. Reserve model cores outside its
 first 22 cores, excluding all inherited pins and the mosaic core.
 Do not start a second model scheduler.
+
+The original tsls-models service drained after 28 successful stages.
+At 15:26 UTC tsls-model-pool started the remaining 74 with the
+8655429 launcher copied into the existing 66757fa worker archive.
+Use data/work/ram/start-pool.sh and pool.log on this VM. The
+transfer holds have been cleared. The publisher accepts both the
+original CPU 47 results and records from the 20 reserved model cores.
+At 15:27 UTC 35 distinct workers averaged 99.6% CPU each over ten
+seconds and host RAM usage was 130 GiB. Keep an eye on the heavier
+posterior stages. The tsls-utilisation service samples every ten
+seconds into data/work/ram/utilisation.csv for up to 24 hours.

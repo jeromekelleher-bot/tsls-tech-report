@@ -186,3 +186,25 @@ posterior probabilities on departing nodes. Compare it with sum_r.
 In both diagnostic tables, tree_odds and all_odds average the per-node
 switch-to-stay odds over destination sites. Only use the complete grid
 for the figure. Keep raw prediction files local.
+
+### Parallel model queue
+
+For an existing model series, the alternative launcher below accepts
+one --cpu argument per reserved physical core. Use the same checkout,
+baseline path and environment. Set SERIES to the fingerprinted model
+directory. First let any single-core coordinator drain. Both launchers
+use the same exclusive lock. The launcher skips successful, held and
+failed jobs. Inspect failures before attempting recovery.
+
+```bash
+uv run --locked python src/model_pool.py --baseline "$BASELINE" \
+    --series "$SERIES" --cpu "$CPU_A" --cpu "$CPU_B" \
+    --budget 112 --headroom 128
+```
+
+The example gives the model pool up to 112 GiB of combined limits
+subject to host memory availability. For each launch it subtracts
+the entire pool reservation, including the candidate, from available
+host RAM and requires at least 128 GiB left. Model runs have limits of
+4–8 GiB for prediction and paths and 4–24 GiB for posterior diagnostics.
+See PROTOCOL.md for the concurrent primary workload.

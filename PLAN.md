@@ -275,3 +275,15 @@ are ready. The template built offline with fixture data only. Review
 the actual curves at that point. Review the four paired rice contrasts
 and diagnostic tables as they finish and integrate them separately.
 Do not infer model effects from partial results.
+
+### Higher utilisation on 19 December
+
+At 15:23 UTC the machine had 16 active jobs, 260 GiB available and
+348 GiB of worker limits. Drain tsls-models using labelled holds and
+transfer its exclusive lock to src/model_pool.py. Keep the original
+worker archive and series. Main queue jobs still take the first free
+cores in scheduler order. Of the unfinished main jobs only two have
+caps below 16 GiB (both 6 GiB). Even 23 jobs require at least 348 GiB,
+above that pool's 340 GiB maximum. Reserve model cores outside its
+first 22 cores, excluding all inherited pins and the mosaic core.
+Do not start a second model scheduler.

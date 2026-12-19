@@ -183,3 +183,17 @@ as the horizontal coordinate, computing the all_nodes reference
 directly from the nominal map and total node count. The posterior
 diagnostic covers all 30 Canadian conditions and both models at the
 nominal rate on the four rice prefixes.
+
+### Parallel model jobs on 19 December
+
+To raise utilisation, replace the single model worker with up to 20
+independent workers pinned outside the primary and mosaic pools. Keep
+the primary limits and existing workers unchanged. Reserve at most
+112 GiB of model worker limits. For each admission require MemAvailable
+to exceed the combined model limits including the new job by at least
+128 GiB. Recheck between staggered starts. This allows combined hard
+limits across pools to exceed installed memory. Monitor actual usage,
+pressure and failures. Give larger limits to posterior diagnostics.
+Only scheduling changes. Keep the same worker fingerprint, job keys,
+cohorts and comparisons. Include CPU, worker ceiling and hard limit
+in every timing record. Do not mix model stage timings with scaling.

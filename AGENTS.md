@@ -87,7 +87,8 @@ benchmark design or launch competing timed jobs.
 - Before launching jobs check available RAM, disk and CPU. For the
   19 December parallel restart, measure scaling with concurrent single-core
   workers pinned to distinct cores on one host. After the memory review,
-  reserve at most 340 GiB across the 46 pinned workers on this 369 GiB VM.
+  keep the primary and mosaic reservations within 340 GiB. The separate
+  model pool uses the adaptive admission policy in PROTOCOL.md.
   Keep previous serial
   measurements separate. Record contention and check CPU against wall time.
   Use one coordinator, bounded

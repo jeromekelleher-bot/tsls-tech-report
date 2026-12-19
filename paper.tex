@@ -118,13 +118,11 @@ SARS-CoV-2 genomes absent from the sample list of the reference ARG.
 Path scores and exact segment agreement answer different questions,
 since several paths can have the same maximum weight.
 
-Matching 100 haplotypes to a million donors took 55.1 minutes and
+Matching 100 haplotypes to a million donors took 73.5 minutes and
 5.85\,GiB of peak resident memory (Figure~\ref{fig:viterbi}).
-The final tenfold increase in panel size increased wall time by a factor
-of 3.9. Over the same step, the total number of changes of copying parent
-fell from 2,408 to 577 and mismatches fell from 239 to 23. Thus larger
-panels gave shorter descriptions of the targets at a higher computational
-cost. These measurements hold the sites fixed and exclude the cost of
+The final tenfold increase in panel size multiplied wall time by
+4.28. The total number of changes of copying parent went from
+2,408 to 577 and mismatches from 239 to 23. These measurements hold the sites fixed and exclude the cost of
 variants discovered only in larger panels.
 
 \begin{figure}
@@ -137,7 +135,8 @@ ARGs. The conserving model used the chromosome map, $N_e=10\,000$
 and mismatch probability 0.0005. Each point is one single-threaded batch.
 Seconds per haplotype include input and indexing. Peak resident memory,
 matching time after indexing and changes of copying parent are batch
-totals. Both time axes and the parent-change axis use logarithmic scales.}
+totals. Both time axes and the parent-change axis use logarithmic scales.
+ All batches ran pinned to distinct cores under concurrent load.}
 \label{fig:viterbi}
 \end{figure}
 
@@ -406,7 +405,7 @@ For imputation we can average over placements. Storing only the resulting
 hard calls in a tree sequence discards the uncertainty that makes dosage
 predictions useful for downstream analyses.
 
-Matching to a million haplotypes required less than 6\,GiB on this
+Matching to a million haplotypes required 5.85\,GiB on this
 chromosome. The speed advantage over the historical viral matcher
 varied with the penalty for switching. For prediction, the small
 differences in dosage accuracy varied in direction across the measured
@@ -558,8 +557,11 @@ global orientations for each sample. A long reversed segment may cause
 only two switches but substantial Hamming error.
 
 \paragraph{Measurement.}
-We time a single batch per configuration on a four-vCPU AMD EPYC host
-with 15\,GiB of RAM, using one inference thread. Batch time includes
+Each batch uses one inference thread. Figures labelled as pinned
+use distinct cores on a 48-core AMD EPYC 9R14 host with 369\,GiB
+of RAM. Up to 46 batches share cache, memory bandwidth and storage,
+so elapsed times reflect concurrent load. Earlier measurements use
+a four-vCPU AMD EPYC host with 15\,GiB of RAM. Batch time includes
 startup, input, index construction and output. For Beagle we add the
 full export time to each task and take the larger of the export and
 inference peaks. In Canada export includes the donor VCF. The expanded

@@ -138,3 +138,14 @@ class TestSchedule:
         assert not calls
         schedule.dispatch(tmp_path, jobs, [], key, False, None, 2, 3)
         assert calls == [jobs[1].name]
+
+    def test_prefix_memory(self, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        arm = schedule.ARMS[1]
+        job = list(schedule.prediction(arm, "phasing", 100000))[1]
+        assert schedule.memory_gib(job, "key") == 16
+        cache = tmp_path / "data/rice/cache/key"
+        cache.mkdir(parents=True)
+        (cache / f"{arm}-100000.trees").touch()
+        assert schedule.memory_gib(job, "key") == 5
+        assert schedule.memory_gib(job, "different") == 16

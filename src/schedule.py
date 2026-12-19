@@ -171,7 +171,7 @@ def plan():
                     )
 
 
-def memory_gib(job):
+def memory_gib(job, key):
     """Reserve the full scope limit, using prior peaks plus headroom."""
     if job.args[0] == "viterbi":
         if job.args[1] == "sc2ts":
@@ -190,7 +190,13 @@ def memory_gib(job):
         return 6 if int(arm) == 10000 else 3
     if "-all-" in cell:
         return 40 if stage == "tsls" else 20
-    if stage == "tsls" and "imputation" in args:
+    if stage == "tsls":
+        sites = args[args.index("--sites") + 1]
+        cached = Path("data/rice/cache") / key / f"{arm}-{sites}.trees"
+        if not cached.exists():
+            return 16
+        if "imputation" not in args:
+            return 5
         return 14
     return 7
 
@@ -404,7 +410,7 @@ def dispatch(root, jobs, files, key, retry, limit, workers, budget):
             for job in pending.copy():
                 if len(running) == workers or attempted == limit:
                     break
-                memory = memory_gib(job) if workers > 1 else 12
+                memory = memory_gib(job, key) if workers > 1 else 12
                 if memory > budget or not done.issuperset(job.requires):
                     continue
                 if (root / job.name).with_suffix(".hold").exists():

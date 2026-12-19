@@ -57,7 +57,7 @@ and stochastic traceback are deferred. They have no jobs or report section.
 
 ## Handoff
 
-Use branch `run-checkpoints` and [draft PR 4](https://github.com/jeromekelleher/tsls-tech-report/pull/4).
+[PR 4](https://github.com/jeromekelleher/tsls-tech-report/pull/4) is merged. See the latest checkpoint below.
 The earlier manuscript is frozen in PR 3. See [ISSUES.md](ISSUES.md)
 for failures and provenance gaps. Publish only validated aggregate results.
 
@@ -95,7 +95,7 @@ Never use the old start.sh, production.sh, auto-stage or adopt.py.
 - Next check the service, live assignments and completion markers, then
   review failed cells and paired aggregates. Check overlap and CPU/wall
   ratios before using elapsed time. Push reviewed aggregate checkpoints
-  to origin/run-checkpoints. The queue does not push automatically.
+  to the bot fork. Publication runs separately from the benchmark queue.
 
 ```sh
 systemctl --user status tsls-pinned --no-pager
@@ -130,3 +130,19 @@ Keep paper.tex available for the user's parallel edits. Check upstream
 and coordinate manuscript integration before replacing placeholders.
 The pinned queue remains active with its own local aggregates. No new
 timing rows entered the paper at this checkpoint.
+
+### Figure PRs • 19 December, 12:00 UTC
+
+PR 4 merged at 7c138e8. The benchmark process continues in its original
+checkout. Use separate worktrees to preserve the running worker sources
+and the author's parallel paper edits. Keep shared provisional aggregates
+on the pinned-results branch. Use a focused PR for each complete figure,
+combining closely related results when practical. Include the figure in
+the PR, update the manuscript with its source CSVs and leave merging to
+the author. Never combine serial and pinned points on a scaling curve.
+
+The first post-merge check found 120 completed stages. Canadian Viterbi
+had five of six panels. Wait for 1M before updating the figure. The six
+rice retry markers remain visible until successful completion. The
+first two 2L dense WGS constant-map triplets agreed in score but differed
+in path for all three queries at each mismatch. These are partial batches.

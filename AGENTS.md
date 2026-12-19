@@ -43,7 +43,7 @@ change here and in the protocol before scheduling affected work.
 
 1. Check the branch, draft PR, working tree, running jobs and last handoff.
    Reconcile the task list with actual files and completed outputs. Keep
-   unrelated changes intact. Resume the existing report branch and PR.
+   unrelated changes intact. After PR 4, use separate figure branches from upstream main.
 2. Select the cheapest useful unfinished work across the whole paper. Give
    precedence to dependencies that unlock multiple sections. Advance other
    sections when an input or upstream feature is unavailable.
@@ -53,7 +53,10 @@ change here and in the protocol before scheduling affected work.
 4. Save progress at each coherent milestone. Update the handoff in PLAN.md
    with completed work, active jobs and their output locations, unresolved
    issues and the next concrete action. Keep machine-specific logs in data/.
-   Commit and push regularly to the bot fork. Never merge the PR.
+   Commit and push regularly to the bot fork. Never merge a PR.
+   Checkpoint shared aggregates in a draft PR. As each figure becomes
+   ready, open a focused PR with the corresponding text, data and plot.
+   Embed a copy of the figure in the PR and preserve concurrent edits.
 
 One coordinator owns the protocol, benchmark queue and manuscript integration.
 When dividing work, give each worker bounded files, a specific deliverable

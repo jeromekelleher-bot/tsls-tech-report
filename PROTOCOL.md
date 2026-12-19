@@ -120,3 +120,12 @@ correlation, hard-call concordance, calibration, switches, flips and
 global phase error together. Leave undefined rates blank. Never fill
 a missing cell with an earlier cohort or claim timings for an unmeasured
 workload. See [EXPANDED.md](EXPANDED.md) for execution.
+
+### Reporting checkpoints after PR 4
+
+On 19 December the user requested regular aggregate checkpoints and
+figure-level PRs with previews. This changes presentation only. Share
+partial results separately from the data used to build the manuscript.
+Keep intervals, ranks, exclusions and matching conditions identifiable.
+A figure update includes its data, caption and associated quantitative
+claims. No additional runs are required by this change.

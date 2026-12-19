@@ -32,6 +32,10 @@ change here and in the protocol before scheduling affected work.
 - **sc2ts:** Replay the same 100 measured Viridian haplotypes at each
   penalty (2, 3 and 4). Run 100 synthetic mosaics separately at penalty
   4 only. Exclude the three penalty-3 pilot controls.
+- **Issue 12 (19 December)** adds a separate copying-model sensitivity
+  analysis. Follow PROTOCOL.md for rates, diagnostics and paired contrasts.
+  Keep all primary settings and results unchanged. Do not select a rate
+  on the evaluation targets.
 - **Scope:** Viterbi, phased imputation, dense phasing and joint inference.
   Keep sc2ts as the additional Viterbi example. Threading, placement and
   stochastic traceback are deferred. Do not schedule, plot or write them
@@ -112,8 +116,3 @@ cross-references and clipping. Trace quantitative statements to a result
 table or cited source. Distinguish measured, reproduced, inherited and
 unverified results in the handoff. Report what was pushed and what remains
 only on the disposable VM.
-
-- **Issue 12 (19 December)** adds a separate copying-model sensitivity
-  analysis. Follow PROTOCOL.md for rates, diagnostics and paired contrasts.
-  Keep all primary settings and results unchanged. Do not select a rate
-  on the evaluation targets.

@@ -256,3 +256,22 @@ the main grid because they may dominate time and memory. Holding
 both full compressed matrices exceeded 12 GiB on a 10,000-donor
 single-query test. Sequential extraction succeeded at about 9.8 GiB
 peak for that query. Keep any failing settings visible for review.
+
+The tsls-models service started at 14:51 UTC on CPU 47 using the
+66757fa archive in data/work/models. Its private input files are
+hard links to the verified originals with a separate rice cache.
+The service command is in data/work/ram/start-models.sh, its log
+in data/work/ram/models.log and its series path in data/work/handoff/models.
+The first nominal Canadian rescore reproduced the original RMSE,
+centred r-squared and bootstrap intervals exactly. Viterbi recorded
+70,767 parent changes versus 70,806 segment boundaries at 100 donors
+with nominal conserving transitions. Keep those definitions distinct.
+
+The publisher checks the model fingerprint and all reused scores and
+checkpoints aggregate CSVs under plot_data/pinned/models in PR 5.
+The VM-only model_figure.py and model_plot.txt in data/work/publish
+prepare the Canadian figure PR when all 30 accuracy and path cells
+are ready. The template built offline with fixture data only. Review
+the actual curves at that point. Review the four paired rice contrasts
+and diagnostic tables as they finish and integrate them separately.
+Do not infer model effects from partial results.

@@ -147,3 +147,42 @@ worker options with `--collect-only` after the coordinator stops. Preserve
 the original serial series. The worker count is a ceiling. Use the start
 and finish timestamps to check overlap. Review results before updating
 manuscript CSVs.
+
+## Copying models (issue 12)
+
+Use a completed primary run for the seven nominal imputation baselines.
+The baseline directory must contain the three Canadian panels and the four
+100,000-site rice cells, each with its imputation-tsls JSON, NPZ and done
+record. Verify the input manifest, ordered cohorts, masks and map against
+the primary series before starting. The scheduler fingerprints these
+baseline files alongside the worker sources and locked inputs. Keep the
+baseline path stable on resume. The revised sources would give a new
+fingerprint to an ordinary run too, so leave existing primary queues on
+their original checkout.
+
+With BASELINE set to the absolute path and CPU set to a physical core
+reserved outside the other worker pools, run the following in a separate
+checkout with the same data inputs.
+
+```bash
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+uv run --locked python src/schedule.py --models-from "$BASELINE" --model-cpu "$CPU"
+```
+
+Append --dry-run to inspect the grid or --collect-only to refresh its
+tables. Each worker has a 12 GiB hard limit. Inspect failed markers and
+logs before using --retry. Timings cover whole study stages including
+scoring, so exclude them from the primary scaling curves.
+
+The scheduler writes under data/work/expanded/models/HOST/KEY. In
+aggregates/, accuracy.csv contains all-site and donor-frequency estimates
+for hidden sites. For rice the delta columns are conserving minus
+tree_nodes. The unrelated subset is a rescore. Paths in paths.csv use
+dense observations and count changes of parent ID, including the subset
+where the outgoing parent is absent at the next retained site. The
+original timing series counts segment boundaries. In posterior.csv
+departure_mass is the mean over 100 masked haplotypes of the sum of
+posterior probabilities on departing nodes. Compare it with sum_r.
+In both diagnostic tables, tree_odds and all_odds average the per-node
+switch-to-stay odds over destination sites. Only use the complete grid
+for the figure. Keep raw prediction files local.

@@ -11,6 +11,13 @@ from matplotlib.ticker import FuncFormatter, NullFormatter
 SOURCE = Path("plot_data")
 OUTPUT = Path("figures")
 COLOURS = {"tsls": "tab:blue", "beagle": "tab:orange"}
+STRATA = {
+    "<0.001": "<0.1",
+    "0.001-0.01": "0.1–1",
+    "0.01-0.05": "1–5",
+    ">=0.05": "≥5",
+}
+RICE_ARMS = ("chr2-left-t24", "chr2-right-t40", "chr3-left-t34", "chr3-right-t30")
 TASKS = [
     "rice-joint",
     "viterbi",
@@ -21,6 +28,8 @@ TASKS = [
     "rice",
     "rice-phasing",
     "assays",
+    "maf",
+    "rice-maf",
     "tables",
 ]
 
@@ -283,6 +292,119 @@ def rice_phase():
     return fig
 
 
+def by_maf(rows, arm, task, sites):
+    """Return each method's rows in MAF order, requiring every cell once."""
+    cells = {}
+    for row in rows:
+        if (
+            row["arm"] != arm
+            or row["task"] != task
+            or row["sites"] != str(sites)
+            or row["rank"] != "4"
+            or row["pairs"] != "50"
+            or row["group"] != "all"
+            or row["real"] != "False"
+            or row["stratum"] not in STRATA
+        ):
+            continue
+        key = row["method"], row["stratum"]
+        if key in cells:
+            raise click.ClickException(f"Duplicate {task} result on {arm}: {key}")
+        cells[key] = row
+    missing = [(m, s) for m in COLOURS for s in STRATA if (m, s) not in cells]
+    if missing:
+        raise click.ClickException(f"Missing {task} results on {arm}: {missing}")
+    return {m: [cells[m, s] for s in STRATA] for m in COLOURS}
+
+
+def values(rows, key, scale=1):
+    """Return scaled values, with NaN for an undefined statistic."""
+    return np.array([scale * float(r[key]) if r[key] else np.nan for r in rows])
+
+
+def maf_panel(ax, groups, key, scale=1):
+    x = np.arange(len(STRATA))
+    defined = np.zeros(len(STRATA), dtype=bool)
+    for j, (method, colour) in enumerate(COLOURS.items()):
+        rows = groups[method]
+        y = values(rows, key, scale)
+        defined |= np.isfinite(y)
+        pos = x + (j - 0.5) * 0.24
+        ax.vlines(
+            pos,
+            values(rows, key + "_low", scale),
+            values(rows, key + "_high", scale),
+            color=colour,
+            lw=1.5,
+        )
+        ax.plot(
+            pos,
+            y,
+            color=colour,
+            marker="s" if j else "o",
+            lw=0.8,
+            ms=5,
+            label="Beagle" if j else "tsls",
+        )
+    for i in np.flatnonzero(~defined):
+        ax.text(i, 0.02, "NA", ha="center", transform=ax.get_xaxis_transform())
+    ax.set_xticks(x, STRATA.values(), fontsize=9)
+    ax.set_xlim(-0.5, len(STRATA) - 0.5)
+
+
+def rice_maf():
+    fields = [
+        ("rice", "imputation", "r2", "Centred dosage $r^2$", 1),
+        ("rice-phasing", "phasing", "ser", "Switch error (%)", 100),
+    ]
+    fig, axes = plt.subplots(
+        2, 4, figsize=(7, 4.6), sharex=True, sharey="row", layout="constrained"
+    )
+    for row, (figure, task, key, label, scale) in zip(axes, fields, strict=True):
+        data = load("quality", figure)
+        for ax, arm in zip(row, RICE_ARMS, strict=True):
+            style(ax, label if ax is row[0] else "")
+            maf_panel(ax, by_maf(data, arm, task, 100_000), key, scale)
+        row[0].set_ylim(bottom=0)
+    axes[0, 0].set_ylim(top=1)
+    for ax, arm in zip(axes[0], RICE_ARMS, strict=True):
+        ax.set_title(arm[3] + arm[5].upper(), fontsize=11)
+    fig.supxlabel("Donor minor allele frequency (%)", fontsize=11)
+    fig.legend(
+        *axes[0, 0].get_legend_handles_labels(),
+        loc="outside upper center",
+        frameon=False,
+        ncol=2,
+    )
+    return fig
+
+
+def simulated_strata():
+    """Return the largest committed simulated panel for each prediction task."""
+    return (
+        by_maf(load("quality", "imputation"), "100000", "imputation", 123_285),
+        by_maf(load("quality"), "10000", "joint", 123_285),
+    )
+
+
+def maf():
+    titles = ("Phased arrays, 100k donors", "Unphased arrays, 10k donors")
+    fig, axes = plt.subplots(1, 2, figsize=(7, 3.1), sharey=True, layout="constrained")
+    for ax, title, groups in zip(axes, titles, simulated_strata(), strict=True):
+        style(ax, "Centred dosage $r^2$" if ax is axes[0] else "")
+        maf_panel(ax, groups, "r2")
+        ax.set_title(title, fontsize=11)
+    axes[0].set_ylim(0.5, 1.01)
+    fig.supxlabel("Donor minor allele frequency (%)", fontsize=11)
+    fig.legend(
+        *axes[0].get_legend_handles_labels(),
+        loc="outside upper center",
+        frameon=False,
+        ncol=2,
+    )
+    return fig
+
+
 def assays():
     rows = load("array_qc")
     fig, axes = plt.subplots(1, 3, figsize=(7, 2.6), layout="constrained")
@@ -432,6 +554,41 @@ def rice_table():
     (OUTPUT / "rice-rows.tex").write_text("\n".join(lines) + "\n")
 
 
+def maf_table():
+    phased, joint = simulated_strata()
+    sections = [("Human, phased", phased, None), ("Human, unphased", joint, None)]
+    imputed = load("quality", "rice")
+    dense = load("quality", "rice-phasing")
+    for arm in RICE_ARMS:
+        sections.append(
+            (
+                "Rice " + arm[3] + arm[5].upper(),
+                by_maf(imputed, arm, "imputation", 100_000),
+                by_maf(dense, arm, "phasing", 100_000),
+            )
+        )
+    labels = ["$<0.1$", "0.1--1", "1--5", r"$\ge 5$"]
+    lines = []
+    for name, groups, phase in sections:
+        if lines:
+            lines.append(r"\addlinespace")
+        for i, label in enumerate(labels):
+            pair = [groups[m][i] for m in COLOURS]
+            cells = [name if i == 0 else "", label]
+            for key, scale in (("calls", 50), ("carriers", 1)):
+                # Both methods score the same calls.
+                (count,) = {int(r[key]) for r in pair}
+                cells.append(f"{count // scale:,}")
+            cells.extend(f"{float(r['r2']):.3f}" for r in pair)
+            cells.extend(f"{100 * float(r['minor_sensitivity']):.1f}" for r in pair)
+            cells.append(
+                "--" if phase is None else f"{int(phase['tsls'][i]['links']):,}"
+            )
+            lines.append(" & ".join(cells) + r" \\")
+    lines.append(r"\bottomrule")
+    (OUTPUT / "maf-rows.tex").write_text("\n".join(lines) + "\n")
+
+
 @click.command()
 @click.argument("names", nargs=-1, type=click.Choice(TASKS + ["all"]))
 def main(names):
@@ -444,6 +601,7 @@ def main(names):
         if task == "tables":
             quality_table()
             rice_table()
+            maf_table()
             continue
         if task == "rice-phasing":
             fig = rice_phase()
@@ -455,6 +613,10 @@ def main(names):
             fig = rice_imputation()
         elif task == "rice-joint":
             fig = rice_joint()
+        elif task == "maf":
+            fig = maf()
+        elif task == "rice-maf":
+            fig = rice_maf()
         else:
             fig = scaling(task)
         fig.savefig(OUTPUT / f"{task}.pdf", metadata={"CreationDate": None})

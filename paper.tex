@@ -668,9 +668,9 @@ from the matrix. Only the dependence between homologues is lost. In every
 model a transition multiplies $\|p_1-p_2\|_1$ by at most $1-r_j$. For the
 conserving model the sum of absolute errors after a run of sites $J$ with
 no observations is at most $(w_1+w_2)\prod_{j\in J}(1-r_j)^2$. An error from
-merging thus fades between markers. We have no such bound across observed
-sites, where the emission weights can amplify a difference, and so no bound
-on the error of a complete analysis.
+merging thus fades between markers. At an observed site the emission weights
+can amplify a difference, so this bound does not extend to a particular
+sequence of genotypes. On average over genotypes we can say more.
 
 \paragraph{Backward pass and phase decision.}
 The backward recursion over phase histories mirrors the forward one, and
@@ -688,6 +688,31 @@ expectation over all phasings. This result concerns switches, and does not imply
 It also needs the exact probabilities. We include an example with six
 heterozygotes and four donors in which merging at rank four reverses a phase
 call. The exact probability there is close to one half (0.506).
+
+\paragraph{Average error of a limited rank.}
+Consider genotypes drawn from the conserving model, and the
+orientation between the heterozygote at site $i$ and the next one. Define the
+loss of a merge as
+\[
+ \frac{w_1w_2}{w_1+w_2}\,\|p_1-p_2\|_1\,\|q_1-q_2\|_1 .
+\]
+The emission weights of the possible genotypes sum to one, so an
+observation cannot increase the sum of absolute errors over genotypes. Let
+$L_i$ be the expected total loss of the forward pass up to site $i$. Let
+$L'_i$ be that of the backward pass from the last site, with differences
+weighted by the prior probabilities of the donors. For any rank, the
+expected absolute error in the probability of the same orientation is at most
+\[
+ L_i+L'_i+X_i .
+\]
+Here $X_i$ is half the sum over genotypes and pairs of donors of the product
+of the absolute errors of the two passes, over both alignments of the
+homologues. The same bound holds for the
+increase in the probability of a switch error when we decide phase from
+the approximate probability. The merges themselves give $L_i$ and $L'_i$,
+without an exact calculation, but $X_i$ depends on the exact passes. The
+bound is an average for genotypes that follow the model. It does not cover one
+particular target, or errors from a model that does not fit.
 
 \begin{table}
 \centering
@@ -727,6 +752,10 @@ Backward pass exact for $b+1$ heterozygotes & \texttt{rank\_exact\_back} \\
 Genotype probabilities from both passes & \texttt{Genealogy.genotype\_posterior} \\
 Orientation at the next heterozygote & \texttt{Genealogy.link\_posterior} \\
 Phase rule minimises expected switches & \texttt{decode\_optimal} \\
+Average error of the forward pass & \texttt{forward\_bound} \\
+Average error of the backward pass & \texttt{backward\_bound} \\
+Average error of a phase probability & \texttt{expected\_error\_le} \\
+Average cost of a phase decision & \texttt{expected\_switch\_le} \\
 \bottomrule
 \end{tabular}
 \end{table}

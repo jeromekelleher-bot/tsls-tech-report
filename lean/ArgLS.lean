@@ -1,8 +1,10 @@
 import ArgLS.Chain
 import ArgLS.Viterbi
 import ArgLS.Model
+import ArgLS.Bound
 import ArgLS.Cost
 import ArgLS.Density
+import ArgLS.Loss
 import ArgLS.Phase
 import ArgLS.Sampling
 import ArgLS.Pruning

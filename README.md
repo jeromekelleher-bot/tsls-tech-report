@@ -40,6 +40,8 @@ checks every proof, since warnings (including `sorry`) are errors.
 | Sampling.lean | Sampling paths, genotypes with known phase |
 | Rank.lean | Phase histories, merging and its error |
 | Phase.lean | Backward pass over phase histories, genotype probabilities, phase decision |
+| Loss.lean | The loss when histories are merged |
+| Bound.lean | Average bound on the error of limiting the rank |
 | Examples.lean | Small exact calculations |
 
 The proofs concern the model in exact arithmetic. They make no claim

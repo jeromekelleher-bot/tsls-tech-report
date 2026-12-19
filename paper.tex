@@ -6,7 +6,25 @@
 \renewcommand{\bottomfraction}{0.75}
 \renewcommand{\textfraction}{0.10}
 \renewcommand{\floatpagefraction}{0.68}
+\usepackage{xcolor,placeins}
 \usepackage[hidelinks]{hyperref}
+
+% Keep captions and labels in the manuscript while figures are in preparation.
+\newcommand{\placeholder}[3]{%
+  \begingroup
+  \setlength{\fboxsep}{0pt}%
+  \fcolorbox{black!30}{black!3}{%
+    \begin{minipage}[c][#1][c]{\dimexpr\linewidth-2\fboxrule\relax}
+    \centering\sffamily\color{black!70}
+    {\footnotesize\MakeUppercase{#2}\par}\medskip
+    \textbf{#3}
+    \end{minipage}}%
+  \endgroup}
+\newcommand{\plotfile}[2][0.75\linewidth]{%
+  \IfFileExists{figures/#2.pdf}%
+    {\includegraphics[width=\linewidth]{figures/#2.pdf}}%
+    {\placeholder{#1}{Run make to generate this figure}{#2.pdf}}}
+
 \newcommand{\tsls}{\texttt{tsls}}
 \setlength{\emergencystretch}{2em}
 \title{\tsls{}: Li and Stephens inference on tree sequences}
@@ -111,7 +129,7 @@ variants discovered only in larger panels.
 
 \begin{figure}
 \centering
-\includegraphics[width=\linewidth]{figures/viterbi.pdf}
+\plotfile{viterbi}
 \caption{\textbf{Scaling properties of the Viterbi algorithm.}
 We matched the same 100 dense haplotypes (50 diploids) at 123,285
 biallelic sites on simulated French Canadian chromosome 20 to six nested
@@ -137,7 +155,7 @@ information about variation among queries.
 
 \begin{figure}
 \centering
-\includegraphics[width=\linewidth]{figures/matching.pdf}
+\plotfile[0.40\linewidth]{matching}
 \caption{\textbf{Improvements over the \texttt{tsinfer} 0.5 Li--Stephens HMM.}
 Each bar divides matching time in release 0.5.1 by \tsls{} time for
 the same three queries, excluding indexing. We used three aligned
@@ -148,6 +166,17 @@ in mismatch units. The dashed line marks equal time.}
 \label{fig:matching}
 \end{figure}
 
+\begin{figure}[htbp]
+\centering
+\placeholder{46mm}{Figure in preparation}{Dense WGS, masked WGS and measured HDRA}
+\caption{\textbf{Matching rice samples to ancestors.}
+The planned comparison uses the same ancestor checkpoint and query
+order for \texttt{tsinfer} 0.5.1 and \tsls{} on each rice arm.
+Matching time per query excludes index construction.}
+\label{fig:rice-matching}
+\end{figure}
+
+\FloatBarrier
 \subsection{Imputation of phased haplotypes}
 
 Given phased observations, we can average over paths. Let $\alpha_j(v)$
@@ -172,7 +201,7 @@ with \tsls{} and 47.3 seconds with Beagle including export.
 
 \begin{figure}
 \centering
-\includegraphics[width=\linewidth]{figures/imputation.pdf}
+\plotfile{imputation}
 \caption{\textbf{Imputation from phased simulated arrays.}
 We evaluated 100 haplotypes from 50 diploids on French Canadian
 chromosome 20, with 24,805 typed and 98,480 hidden sites.
@@ -203,6 +232,7 @@ joint inference. Concordance and sensitivity are percentages.
 Smaller absolute errors, Brier scores and calibration gaps are better.}
 \label{tab:metrics}
 \small
+\IfFileExists{figures/quality-rows.tex}{%
 \begin{tabular}{lrrrr}
 \toprule
 & \multicolumn{2}{c}{Phased} & \multicolumn{2}{c}{Unphased} \\
@@ -210,9 +240,22 @@ Smaller absolute errors, Brier scores and calibration gaps are better.}
 Measure & \tsls{} & Beagle & \tsls{} & Beagle \\
 \midrule
 \input{figures/quality-rows.tex}
-\end{tabular}
+\end{tabular}%
+}{\placeholder{47mm}{Run make to generate this table}{quality-rows.tex}}
 \end{table}
 
+\begin{figure}[htbp]
+\centering
+\placeholder{68mm}{Figure in preparation}{Time, peak memory and hidden dosage accuracy}
+\caption{\textbf{Imputation from phased rice arrays.}
+For each of 50 paired accessions, we retain phased WGS alleles at
+array markers and predict dosages elsewhere. The comparison of \tsls{}
+and Beagle covers the first 100,000 retained sites on each of 2L, 2R,
+3L and 3R.}
+\label{fig:rice}
+\end{figure}
+
+\FloatBarrier
 \subsection{Phasing dense genotypes}
 
 To model unphased WGS, we remove phase from dense diploid genotypes.
@@ -250,7 +293,7 @@ and 37.7\%, because a change in orientation can persist over many sites.
 
 \begin{figure}
 \centering
-\includegraphics[width=\linewidth]{figures/phasing.pdf}
+\plotfile{phasing}
 \caption{\textbf{Phasing after removal of all phase labels.}
 We evaluated 50 diploids at all 123,285 retained chromosome 20 sites
 in the French Canadian simulation. We compare rank-four conserving
@@ -263,6 +306,17 @@ incorrectly phased heterozygotes after global orientation in the
 \label{fig:phasing}
 \end{figure}
 
+\begin{figure}[htbp]
+\centering
+\placeholder{68mm}{Figure in preparation}{Switch error and global phase disagreement}
+\caption{\textbf{Dense phasing in rice.}
+The comparison uses dense WGS genotypes from the same 50 accessions
+on each arm. We assess phase inferred by \tsls{} and Beagle against
+the stored WGS phase, which may itself contain errors.}
+\label{fig:rice-phasing}
+\end{figure}
+
+\FloatBarrier
 \subsection{Joint phasing and imputation of array genotypes}
 
 For an unphased array, the same diploid recursion incorporates missing
@@ -288,7 +342,7 @@ can therefore coexist with more extensive long-range phase error.
 
 \begin{figure}
 \centering
-\includegraphics[width=\linewidth]{figures/joint.pdf}
+\plotfile{joint}
 \caption{\textbf{Joint inference from unphased simulated arrays.}
 We evaluated 50 French Canadian diploids with chromosome 20 allele
 counts at 24,805 markers. Rank-four conserving \tsls{} inference
@@ -319,6 +373,7 @@ left and right arms.}
 \label{tab:rice}
 \small
 \setlength{\tabcolsep}{4pt}
+\IfFileExists{figures/rice-rows.tex}{%
 \begin{tabular}{llrrrrrr}
 \toprule
 & & & \multicolumn{2}{c}{Dosage RMSE} & \multicolumn{2}{c}{Centred $r^2$} & \\
@@ -326,9 +381,22 @@ left and right arms.}
 Input & Arm & $n$ & \tsls{} & Beagle & \tsls{} & Beagle & RMSE contrast \\
 \midrule
 \input{figures/rice-rows.tex}
-\end{tabular}
+\end{tabular}%
+}{\placeholder{40mm}{Run make to generate this table}{rice-rows.tex}}
 \end{table}
 
+\begin{figure}[htbp]
+\centering
+\placeholder{68mm}{Figure in preparation}{Measured HDRA versus synthetic array genotypes}
+\caption{\textbf{Joint inference from rice arrays.}
+Within each method, we compare hidden dosage error and phase
+agreement for the same 50 accessions at the first 100,000 retained
+sites per arm. Both inputs use the same array markers. Phase comparisons
+use only links informative in both inputs.}
+\label{fig:rice-joint}
+\end{figure}
+
+\FloatBarrier
 \section{Discussion}
 
 The value of a copying path depends on the biological question.
@@ -425,7 +493,7 @@ even before considering the accuracy of imputation between markers.
 
 \begin{figure}
 \centering
-\includegraphics[width=\linewidth]{figures/assays.pdf}
+\plotfile[0.37\linewidth]{assays}
 \caption{\textbf{Completeness and agreement of measured rice array genotypes.}
 Each bar summarises 50 paired accessions in the first 10,000 sites of
 one chromosome arm (L, left and R, right). Missingness uses all expected

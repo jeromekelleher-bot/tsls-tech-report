@@ -119,3 +119,14 @@ and 1,000 donors only. It includes 33 stage timings and 90 primary quality
 rows. All nine paired score files matched the previous VM byte for byte.
 Keep these provisional CSVs separate from manuscript inputs while the
 larger panels run. At 11:39 UTC 102 of 446 stages were complete.
+
+### Manuscript editing checkpoint • 19 December, 11:49 UTC
+
+PR 4 supports direct LaTeX editing without generated assets. A clean
+offline make build produced six data figures, two tables and four labelled
+rice placeholders for matching, phased imputation, dense phasing and
+joint inference. Both builds resolved references. All 52 tests passed.
+Keep paper.tex available for the user's parallel edits. Check upstream
+and coordinate manuscript integration before replacing placeholders.
+The pinned queue remains active with its own local aggregates. No new
+timing rows entered the paper at this checkpoint.

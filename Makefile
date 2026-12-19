@@ -9,7 +9,7 @@ figures/viterbi.pdf figures/imputation.pdf figures/rice.pdf figures/joint.pdf fi
 TABLES := figures/rice-rows.tex figures/quality-rows.tex
 
 paper.pdf: paper.tex paper.bib $(FIGURES) $(TABLES)
-	latexmk -pdf -interaction=nonstopmode -halt-on-error paper.tex
+	latexmk -g -pdf -interaction=nonstopmode -halt-on-error paper.tex
 
 figures: $(FIGURES)
 

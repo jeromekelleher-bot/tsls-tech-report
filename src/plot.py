@@ -12,6 +12,7 @@ SOURCE = Path("plot_data")
 OUTPUT = Path("figures")
 COLOURS = {"tsls": "tab:blue", "beagle": "tab:orange"}
 TASKS = [
+    "rice-joint",
     "viterbi",
     "imputation",
     "phasing",
@@ -315,6 +316,55 @@ def assays():
     return fig
 
 
+def rice_joint():
+    rows = [
+        r
+        for r in load("contrasts", "rice-joint")
+        if r["stratum"] == r["group"] == "all"
+    ]
+    arms = sorted({r["arm"] for r in rows})
+    assert len(arms) == 4 and len(rows) == 8
+    fig, axes = plt.subplots(1, 2, figsize=(7, 3.3), layout="constrained")
+    for ax, key, label, factor in zip(
+        axes,
+        ("delta_rmse", "delta_ser"),
+        ("Dosage RMSE difference", "Switch difference (pp)"),
+        (1, 100),
+    ):
+        style(ax, label)
+        ax.axhline(0, lw=0.8, color="0.35", ls="--")
+        for j, (method, colour) in enumerate(COLOURS.items()):
+            for i, arm in enumerate(arms):
+                (row,) = [r for r in rows if r["arm"] == arm and r["method"] == method]
+                x = i + (j - 0.5) * 0.24
+                if row[key]:
+                    if row.get(key + "_low"):
+                        ax.vlines(
+                            x,
+                            factor * float(row[key + "_low"]),
+                            factor * float(row[key + "_high"]),
+                            color=colour,
+                        )
+                    ax.scatter(
+                        x,
+                        factor * float(row[key]),
+                        color=colour,
+                        marker="s" if j else "o",
+                        label=("Beagle" if j else "tsls") if i == 0 else None,
+                    )
+                elif j == 0 and not any(r[key] for r in rows if r["arm"] == arm):
+                    ax.text(i, 0, "NA", ha="center", va="bottom", color="0.35", fontsize=9)
+        ax.set_xticks(range(4), [a[3] + a[5].upper() for a in arms])
+        ax.set_xlim(-0.5, 3.5)
+    fig.legend(
+        *axes[0].get_legend_handles_labels(),
+        loc="outside upper center",
+        frameon=False,
+        ncol=2,
+    )
+    return fig
+
+
 def quality_table():
     rows = {
         (r["task"], r["method"]): r
@@ -403,6 +453,8 @@ def main(names):
             fig = matching()
         elif task == "rice":
             fig = rice_imputation()
+        elif task == "rice-joint":
+            fig = rice_joint()
         else:
             fig = scaling(task)
         fig.savefig(OUTPUT / f"{task}.pdf", metadata={"CreationDate": None})

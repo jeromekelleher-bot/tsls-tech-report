@@ -396,14 +396,22 @@ Input & Arm & $n$ & \tsls{} & Beagle & \tsls{} & Beagle & RMSE contrast \\
 }{\placeholder{40mm}{Run make to generate this table}{rice-rows.tex}}
 \end{table}
 
+Across the four rice arms, the change in dosage RMSE from synthetic to measured arrays
+ranged from $0.0104$ to $0.0207$ for \tsls{} and from $0.0008$ to $0.0060$
+for Beagle in the first 100,000 retained sites per arm
+(Figure~\ref{fig:rice-joint}).
+
 \begin{figure}[htbp]
 \centering
-\placeholder{68mm}{Figure in preparation}{Measured HDRA versus synthetic array genotypes}
+\plotfile{rice-joint}
 \caption{\textbf{Joint inference from rice arrays.}
 Within each method, we compare hidden dosage error and phase
 agreement for the same 50 accessions at the first 100,000 retained
 sites per arm. Both inputs use the same array markers. Phase comparisons
-use only links informative in both inputs.}
+use only links informative in both inputs.
+Differences are measured minus synthetic. Switch differences use percentage points. Intervals show the central 95\% of defined paired bootstrap estimates.
+Only 3R had informative links (four), with a defined rate in
+9,494 of 10,000 resamples. NA denotes no informative links. All batches ran pinned to distinct cores under concurrent load.}
 \label{fig:rice-joint}
 \end{figure}
 

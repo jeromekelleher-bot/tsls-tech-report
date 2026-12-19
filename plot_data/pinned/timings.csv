@@ -246,6 +246,7 @@ replay/sc2ts-input-wgs-penalty-3-legacy-release-offset-32-queries-10,ip-172-31-1
 replay/sc2ts-input-wgs-penalty-3-legacy-release-offset-42-queries-10,ip-172-31-15-25,parallel,46,8,28,1797692262.8080485,1797692961.279281,698.44,7554.13671875,698.37,,,,,,,,,,,,
 replay/sc2ts-input-wgs-penalty-3-legacy-release-offset-52-queries-10,ip-172-31-15-25,parallel,46,8,28,1797692962.0942752,1797693940.5479012,978.43,11337.0546875,978.36,,,,,,,,,,,,
 replay/sc2ts-input-wgs-penalty-3-legacy-release-offset-62-queries-10,ip-172-31-15-25,parallel,46,8,28,1797693943.485634,1797695013.7536945,1070.24,6003.73828125,1070.15,,,,,,,,,,,,
+replay/sc2ts-input-wgs-penalty-3-legacy-release-offset-72-queries-10,ip-172-31-15-25,parallel,46,8,28,1797695015.1817803,1797696088.6657894,1073.46,7371.34765625,1073.3300000000002,,,,,,,,,,,,
 replay/sc2ts-input-wgs-penalty-4-legacy-release-offset-0-queries-3,ip-172-31-15-25,parallel,46,41,12,1797681833.352143,1797682501.5413136,668.16,8229.41015625,668.05,,,,,,,,,,,,
 replay/sc2ts-input-wgs-penalty-4-legacy-release-offset-12-queries-10,ip-172-31-15-25,parallel,46,16,28,1797691128.3250139,1797691961.240636,832.89,9939.26171875,832.85,,,,,,,,,,,,
 replay/sc2ts-input-wgs-penalty-4-legacy-release-offset-22-queries-10,ip-172-31-15-25,parallel,46,16,28,1797691962.6794457,1797693528.4681635,1565.76,9362.92578125,1565.6200000000001,,,,,,,,,,,,

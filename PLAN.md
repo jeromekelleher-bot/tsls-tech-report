@@ -419,3 +419,11 @@ admissions. The previous two coordinators finish their own jobs and
 retain their locks and transfer markers. Never restart those launchers
 alongside the adaptive controller. Inspect adaptive.log, utilisation.csv
 and the worker receipts before resuming. Exclude all retired sc2ts jobs.
+
+At 17:15 UTC tsls-adaptive took over with 228 of 412 stages complete.
+All 14 inherited pins remained live. Seven new rice matching jobs
+brought the host to 27 workers at 17:17, including five model workers
+and the release pilot. Memory pressure and OOM counters were unchanged.
+Use data/work/ram/check-active.py with the ram/env environment to check
+current capacity. The VM-only transfer snapshots are in ram/transfer-*.json.
+Leave tsls-results.timer active for half-hourly aggregate checkpoints.

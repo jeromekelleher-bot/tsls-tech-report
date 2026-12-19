@@ -112,3 +112,8 @@ cross-references and clipping. Trace quantitative statements to a result
 table or cited source. Distinguish measured, reproduced, inherited and
 unverified results in the handoff. Report what was pushed and what remains
 only on the disposable VM.
+
+- **Issue 12 (19 December)** adds a separate copying-model sensitivity
+  analysis. Follow PROTOCOL.md for rates, diagnostics and paired contrasts.
+  Keep all primary settings and results unchanged. Do not select a rate
+  on the evaluation targets.

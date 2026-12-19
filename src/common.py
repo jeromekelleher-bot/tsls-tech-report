@@ -29,8 +29,11 @@ class Panel:
 
     @property
     def rho(self):
+        return self.switch_probability(1.0)
+
+    def switch_probability(self, rate):
         distances = np.diff(self.cm, prepend=self.cm[0])
-        return -np.expm1(-400 * distances / self.ts.num_samples)
+        return -np.expm1(-400 * distances * rate / self.ts.num_samples)
 
     @property
     def dosage(self):

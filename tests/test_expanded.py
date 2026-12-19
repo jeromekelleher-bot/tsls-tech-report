@@ -157,3 +157,73 @@ class TestExpanded:
         for row in rows:
             expected = 0 if row["group"] == "unrelated" else 0.5
             assert row["delta_mae"] == pytest.approx(expected)
+
+    def test_model_cell(self, panel, tmp_path):
+        runner = CliRunner()
+        baseline = tmp_path / "10-all-masked"
+        cell = tmp_path / "10-all-masked-tree_nodes-rate0.3"
+        args = ["--key", "test", "--task", "imputation", "--pairs", "2"]
+        result = runner.invoke(
+            expanded.main, ["tsls", "10", str(baseline), *args], catch_exceptions=False
+        )
+        assert result.exit_code == 0
+        (baseline / "imputation-tsls.done").touch()
+        result = runner.invoke(
+            expanded.main,
+            [
+                "study",
+                "10",
+                str(cell),
+                *args,
+                "--model",
+                "tree_nodes",
+                "--rate",
+                "0.3",
+                "--baseline",
+                str(tmp_path),
+            ],
+            catch_exceptions=False,
+        )
+        assert result.exit_code == 0
+        rows = json.loads((cell / "imputation-study.json").read_text())
+        assert len(rows) == 5
+        assert rows[0]["model"] == "tree_nodes" and rows[0]["rate"] == 0.3
+        assert not rows[0]["reused"]
+        assert rows[0]["rmse"] >= 0
+
+    def test_paired_model_scores(self, panel, tmp_path, monkeypatch):
+        panel = replace(panel, arm="rice")
+        folder = tmp_path / "rice-all-masked"
+        folder.mkdir()
+        (folder / "imputation-tsls.done").touch()
+        base = dict(
+            arm="rice", n=10, sites=6, pairs=2, rank=4, real=False, task="imputation"
+        )
+        expanded.save_json(
+            folder / "imputation-tsls.json", {**base, "model": "tree_nodes"}
+        )
+        truth = panel.truth.astype(float)
+        np.savez(
+            folder / "imputation-tsls.npz",
+            probabilities=1 - truth,
+            dosage=2 - panel.dosage,
+        )
+        monkeypatch.setattr(
+            expanded,
+            "predict",
+            lambda *args, **kwargs: dict(probabilities=truth, dosage=panel.dosage),
+        )
+        monkeypatch.setattr(expanded, "frequencies", lambda *args: np.full(6, 0.2))
+        monkeypatch.setattr(expanded, "groups", lambda p, r: [("all", p, r)])
+        expanded.model_scores(
+            panel,
+            tmp_path,
+            {**base, "model": "conserving", "rate": 1},
+            "test",
+            None,
+            tmp_path,
+        )
+        row = json.loads((tmp_path / "imputation-study.json").read_text())[0]
+        assert row["delta_rmse"] < 0
+        assert row["delta_rmse_high"] <= 0
+        assert row["comparator"] == "tree_nodes"

@@ -238,3 +238,21 @@ Peak concurrency rose from 15 to 17. At the end 16 workers had
 334 GiB of combined limits. Keep the 340 GiB ceiling. Local
 data/work/ram/report.py counts the separate control slot alongside
 the main series in samples.csv. The host totals include both throughout.
+
+### Issue 12, 19 December
+The user requested the copying-model study. Keep the 456-stage queue
+and its frozen worker files intact. Use a separate fingerprint and
+verify the seven saved imputation baselines before reusing them.
+Existing nominal runs suggest about 9 CPU hours plus scoring and
+posterior diagnostics. Reserve CPU 47 outside both existing pools,
+with a 12 GiB cap in addition to the 340 GiB ceiling for those pools.
+This leaves over 17 GiB for the host even at simultaneous hard caps.
+
+For issue 12, use the separate model schedule with --models-from
+pointing to the original pinned series and --model-cpu 47. The 102
+stages comprise 34 imputation evaluations (including three rescores),
+30 dense Viterbi runs and 38 posterior diagnostics. The latter follow
+the main grid because they may dominate time and memory. Holding
+both full compressed matrices exceeded 12 GiB on a 10,000-donor
+single-query test. Sequential extraction succeeded at about 9.8 GiB
+peak for that query. Keep any failing settings visible for review.

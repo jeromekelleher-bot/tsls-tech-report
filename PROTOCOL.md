@@ -148,3 +148,38 @@ with unchanged limits. For future whole-arm rice solves, size the limits
 by arm and solver. For Viridian penalties 3 and 4 use 28 GiB and retry
 the two failed batches with unchanged query ranges. No completed result
 needs a rerun. Record the cap and overlap as before.
+
+### Copying-model sensitivity (issue 12, 19 December)
+
+Use the original ordered 50 diploids and original observations in each
+species. On the Canadian 100, 1,000 and 10,000 panels, compare tree_nodes
+and conserving at hazard multipliers 0.1, 0.3, 1, 3 and 10. Multiply
+the exponent before converting to probability. Score phased imputation
+at hidden sites overall and by donor MAF with the existing paired
+bootstrap. Use dense Viterbi queries for parent changes, changes where
+the old parent disappears, and mismatches. Reuse nominal conserving
+imputation. Describe the entire grid without choosing a rate or comparing
+raw likelihoods. Mark nominal all_nodes odds using the same map. If
+the active count varies by more than 1% of its median across sites,
+also run nominal all_nodes on that Canadian panel. This operational
+threshold is fixed before inspecting state counts.
+
+For rice change only tree_nodes to conserving on the four synthetic
+100,000-site imputation prefixes. Pair conserving minus tree_nodes for
+RMSE and centred r-squared and retain Beagle as the existing reference.
+Do not extend the experiment to phasing or joint inference.
+
+Record the distribution of active counts and total-to-active ratios.
+Measure posterior mass lost from the active set between consecutive
+sites under masked imputation, summed per haplotype then averaged,
+and compare with the sum of switch probabilities. Use the same
+site order for dense path departures. Keep these diagnostics and
+the sweep separate from primary speed measurements.
+
+The Canadian active counts span 198–199, 1,980–1,997 and
+18,969–19,094 respectively. All ranges fall below the threshold.
+Use mean switch odds per destination site (exclude the initial site)
+as the horizontal coordinate, computing the all_nodes reference
+directly from the nominal map and total node count. The posterior
+diagnostic covers all 30 Canadian conditions and both models at the
+nominal rate on the four rice prefixes.

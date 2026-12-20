@@ -540,7 +540,7 @@ for Beagle in the first 100,000 retained sites per arm
 \caption{\textbf{Dense phasing in rice.}
 The comparison uses dense WGS genotypes from the same 50 accessions
 at the first 100,000 retained sites on each arm. We assess phase inferred by \tsls{} and Beagle against
-the stored WGS phase, which may itself contain errors.
+the stored WGS phase, which was inferred by SHAPEIT5 and may itself contain errors.
 Intervals for switch error use 10,000 paired diploid resamples. All batches ran pinned to distinct cores under concurrent load.}
 \label{fig:rice-phasing}
 \end{figure}
@@ -631,9 +631,11 @@ retained sites per arm and shows how much accuracy each method loses when
 measured calls replace synthetic ones. Dosage RMSE rose by 0.0104 to 0.0207
 for \tsls{} and by 0.0008 to 0.0060 for Beagle. The paired 95\% intervals
 excluded zero except for Beagle on 2R. With synthetic arrays neither method
-was better on every arm. With measured arrays Beagle had lower RMSE on all
-four, by 0.0059 to 0.0133, and every paired interval excluded zero.
-We do not compare phase here. The two inputs had no informative
+was better on every arm. With measured arrays Beagle agreed more closely with
+the WGS genotypes on all four, with RMSE lower by 0.0059 to 0.0133, and every
+paired interval excluded zero. Some of these genotypes were probably
+themselves imputed (Section~\ref{sec:data}), so we treat this difference
+between methods as provisional. We do not compare phase here. The two inputs had no informative
 heterozygote links in common on three arms and only four on 3R.
 
 \begin{figure}[htbp]
@@ -667,8 +669,8 @@ mutation counts by design. Estimating daily matching cost would require
 the distribution of incoming samples and the number of passes per sample.
 For prediction, the small
 differences in dosage accuracy varied in direction across the 10,000-site
-measured rice windows, but Beagle was more accurate in all four 100,000-site
-windows. These comparisons describe two configured workflows and
+measured rice windows, but Beagle agreed more closely with the WGS genotypes
+in all four 100,000-site windows. These comparisons describe two configured workflows and
 cannot isolate the effect of using a genealogy.
 
 In the Canadian simulation, the choice of copying model changed dosage error by
@@ -683,8 +685,13 @@ reflects these choices.
 
 The simulated genealogy is known and the site selection favours
 variants already segregating in ten haplotypes. The 50 targets give
-little information about the rarest alleles. In rice, the WGS phase
-used for evaluation is itself inferred, and the short array windows
+little information about the rarest alleles. In rice, SHAPEIT5 inferred the
+WGS phase used for evaluation, so phase comparisons measure agreement with
+another statistical method. The WGS genotypes have no missing calls and
+some were probably imputed from the same accessions that serve as donors.
+SHAPEIT5 and Beagle both copy from observed haplotypes, so errors in the
+imputed calls could favour Beagle over \tsls{}. We cannot measure this effect
+without the calls made before phasing. The short array windows also
 contain few informative heterozygotes. Neither the rice accuracy
 estimates nor the resource measurements establish performance on
 whole chromosome arms.
@@ -945,6 +952,7 @@ Total weight of the genotypes & \texttt{Genealogy.conserving\_sum\_genoWeight} \
 \end{table}
 
 \subsection{Reference panels and targets}
+\label{sec:data}
 
 \paragraph{Simulated human data.}
 We use chromosome 20 from the published French Canadian simulation
@@ -973,6 +981,14 @@ markers with measured HDRA genotypes. Uncalled assayed sites remain
 outside the hidden-site score. A sensitivity analysis excludes the
 same nine accessions with a close donor match in a chromosome 2 screen,
 using the predictions from the full batch.
+
+The WGS haplotypes were phased with SHAPEIT5 \cite{shapeit} before we
+received them. None of the 19,035 accessions has a missing call at any of the
+5,307,815 sites on the two chromosomes. Sequencing rarely yields complete
+calls, so missing genotypes were probably imputed during or before
+phasing. The files do not record which calls were observed, and we score
+all of them. Dosage scores do not depend on the phase of the target, but
+both methods use donors phased in this way.
 
 For Beagle we interpolated a genetic map from nested association mapping
 (NAM) crossover events (\url{https://doi.org/10.6084/m9.figshare.31881931}).
@@ -1105,7 +1121,7 @@ phase changes between consecutive jointly heterozygous calls within an
 individual and region. Dividing by the number of such links gives the
 switch error rate. Within allele frequency classes, each link belongs to
 the class of its later heterozygote. A global exchange of homologues leaves the score
-unchanged. In rice this measures disagreement with stored WGS phase,
+unchanged. In rice this measures disagreement with the phase inferred by SHAPEIT5,
 whereas simulation provides known phase.
 
 A single reversed heterozygote between otherwise correctly oriented

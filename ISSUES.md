@@ -17,6 +17,13 @@ their consequences and any work that can continue independently.
   chr_2.conca.bcf and chr_3.conca.bcf files. The BCF headers identify
   SHAPEIT5 but do not establish a public source. Local runs can proceed.
   An external reader needs access to the exact starting files.
+- **Rice genotypes before phasing, 20 December 2026.** Please ask for the
+  calls made before phasing for the 50 paired accessions. The BCFs come from
+  SHAPEIT5 phase_rare v1.1 and have no missing calls at any site, so some
+  truth genotypes were probably imputed. The headers omit any earlier steps.
+  With the original calls we can score only observed genotypes from saved
+  predictions. Until then the rice differences between methods are
+  provisional, and rice phase scores measure agreement with SHAPEIT5.
 
 ## Resolved
 

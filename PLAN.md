@@ -450,3 +450,15 @@ three verified fixture files to ram/retry-fixture the rerun pushed
 8db5e4c. Check the separate model and viral admission gates if host
 availability stays below 152 GiB. Their queues may wait for RAM as the
 new rice jobs grow.
+
+### 20 December • 13:42 UTC
+
+344 primary stages complete. The Canadian runs are finished. The
+remaining primary work comprises 52 rice matching batches and 16 rice
+solve, score and contrast stages. Both viral engines finished all 640
+matches combined and PR 23 has the figure. PRs 21 and 22 cover joint
+inference and dense phasing through 100,000 donors. The 2R imputation
+retry succeeded. The model pool finished with 94 successes and eight
+confirmed rice posterior OOMs. Run src/retry_posterior.py against the
+frozen model checkout. Check data/work/ram/posterior.log and preserve
+posterior-first/ evidence. Keep the primary controller running.

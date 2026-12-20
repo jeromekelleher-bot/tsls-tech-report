@@ -291,3 +291,13 @@ visible. Record the successful attempt's actual limit and elapsed time
 in the timing table. This excludes failed attempts from reported timings
 and can affect comparisons through contention and cache reuse. It changes
 neither scientific inputs nor the set of comparisons.
+
+### Rice posterior retries on 20 December
+
+All eight rice posterior runs reached the 24 GiB worker limit. Verify
+the individual scope OOM records and retain the original logs. Retry
+each once on reserved model CPU 15 with an 80 GiB cap, one at a time,
+requiring at least 160 GiB available and zero ten-second memory pressure
+at admission. This replaces the earlier 128 GiB additional reservation
+for these retries. Keep the same frozen inputs, workers and measurements.
+Report the successful timing separately from the failed attempt.

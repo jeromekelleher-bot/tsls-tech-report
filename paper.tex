@@ -211,9 +211,10 @@ Both engines used the same 80 queries, with $k=4$ and $\mu=0.0125$.}
 \label{fig:matching}
 \end{figure}
 
-On dense rice WGS, \tsls{} matched samples to ancestors 19.7 to 24.3
-times faster than \texttt{tsinfer} 0.5.1 across the four arms
-(Figure~\ref{fig:rice-matching}). The engines agreed in score for all
+On dense rice WGS, mean matching times per query across the four arms were
+262.9 to 430.4 seconds for \texttt{tsinfer} 0.5.1 and 12.3 to 21.6 seconds
+for \tsls{} (Figure~\ref{fig:rice-matching}), a speedup of 19.7 to 24.3
+times. The engines agreed in score for all
 400 queries. Mean traceback memory per query was 11.6 to 13.1 times smaller
 with \tsls{}. To limit computation, we report the array comparisons for
 prefixes of the original query order. The prefix length varies by arm and input.
@@ -229,13 +230,13 @@ $d_j$ in Morgans between consecutive sites on the nested association mapping
 (NAM) map. The mismatch probability is $\mu=10^{-20}$.
 Both engines used the same ancestor checkpoint and query order on each
 rice arm.
-Speedup is the total \texttt{tsinfer} 0.5.1 matching time divided by the
-total \tsls{} matching time over identical queries, excluding index
-construction. Memory reduction is the mean traceback allocation per query
-reported by \texttt{tsinfer} 0.5.1 divided by the mean for \tsls{}. It leaves
+Points show means per query on logarithmic scales, and grey labels divide
+\texttt{tsinfer} by \tsls{}. Matching time excludes index construction.
+Traceback memory is the allocation reported by the matcher. It leaves
 out the index and the ARG. Filled points show complete comparisons. Open points are
-partial comparisons. Labels below each arm give completed queries
-relative to the original plan of 1,000 across all arms and inputs.}
+partial comparisons and average the completed queries. Labels below each arm
+give completed queries relative to the original plan of 1,000 across all
+arms and inputs.}
 \label{fig:rice-matching}
 \end{figure}
 
@@ -260,7 +261,7 @@ $5.9\times10^{-7}$. The constant rate uses 0.01 in every interval.
 Points show means per query on logarithmic scales, measured as in
 Figure~\ref{fig:rice-matching}. Grey labels divide \texttt{tsinfer} by
 \tsls{}. Counts give completed and planned queries. Open points are
-provisional and average only the queries completed so far.}
+partial comparisons and average the completed queries.}
 \label{fig:rice-parameters}
 \end{figure}
 

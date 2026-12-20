@@ -1,6 +1,7 @@
 import threading
 
 import model_pool
+import retry_posterior
 import schedule
 
 
@@ -39,3 +40,18 @@ class TestModelPool:
         model_pool.dispatch(tmp_path, jobs, [], [3, 7], 112, 128)
         assert seen == {jobs[2].name: (3, 4, 2), jobs[3].name: (7, 4, 2)}
         assert (tmp_path / jobs[3].name).with_suffix(".failed").exists()
+
+
+class TestPosteriorAdmission:
+    def test_growth(self):
+        workers = {
+            15: ("chr2-left-t24-100000-masked-conserving-rate1", 10, 54),
+            23: ("chr3-left-t34-100000-masked-tree_nodes-rate1", 30, 42),
+            9: ("replay", 10, 24),
+        }
+        assert retry_posterior.room(228, workers) == 80
+        assert retry_posterior.room(227, workers) < retry_posterior.LIMIT
+
+    def test_no_credit_for_usage_above_reserve(self):
+        workers = {15: ("chr2-left-t24-100000-masked-conserving-rate1", 65, 66)}
+        assert retry_posterior.room(120, workers) == 80

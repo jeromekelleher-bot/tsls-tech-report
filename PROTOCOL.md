@@ -317,3 +317,11 @@ Run up to three posterior retries concurrently on distinct model cores
 with the same 80 GiB limits. Stagger launches and reserve headroom for
 growth and the live primary queue. Keep each original OOM record and
 allow one retry per failed stage. No scientific parameters change.
+
+The posterior pool uses model cores 15, 23 and 31. Stagger launches by
+at least 45 seconds. Require zero ten-second memory pressure and reserve
+80 GiB for a new worker plus 40 GiB for host and scoring. Allow running
+posterior workers to grow to 80 GiB (60 GiB for 2L given its observed
+54.2 GiB peak), and other workers to grow to 75% of their observed
+cgroup peak. Never credit RAM already in use above these estimates.
+Hard limits may sum to more than physical RAM.

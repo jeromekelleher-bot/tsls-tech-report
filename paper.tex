@@ -212,9 +212,12 @@ are provisional.
 \centering
 \plotfile[0.4\linewidth]{rice-matching-draft}
 \caption{\textbf{Matching rice samples to ancestors (draft).}
+Column headings give the HMM parameters, which are the same for all three
+inputs. The recombination probability is $r_j=(1-e^{-2d_j})/2$ for distance
+$d_j$ in Morgans between consecutive sites on the nested association mapping
+(NAM) map. The mismatch probability is $\mu=10^{-20}$.
 Both engines used the same ancestor checkpoint and query order on each
-rice arm, with the nested association mapping (NAM) map and mismatch
-probability $10^{-20}$.
+rice arm.
 Speedup is the total \texttt{tsinfer} 0.5.1 matching time divided by the
 total \tsls{} matching time over identical queries, excluding index
 construction. Filled points show complete comparisons. Open points are

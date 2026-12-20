@@ -162,8 +162,8 @@ def scaling(task):
 def rice_matching():
     with (SOURCE / "pinned/derived/rice_matching.csv").open() as stream:
         rows = [r for r in csv.DictReader(stream) if r["analysis"] == "primary"]
-    fig, axes = plt.subplots(1, 3, figsize=(9, 3.65), sharey=True)
-    fig.subplots_adjust(left=0.085, right=0.985, bottom=0.26, top=0.76, wspace=0.16)
+    fig, axes = plt.subplots(1, 3, figsize=(9, 3.85), sharey=True)
+    fig.subplots_adjust(left=0.085, right=0.985, bottom=0.25, top=0.72, wspace=0.16)
     fig.text(
         0.085,
         0.91,
@@ -175,7 +175,7 @@ def rice_matching():
     fig.text(
         0.985,
         0.91,
-        "DRAFT    /    NAM map    /    mismatch 10⁻²⁰",
+        "DRAFT",
         ha="right",
         color="#526879",
         fontsize=9,
@@ -185,8 +185,18 @@ def rice_matching():
     ):
         style(ax, "")
         ax.set_ylim(0, max(82, 15 + max(float(r["speedup"] or 0) for r in rows)))
-        ax.set_title(title, fontsize=11, loc="left")
         group = [r for r in rows if r["input"] == kind]
+        ((recombination, mismatch),) = {(r["map"], r["mismatch"]) for r in group}
+        recombination = {"nam": "NAM map"}[recombination]
+        exponent = mismatch.removeprefix("1e")
+        ax.set_title(
+            rf"$r$: {recombination},  $\mu$ = $\mathbf{{10^{{{exponent}}}}}$",
+            fontsize=12,
+            weight="bold",
+            loc="left",
+            pad=20,
+        )
+        ax.text(0, 1.03, title, transform=ax.transAxes, fontsize=9.5, color="#526879")
         ax.set_xticks(
             range(4),
             [f"{r['arm']}\n{r['completed']}/{r['planned']}" for r in group],

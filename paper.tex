@@ -202,13 +202,30 @@ as the corresponding unpruned match. The engines used the same
 \label{fig:matching}
 \end{figure}
 
+On dense rice WGS, \tsls{} matched samples to ancestors 19.7 to 24.3
+times faster than \texttt{tsinfer} 0.5.1 across the four arms
+(Figure~\ref{fig:rice-matching}). The engines agreed in score for all
+400 queries. Mean traceback memory per query was 11.6 to 13.1 times smaller
+with \tsls{}. Most of the array comparisons are incomplete, so their ratios
+are provisional.
+
 \begin{figure}[htbp]
 \centering
-\placeholder{46mm}{Figure in preparation}{Dense WGS, masked WGS and measured HDRA}
-\caption{\textbf{Matching rice samples to ancestors.}
-The planned comparison uses the same ancestor checkpoint and query
-order for \texttt{tsinfer} 0.5.1 and \tsls{} on each rice arm.
-Matching time per query excludes index construction.}
+\plotfile[0.67\linewidth]{rice-matching-draft}
+\caption{\textbf{Matching rice samples to ancestors (draft).}
+Column headings give the HMM parameters, which are the same for all three
+inputs. The recombination probability is $r_j=(1-e^{-2d_j})/2$ for distance
+$d_j$ in Morgans between consecutive sites on the nested association mapping
+(NAM) map. The mismatch probability is $\mu=10^{-20}$.
+Both engines used the same ancestor checkpoint and query order on each
+rice arm.
+Speedup is the total \texttt{tsinfer} 0.5.1 matching time divided by the
+total \tsls{} matching time over identical queries, excluding index
+construction. Memory reduction is the mean traceback allocation per query
+reported by \texttt{tsinfer} 0.5.1 divided by the mean for \tsls{}. It leaves
+out the index and the ARG. Filled points show complete comparisons. Open points are
+provisional and cover only the queries completed so far. Labels below
+each arm count completed and planned queries (593 of 1,000 overall).}
 \label{fig:rice-matching}
 \end{figure}
 

@@ -14,9 +14,8 @@ For the illustrated draft, also install uv and GNU Make 4.3 or later.
 Run `make` for paper.pdf, `make figures` for the data figures or
 `uv run --locked python src/plot.py joint` for a single figure. The build
 uses only committed sources and plot_data/ after the environment is synced.
-Four rice comparisons are marked “Figure in preparation” until paired
-results are reviewed. These boxes are explicit in paper.tex so stale
-plots from earlier cohorts cannot appear in their place.
+The rice ancestor matching figure is a draft. Open points mark arms whose
+paired queries are incomplete, so treat those speedups as provisional.
 
 Run `make test` for the quick suite including the historical engine.
 

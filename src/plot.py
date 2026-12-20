@@ -27,6 +27,7 @@ TASKS = [
     "joint",
     "matching",
     "rice-matching-draft",
+    "rice-parameters",
     "rice",
     "rice-phasing",
     "assays",
@@ -162,66 +163,173 @@ def scaling(task):
 def rice_matching():
     with (SOURCE / "pinned/derived/rice_matching.csv").open() as stream:
         rows = [r for r in csv.DictReader(stream) if r["analysis"] == "primary"]
-    fig, axes = plt.subplots(1, 3, figsize=(9, 3.65), sharey=True)
-    fig.subplots_adjust(left=0.085, right=0.985, bottom=0.26, top=0.76, wspace=0.16)
+    fig, axes = plt.subplots(2, 3, figsize=(9, 6), sharex="col", sharey="row")
+    fig.subplots_adjust(
+        left=0.095, right=0.985, bottom=0.165, top=0.82, wspace=0.16, hspace=0.14
+    )
     fig.text(
-        0.085,
-        0.91,
+        0.095,
+        0.94,
         "Rice ancestor matching",
         fontsize=15,
         weight="bold",
         color="#19334a",
     )
-    fig.text(
-        0.985,
-        0.91,
-        "DRAFT    /    NAM map    /    mismatch 10⁻²⁰",
-        ha="right",
-        color="#526879",
-        fontsize=9,
-    )
-    for ax, kind, title in zip(
-        axes, ["wgs", "masked", "hdra"], ["Dense WGS", "Masked WGS", "Measured HDRA"]
-    ):
-        style(ax, "")
-        ax.set_ylim(0, max(82, 15 + max(float(r["speedup"] or 0) for r in rows)))
-        ax.set_title(title, fontsize=11, loc="left")
+    fig.text(0.985, 0.94, "DRAFT", ha="right", color="#526879", fontsize=9)
+    metrics = [
+        ("speedup", "Matching speedup (fold)"),
+        ("traceback_ratio", "Traceback memory\nreduction (fold)"),
+    ]
+    inputs = [("wgs", "Dense WGS"), ("masked", "Masked WGS"), ("hdra", "Measured HDRA")]
+    for col, (kind, title) in enumerate(inputs):
         group = [r for r in rows if r["input"] == kind]
-        ax.set_xticks(
+        ((recombination, mismatch),) = {(r["map"], r["mismatch"]) for r in group}
+        recombination = {"nam": "NAM map"}[recombination]
+        exponent = mismatch.removeprefix("1e")
+        top = axes[0, col]
+        top.set_title(
+            rf"$r$: {recombination},  $\mu$ = $\mathbf{{10^{{{exponent}}}}}$",
+            fontsize=12,
+            weight="bold",
+            loc="left",
+            pad=20,
+        )
+        top.text(0, 1.03, title, transform=top.transAxes, fontsize=9.5, color="#526879")
+        for ax, (key, label) in zip(axes[:, col], metrics, strict=True):
+            style(ax, label if col == 0 else "")
+            ax.set_ylim(0, max(82, 15 + max(float(r[key] or 0) for r in rows)))
+            ax.set_xlim(-0.48, 3.48)
+            for i, r in enumerate(group):
+                if r["status"] == "pending":
+                    ax.text(i, 5, "Pending", ha="center", fontsize=8, color="#65778a")
+                    continue
+                y = float(r[key])
+                complete = r["status"] == "complete"
+                colour = "#006957" if complete else "#a65112"
+                ax.plot(
+                    i,
+                    y,
+                    "o",
+                    ms=7,
+                    mfc=colour if complete else "white",
+                    mec=colour,
+                    mew=1.5,
+                )
+                ax.text(i, y + 6, f"{y:.1f}×", ha="center", fontsize=9, color=colour)
+        axes[1, col].set_xticks(
             range(4),
             [f"{r['arm']}\n{r['completed']}/{r['planned']}" for r in group],
             fontsize=9,
         )
-        ax.set_xlim(-0.48, 3.48)
-        for i, r in enumerate(group):
-            if r["status"] == "pending":
-                ax.text(i, 5, "Pending", ha="center", fontsize=8, color="#65778a")
-                continue
-            y = float(r["speedup"])
-            complete = r["status"] == "complete"
-            colour = "#006957" if complete else "#a65112"
-            ax.plot(
-                i,
-                y,
-                "o",
-                ms=7,
-                mfc=colour if complete else "white",
-                mec=colour,
-                mew=1.5,
-            )
-            ax.text(i, y + 6, f"{y:.1f}×", ha="center", fontsize=9, color=colour)
-    axes[0].set_ylabel("Matching speedup (fold)")
-    fig.text(
-        0.085,
-        0.067,
+    fig.align_ylabels(axes[:, 0])
+    notes = [
         "Filled points show complete arms for each input. Open points show partial results. Counts give paired queries completed / planned.",
-        fontsize=8.5,
+        "Ratios divide tsinfer 0.5.1 by tsls on the same queries. Times exclude indexing. Memory is the traceback each matcher reports.",
+    ]
+    for y, note in zip((0.048, 0.018), notes, strict=True):
+        fig.text(0.095, y, note, fontsize=8.5)
+    return fig
+
+
+def rice_parameters():
+    with (SOURCE / "pinned/derived/rice_matching.csv").open() as stream:
+        table = {
+            (r["input"], r["map"], r["mismatch"]): r
+            for r in csv.DictReader(stream)
+            if r["arm"] == "2L"
+        }
+    settings = [(m, mu) for m in ("nam", "constant") for mu in ("1e-20", "1e-8")]
+    positions = (0, 1, 2.5, 3.5)
+    inputs = [("wgs", "Dense WGS"), ("masked", "Masked WGS"), ("hdra", "Measured HDRA")]
+    engines = [
+        ("tsinfer", "tsinfer 0.5.1", "#a8326e", "s"),
+        ("tsls", "tsls", COLOURS["tsls"], "o"),
+    ]
+    metrics = [
+        ("s_per_query", "speedup", "Matching time\n(s / query)", (3, 3000)),
+        (
+            "traceback_mib_mean",
+            "traceback_ratio",
+            "Traceback memory\n(MiB / query)",
+            (10, 30000),
+        ),
+    ]
+    fig, axes = plt.subplots(2, 3, figsize=(9, 4.9), sharex="col", sharey="row")
+    fig.subplots_adjust(
+        left=0.125, right=0.985, bottom=0.165, top=0.86, wspace=0.1, hspace=0.1
     )
-    fig.text(
-        0.085,
-        0.025,
-        "Speedup divides total tsinfer 0.5.1 matching time by total tsls matching time on the same queries. Indexing is excluded.",
-        fontsize=8.5,
+    for col, (kind, title) in enumerate(inputs):
+        group = [table[kind, *setting] for setting in settings]
+        axes[0, col].set_title(title, fontsize=11, loc="left")
+        for ax, (key, ratio, label, limits) in zip(axes[:, col], metrics, strict=True):
+            style(ax, label if col == 0 else "")
+            ax.set_yscale("log")
+            ax.set_ylim(limits)
+            ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,g}"))
+            ax.yaxis.set_minor_formatter(NullFormatter())
+            ax.set_xlim(-0.4, 4.2)
+            ax.axvline(2, color="#b8c3cc", lw=0.8)
+            for x, r in zip(positions, group, strict=True):
+                ends = [float(r[f"{engine}_{key}"]) for engine, *_ in engines]
+                ax.plot([x, x], ends, color="#b8c3cc", lw=1.5, zorder=1)
+                ax.text(
+                    x + 0.09,
+                    np.sqrt(np.prod(ends)),
+                    f"{float(r[ratio]):.1f}×",
+                    va="center",
+                    fontsize=8.5,
+                    color="#526879",
+                )
+                for y, (_, _, colour, marker) in zip(ends, engines, strict=True):
+                    ax.plot(
+                        x,
+                        y,
+                        marker,
+                        ms=7,
+                        mfc=colour if r["status"] == "complete" else "white",
+                        mec=colour,
+                        mew=1.5,
+                    )
+        ax = axes[1, col]
+        ax.set_xticks(
+            positions,
+            [
+                f"$10^{{{r['mismatch'].removeprefix('1e')}}}$\n{r['completed']}/{r['planned']}"
+                for r in group
+            ],
+            fontsize=8.5,
+        )
+        for x, label in [(0.5, "$r$: NAM map"), (3, "$r$ = 0.01")]:
+            ax.text(
+                x,
+                -0.33,
+                label,
+                transform=ax.get_xaxis_transform(),
+                ha="center",
+                weight="bold",
+                fontsize=10,
+            )
+    axes[1, 0].annotate(
+        r"$\mu$",
+        (0, 0),
+        xycoords="axes fraction",
+        xytext=(-8, -14),
+        textcoords="offset points",
+        ha="right",
+        va="center",
+        fontsize=10,
+    )
+    fig.align_ylabels(axes[:, 0])
+    handles = [
+        plt.Line2D([], [], color=colour, marker=marker, ls="", ms=7, label=label)
+        for _, label, colour, marker in engines
+    ]
+    fig.legend(
+        handles=handles,
+        ncols=2,
+        frameon=False,
+        loc="upper right",
+        bbox_to_anchor=(0.99, 1),
     )
     return fig
 
@@ -377,22 +485,18 @@ def rice_phase():
             group = sorted(
                 (r for r in rows if r["method"] == method), key=lambda r: r["arm"]
             )
-            x = np.arange(4) + (j - 0.5) * 0.24
+            x = np.arange(4) + (j - 0.5) * 0.38
+            y = [100 * float(r[key]) for r in group]
+            ax.bar(x, y, 0.35, color=colour, label="Beagle" if j else "tsls")
             for pos, row in zip(x, group, strict=True):
                 if row.get(key + "_low"):
                     ax.vlines(
                         pos,
                         100 * float(row[key + "_low"]),
                         100 * float(row[key + "_high"]),
-                        color=colour,
+                        color="0.2",
+                        lw=1,
                     )
-            ax.scatter(
-                x,
-                [100 * float(r[key]) for r in group],
-                color=colour,
-                marker="s" if j else "o",
-                label="Beagle" if j else "tsls",
-            )
         ax.set_xticks(range(4), [a[3] + a[5].upper() for a in arms])
         ax.set_xlim(-0.5, 3.5)
         ax.set_ylim(bottom=0)
@@ -546,45 +650,40 @@ def assays():
 def rice_joint():
     rows = [
         r
-        for r in load("contrasts", "rice-joint")
-        if r["stratum"] == r["group"] == "all"
+        for r in load("quality", "rice-joint")
+        if r["task"] == "joint"
+        and r["stratum"] == r["group"] == "all"
+        and r["sites"] == "100000"
+        and r["rank"] == "4"
+        and r["pairs"] == "50"
     ]
-    arms = sorted({r["arm"] for r in rows})
-    assert len(arms) == 4 and len(rows) == 8
-    fig, axes = plt.subplots(1, 2, figsize=(7, 3.3), layout="constrained")
-    for ax, key, label, factor in zip(
-        axes,
-        ("delta_rmse", "delta_ser"),
-        ("Dosage RMSE difference", "Switch difference (pp)"),
-        (1, 100),
-    ):
-        style(ax, label)
-        ax.axhline(0, lw=0.8, color="0.35", ls="--")
-        for j, (method, colour) in enumerate(COLOURS.items()):
-            for i, arm in enumerate(arms):
-                (row,) = [r for r in rows if r["arm"] == arm and r["method"] == method]
-                x = i + (j - 0.5) * 0.24
-                if row[key]:
-                    if row.get(key + "_low"):
-                        ax.vlines(
-                            x,
-                            factor * float(row[key + "_low"]),
-                            factor * float(row[key + "_high"]),
-                            color=colour,
-                        )
-                    ax.scatter(
-                        x,
-                        factor * float(row[key]),
-                        color=colour,
-                        marker="s" if j else "o",
-                        label=("Beagle" if j else "tsls") if i == 0 else None,
-                    )
-                elif j == 0 and not any(r[key] for r in rows if r["arm"] == arm):
-                    ax.text(
-                        i, 0, "NA", ha="center", va="bottom", color="0.35", fontsize=9
-                    )
-        ax.set_xticks(range(4), [a[3] + a[5].upper() for a in arms])
-        ax.set_xlim(-0.5, 3.5)
+    table = {(r["arm"], r["method"], r["real"]): r for r in rows}
+    if len(rows) != 16 or set(table) != {
+        (arm, method, real)
+        for arm in RICE_ARMS
+        for method in COLOURS
+        for real in ("False", "True")
+    }:
+        raise click.ClickException("Incomplete rice joint comparison")
+    fig, axes = plt.subplots(
+        1, 4, figsize=(7, 3.1), sharex=True, sharey=True, layout="constrained"
+    )
+    for ax, arm in zip(axes, RICE_ARMS, strict=True):
+        style(ax, "Dosage RMSE" if ax is axes[0] else "")
+        ax.set_title(arm[3] + arm[5].upper(), fontsize=11)
+        for i, (method, colour) in enumerate(COLOURS.items()):
+            pair = [table[arm, method, real] for real in ("False", "True")]
+            x = np.arange(2) + (i - 0.5) * 0.38
+            y = np.array([float(r["rmse"]) for r in pair])
+            low, high = [
+                np.array([float(r["rmse_" + end]) for r in pair])
+                for end in ("low", "high")
+            ]
+            ax.bar(x, y, 0.35, color=colour, label="Beagle" if i else "tsls")
+            ax.vlines(x, low, high, color="0.2", lw=1)
+        ax.set_xticks(range(2), ["Synthetic", "Measured"], fontsize=8.5)
+        ax.set_xlim(-0.5, 1.5)
+        ax.set_ylim(0, 0.1)
     fig.legend(
         *axes[0].get_legend_handles_labels(),
         loc="outside upper center",
@@ -773,6 +872,8 @@ def main(names):
             fig = assays()
         elif task == "rice-matching-draft":
             fig = rice_matching()
+        elif task == "rice-parameters":
+            fig = rice_parameters()
         elif task == "matching":
             fig = matching()
         elif task == "rice":

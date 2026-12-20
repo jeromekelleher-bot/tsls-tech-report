@@ -3,8 +3,8 @@
 Run `make drafts` from the repository root with uv and Poppler's pdfunite
 installed. This refreshes the three derived CSVs, renders individual PDFs
 and writes **figures/drafts.pdf**. Run `uv run --locked python src/draft_data.py`
-for just the CSVs. The provisional rice matching panel stays outside the
-manuscript build. For a single figure, run `uv run --locked python src/plot.py`
+for just the CSVs. The manuscript includes the provisional rice matching
+panel, marked as a draft. For a single figure, run `uv run --locked python src/plot.py`
 followed by the plot command in the table.
 
 This snapshot combines the manuscript tables from upstream main d8b4c9b, the completed sc2ts study from PR 23 at 176a104 and the provisional benchmark tables from PR 17 at 965cc94. It includes 344 completed primary stages, 94 copying-model stages and all 20 new sc2ts batches. Counts below describe the snapshot. Later checkpoints may have more rows. Check the latest CSVs for coverage.
@@ -24,7 +24,7 @@ Start with **plot_data/pinned/derived/predictions.csv** for accuracy and cost, *
 | 9 · phasing | phasing/ and derived/predictions.csv | Five Canadian panels through 100k, both methods. Show seconds per diploid, peak memory, switch and Hamming errors. |
 | 10 · rice-phasing | rice-phasing/ and derived/predictions.csv | All four 100k-site windows. Whole-arm 2L only. Rice measures agreement with stored phase. |
 | 11 · joint | joint/ and derived/predictions.csv | Five Canadian panels through 100k, both methods. Show seconds per diploid, peak memory, RMSE and centred r². |
-| 12 · rice-joint | rice-joint/contrasts.csv and pinned/contrasts.csv | Measured HDRA minus synthetic, paired by target. All four 100k-site windows and whole arms 2L and 3R. In the 100k windows only 3R has shared phase links, just four. Prefer dosage for the main contrast. Leave undefined switch differences blank. |
+| 12 · rice-joint | rice-joint/quality.csv, with paired differences in rice-joint/contrasts.csv and pinned/contrasts.csv | Dosage RMSE for synthetic and measured HDRA inputs. Contrasts are measured minus synthetic, paired by target. All four 100k-site windows and whole arms 2L and 3R. In the 100k windows only 3R has shared phase links, just four. Prefer dosage for the main contrast. Leave undefined switch differences blank. |
 | 13 · assays | array_qc.csv | Missingness and discordance in the descriptive 10k-site pilot. Keep separate from prediction accuracy. |
 
 ## Matching coverage
@@ -45,4 +45,4 @@ The main rice setting uses the NAM map and mismatch probability 1e-20. Dense WGS
 - For strata, sensitivities and intervals use pinned/quality.csv. Start with group=all, pairs=50, stratum=all and rank=4. Select real=True for measured HDRA. Keep unrelated (41-person rescore), Canadian rank 2 and 8, and frequency strata separate. Multiply ser and hamming by 100 for percentages. Use r2 for centred dosage r². The low and high columns contain bootstrap bounds where available. Missing values are undefined or unavailable.
 - Use pinned/contrasts.csv for paired measured-minus-synthetic differences and their intervals. Multiply delta_ser by 100 for percentage points. Do not infer uncertainty by subtracting separate interval endpoints.
 - The eight rice posterior cells listed in pinned/models/failures.csv were awaiting successful retries at this checkpoint. The four rice accuracy contrasts are available in pinned/models/accuracy.csv. Do not plot missing diagnostics as zero.
-- The plotting script comes from PR 23 with an added draft rice matching panel. Other PDFs use their existing manuscript tables. The derived CSVs expose newer paired results without changing the manuscript. Do not concatenate overlapping manuscript and checkpoint tables.
+- The plotting script comes from PR 23 with an added draft rice matching panel. Other PDFs use their existing manuscript tables. The derived CSVs expose newer paired results. The manuscript uses them only for rice matching. Do not concatenate overlapping manuscript and checkpoint tables.

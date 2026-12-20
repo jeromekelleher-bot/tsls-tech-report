@@ -26,6 +26,7 @@ TASKS = [
     "phasing",
     "joint",
     "matching",
+    "rice-matching-draft",
     "rice",
     "rice-phasing",
     "assays",
@@ -155,6 +156,73 @@ def scaling(task):
             ax.set_ylim(bottom=0)
     if task != "viterbi":
         axes[0, 0].legend(frameon=False, fontsize=9)
+    return fig
+
+
+def rice_matching():
+    with (SOURCE / "pinned/derived/rice_matching.csv").open() as stream:
+        rows = [r for r in csv.DictReader(stream) if r["analysis"] == "primary"]
+    fig, axes = plt.subplots(1, 3, figsize=(9, 3.65), sharey=True)
+    fig.subplots_adjust(left=0.085, right=0.985, bottom=0.26, top=0.76, wspace=0.16)
+    fig.text(
+        0.085,
+        0.91,
+        "Rice ancestor matching",
+        fontsize=15,
+        weight="bold",
+        color="#19334a",
+    )
+    fig.text(
+        0.985,
+        0.91,
+        "DRAFT    /    NAM map    /    mismatch 10⁻²⁰",
+        ha="right",
+        color="#526879",
+        fontsize=9,
+    )
+    for ax, kind, title in zip(
+        axes, ["wgs", "masked", "hdra"], ["Dense WGS", "Masked WGS", "Measured HDRA"]
+    ):
+        style(ax, "")
+        ax.set_ylim(0, max(82, 15 + max(float(r["speedup"] or 0) for r in rows)))
+        ax.set_title(title, fontsize=11, loc="left")
+        group = [r for r in rows if r["input"] == kind]
+        ax.set_xticks(
+            range(4),
+            [f"{r['arm']}\n{r['completed']}/{r['planned']}" for r in group],
+            fontsize=9,
+        )
+        ax.set_xlim(-0.48, 3.48)
+        for i, r in enumerate(group):
+            if r["status"] == "pending":
+                ax.text(i, 5, "Pending", ha="center", fontsize=8, color="#65778a")
+                continue
+            y = float(r["speedup"])
+            complete = r["status"] == "complete"
+            colour = "#006957" if complete else "#a65112"
+            ax.plot(
+                i,
+                y,
+                "o",
+                ms=7,
+                mfc=colour if complete else "white",
+                mec=colour,
+                mew=1.5,
+            )
+            ax.text(i, y + 6, f"{y:.1f}×", ha="center", fontsize=9, color=colour)
+    axes[0].set_ylabel("Matching speedup (fold)")
+    fig.text(
+        0.085,
+        0.067,
+        "Filled points show complete arms for each input. Open points show partial results. Counts give paired queries completed / planned.",
+        fontsize=8.5,
+    )
+    fig.text(
+        0.085,
+        0.025,
+        "Speedup divides total tsinfer 0.5.1 matching time by total tsls matching time on the same queries. Indexing is excluded.",
+        fontsize=8.5,
+    )
     return fig
 
 
@@ -703,6 +771,8 @@ def main(names):
             fig = rice_phase()
         elif task == "assays":
             fig = assays()
+        elif task == "rice-matching-draft":
+            fig = rice_matching()
         elif task == "matching":
             fig = matching()
         elif task == "rice":

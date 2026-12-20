@@ -336,6 +336,17 @@ their probability. The bound includes an interaction term that needs the exact
 passes. Not covered: a bound for one particular target, and how scores are
 shared along the tree, which needs tree structure in the Lean model. Next the user reviews the statements in the table.
 
+### Checkpoints after PR 5 • 19 December
+
+PRs 5, 10, 15 and 16 are merged. Continue aggregate checkpoints on
+pinned-results-2, branched from upstream/main at b62e01f. At 16:25 UTC
+225 of 412 active primary stages and 82 of 102 model stages had completed.
+The separate sc2ts archive remains closed. The new checkpoint includes
+rice 3L imputation and six Canadian posterior diagnostics. The 2R
+conserving imputation failure remains listed in plot_data/pinned/models.
+Inspect its logs before retrying. The existing series paths and worker
+checkouts are unchanged.
+
 ### Replacement sc2ts experiment • 19 December
 
 The user replaced the cancelled design because it did not reflect the
@@ -360,3 +371,106 @@ The user left scheduling to the worker. Next run `prepare` there, check its
 report, then run batch 0 of each engine before the rest. The holds on the
 old sc2ts queue stay in place. The figure and the report's viral matching
 text wait for complete results.
+
+### Replacement sc2ts execution, 19 December
+
+Verified both input hashes and prepared 80 distinct samples in ten
+balanced batches. Of 3,947 recent samples, none of the first 80 needed
+redrawing. The missing site counts ranged from 29 to 5,029 (median 307).
+Verified source calls, positions, mutation counts and missing masks
+against the v2.3 ARG and alignment. The private worktree is
+data/work/budget-run and its data/work/budgets directory holds the
+queries and preparation log. Use CPUs 39 and 47 for batch 0 with
+28 GiB each. Check both before admitting additional jobs. Use a
+common lock and rotated order as specified in PROTOCOL.md.
+
+### Replacement sc2ts queue at 17:09 UTC
+
+PR 17 includes the rotated order and peak lock at 15dbf22. Both
+batch-zero jobs launched at 17:03. The tsls pilot completed 32 matches
+in 77.41 s with maximum per-match peak RSS of 1,871 MiB. The release
+pilot is running. The tsls-budget-admission service waits for both,
+checks exact scores without pruning and optimality within each budget,
+then admits the remaining 18 jobs on CPUs 39, 47 and 13. These CPUs
+are outside both live pools' allocated sets. CPU 13 was an inherited
+pin and is now free beyond the main pool's first 22 cores. Keep the
+pool reservation at most 80 GiB and allow 128 GiB available beyond
+the reservation. New launches are separated by 20 seconds.
+
+The VM-only coordinator.py, worker.py, logs and local summary are in
+data/work/budget-run/data/work/budgets. The preparation and batch files
+stay private. The original 246 archived comparisons remain untouched.
+The publisher checks the completion marker, 20 jobs, 64 strata and
+paired counts before building a separate figure-budgets draft PR.
+Its budget_figure.py and budget_plot.txt passed a fixture build. Verify
+the real figure and manuscript once complete.
+
+The 2R copying-model imputation attempt exhausted its 8 GiB cgroup.
+The tsls-retry2r service waits on the existing model pool lock for a
+single 16 GiB retry on CPU 15. The first logs and journal are retained
+in data/work/ram/2r-first. Check retry2r.log and keep failures visible.
+
+### Adaptive primary queue • 19 December
+
+Use the adaptive policy in src/admission.py for new primary starts.
+The VM controller in data/work/ram/adaptive.py uses the frozen scheduler
+and original series. Keep data/work/ram/budget at zero while it owns
+admissions. The previous two coordinators finish their own jobs and
+retain their locks and transfer markers. Never restart those launchers
+alongside the adaptive controller. Inspect adaptive.log, utilisation.csv
+and the worker receipts before resuming. Exclude all retired sc2ts jobs.
+
+At 17:15 UTC tsls-adaptive took over with 228 of 412 stages complete.
+All 14 inherited pins remained live. Seven new rice matching jobs
+brought the host to 27 workers at 17:17, including five model workers
+and the release pilot. Memory pressure and OOM counters were unchanged.
+Use data/work/ram/check-active.py with the ram/env environment to check
+current capacity. The VM-only transfer snapshots are in ram/transfer-*.json.
+Leave tsls-results.timer active for half-hourly aggregate checkpoints.
+
+### Lower first limits • 19 December
+
+The next primary controller uses src/admission.py for initial limits
+and OOM escalation. Check the VM attempt archive under data/work/ram
+for original logs and scope evidence. Keep existing solves running and
+use only successful receipts for the aggregates. No earlier stage needs
+a rerun. Check both memory pressure and progress in the other two pools
+as the new jobs reach their peaks.
+
+At 19:00 UTC tsls-tight took over primary admission. This supersedes
+the earlier zero-budget instruction. Keep data/work/ram/budget at 1,
+below every bridge job limit. This trips the old tsls-adaptive guard
+so it waits for its worker threads and eventually exits with an
+assertion. Do not restart it. All 20 primary workers retained their
+pins. The new controller started three WGS replays at 16, 16 and
+20 GiB. See data/work/ram/tight.py, tight_policy.py (from 1b5367c),
+tight.log and first-attempts/. Create tight.pause there to pause starts.
+The 19:00 publisher rejected a misplaced test marker. After moving the
+three verified fixture files to ram/retry-fixture the rerun pushed
+8db5e4c. Check the separate model and viral admission gates if host
+availability stays below 152 GiB. Their queues may wait for RAM as the
+new rice jobs grow.
+
+### 20 December • 13:42 UTC
+
+344 primary stages complete. The Canadian runs are finished. The
+remaining primary work comprises 52 rice matching batches and 16 rice
+solve, score and contrast stages. Both viral engines finished all 640
+matches combined and PR 23 has the figure. PRs 21 and 22 cover joint
+inference and dense phasing through 100,000 donors. The 2R imputation
+retry succeeded. The model pool finished with 94 successes and eight
+confirmed rice posterior OOMs. Run src/retry_posterior.py against the
+frozen model checkout. Check data/work/ram/posterior.log and preserve
+posterior-first/ evidence. Keep the primary controller running.
+
+### Draft figures and checkpoint handoff • 20 December
+
+PR 17 freezes the aggregates at 965cc94 for review. DRAFTS.md describes
+the 13-page draft and three derived tables. Run `make drafts` to refresh
+them. The partial rice matching panel is excluded from the manuscript.
+The VM publisher waits for PR 17 to merge, then branches from the
+fetched upstream main and collects all subsequent receipts in the next
+checkpoint PR. It regenerates plot_data/pinned/derived with each update.
+The active VM services are tsls-tight, tsls-posterior, tsls-monitor20
+and tsls-results.timer. Check posterior.log and utilisation20.csv in
+data/work/ram. No benchmark inputs or worker code changed for the draft.

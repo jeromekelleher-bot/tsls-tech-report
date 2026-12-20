@@ -245,3 +245,59 @@ dominate, with r², IQS and carrier sensitivity by frequency class. Give
 non-reference concordance by class only for rice, because near-fixed
 derived alleles dominate it at rare sites in the simulation.
 This reads the committed CSVs. No change to cohorts, strata or runs.
+
+### Interleaving the replacement sc2ts runs
+
+On 19 December the user requested staggering memory-intensive matches.
+Keep the eight queries per batch and all four budgets. Rotate the first
+query by three positions between successive batches, identically in
+both engines, retaining the original query IDs and low-cost warm-up.
+Use one shared lock for all 20-mutation matches and unpruned 10-mutation
+matches. Acquire it before resetting the memory peak and starting the
+match timer. Whole-process time includes any wait. Do not select or
+discard measurements on the basis of runtime or memory.
+
+### Adaptive primary admission on 19 December
+
+For the remaining Canadian and rice stages, replace the 340 GiB sum
+of limits with the estimates in src/admission.py. The main pool had
+reserved 340 GiB with over 220 GiB still available on the host. Reserve
+growth from each primary worker's current cgroup usage to the larger
+of its observed peak and the estimate for its stage. Admit one stage
+at least eight seconds apart if its estimate leaves 76 GiB available
+after this adjustment. Pause starts during memory pressure. Use at most
+25 primary cores, excluding all model and pruning study pins, and pause
+primary starts at 35 active workers across pools. Other pools retain
+their own admission checks. Total hard limits can exceed physical RAM.
+Simultaneous peaks remain a risk. Retain the individual limits, failure
+records and timing checks. This changes scheduling only. No reruns.
+
+### Lower initial limits and retries on 19 December
+
+For subsequent primary starts, reduce projected headroom from 76 to
+40 GiB while retaining the growth charge, pressure check, staggered
+starts and distinct cores. Prefer jobs with smaller first limits.
+Use 12 GiB for ordinary 2L replay, 20 for 2R and 16 for 3L and 3R.
+For masked or HDRA NAM replay start at 22, 32 and 28 GiB respectively.
+Limit score and contrast stages to at most 10 GiB initially. Keep the
+original limits for long solves and for all workers already running.
+The model and sc2ts pools retain their existing policies.
+
+After a failed reduced-limit attempt, require the exact systemd scope's
+OOM result before making one retry at the original limit. Reserve that
+limit for the retry. Preserve failed attempt logs, timing files and
+journal evidence locally. Leave other errors and exhausted retries
+visible. Record the successful attempt's actual limit and elapsed time
+in the timing table. This excludes failed attempts from reported timings
+and can affect comparisons through contention and cache reuse. It changes
+neither scientific inputs nor the set of comparisons.
+
+### Rice posterior retries on 20 December
+
+All eight rice posterior runs reached the 24 GiB worker limit. Verify
+the individual scope OOM records and retain the original logs. Retry
+each once on reserved model CPU 15 with an 80 GiB cap, one at a time,
+requiring at least 160 GiB available and zero ten-second memory pressure
+at admission. This replaces the earlier 128 GiB additional reservation
+for these retries. Keep the same frozen inputs, workers and measurements.
+Report the successful timing separately from the failed attempt.

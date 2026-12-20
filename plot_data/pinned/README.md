@@ -25,3 +25,5 @@ comparisons remain in matching.csv and their stage costs in timings.csv.
 The measured inputs recur across penalties. The penalty-4 mosaics are
 separate. Only complete batches wrote results. Interrupted stages do
 not count as failures or completed observations.
+
+See [DRAFTS.md](../../DRAFTS.md) for the draft figures and the derived CSVs.

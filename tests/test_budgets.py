@@ -178,3 +178,37 @@ class TestReplay:
         result = runner.invoke(budgets.main, [*args, str(path)])
         assert result.exit_code == 1
         assert "more than once" in result.output
+
+
+class TestInterleaving:
+    def test_orders(self):
+        size = len(budgets.LEVELS)
+        orders = [budgets.query_order(size, b) for b in range(budgets.REPLICATES)]
+        assert all(sorted(order) == list(range(size)) for order in orders)
+        assert len({order.index(size - 1) for order in orders[:size]}) == size
+
+    def test_lock(self, reference, tmp_path, monkeypatch):
+        queries = np.zeros((len(budgets.LEVELS), reference.num_sites), dtype=np.int8)
+        queries[:, 0] = np.arange(len(queries))
+        events = []
+
+        def record(ts, index, h, engine, budget):
+            events.append((int(h[0]), budget))
+            return {}
+
+        monkeypatch.setattr(budgets, "match", record)
+        monkeypatch.setattr(budgets.fcntl, "flock", lambda *args: events.append("lock"))
+        rows = list(
+            budgets.replay(
+                reference, queries, "tsls", batch=2, peak_lock=tmp_path / "peak.lock"
+            )
+        )
+        assert len(rows) == 32
+        assert [r["query"] for r in rows[::4]] == budgets.query_order(8, 2)
+        assert [events[i + 1] for i, x in enumerate(events) if x == "lock"] == [
+            (6, None),
+            (7, 1),
+            (7, 2),
+            (7, 3),
+            (7, None),
+        ]

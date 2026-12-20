@@ -36,7 +36,8 @@ change here and in the protocol before scheduling affected work.
   The 41-accession sensitivity is a rescore of the same predictions.
 - **sc2ts:** Use the replacement design in PROTOCOL.md, run with
   src/budgets.py: recent ARG samples with a known number of added
-  mutations, matched at k = 4 under four pruning thresholds. The first
+  mutations, matched at k = 4 under four pruning thresholds. Stagger
+  the heavy matches using the common peak lock in VITERBI.md. The first
   design was cancelled on 19 December. Keep its partial results archived.
   Never schedule or retry it, or pool the two.
 - **Issue 12 (19 December)** adds a separate copying-model sensitivity
@@ -94,7 +95,8 @@ benchmark design or launch competing timed jobs.
 - Before launching jobs check available RAM, disk and CPU. For the
   19 December parallel restart, measure scaling with concurrent single-core
   workers pinned to distinct cores on one host. After the memory review,
-  keep the primary and mosaic reservations within 340 GiB. The separate
+  use adaptive primary admission with 40 GiB projected headroom. Retry a reduced cap once at the original
+  limit after a confirmed OOM. The separate
   model pool uses the adaptive admission policy in PROTOCOL.md.
   Keep previous serial
   measurements separate. Record contention and check CPU against wall time.

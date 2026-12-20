@@ -520,7 +520,21 @@ respectively. Counting only unpaired switches reverses the ordering
 (3,011 and 2,809). Global Hamming errors remained high at 37.0\%
 and 37.7\%, because a change in orientation can persist over many sites.
 
-At 100,000 donors, switch error was 0.004\% with \tsls{} and 0.002\% with Beagle.
+At 100,000 donors, switch error was 0.004\% with \tsls{} and 0.002\% with Beagle,
+but Hamming error was 26.3\% and 3.4\%. Most of this difference arises at the
+centromere. The simulated genealogy has no edges between 25.6 and 29.4\,Mb,
+so every copying state disappears there, including the sampled haplotypes.
+\tsls{} must then draw both copied nodes afresh and independently. The
+two orientations of one chromosome arm relative to the other become equally
+likely, whatever the observations or the rank. Beagle reads the donors as
+continuous haplotypes and keeps their phase across the interval.
+
+The inferred phase switched across the centromere in 29 of 50 targets with
+\tsls{} and in none with Beagle. In 23 targets this was the only switch, and
+those targets account for 75\% of the \tsls{} Hamming errors. A single switch
+there reverses a whole chromosome arm. Elsewhere both methods made 43
+switches. The Hamming error of \tsls{} therefore levels off as the panel grows,
+even though its switch error continues to fall.
 
 \begin{figure}
 \centering
@@ -585,9 +599,13 @@ RMSEs of 0.05845 for \tsls{} and 0.06140 for Beagle
 had completely correct phase compared with 13 for Beagle. Hamming
 errors were 28.1\% and 14.3\%, respectively. Mean distance between successive switches within an
 individual was 2.95 and 2.03\,Mb, respectively. A lower switch count
-can therefore coexist with more extensive long-range phase error.
+can therefore coexist with more extensive long-range phase error. The loss of
+phase at the centromere described above also applies here.
 
 At 100,000 donors, dosage RMSE was 0.03108 with \tsls{} and 0.03274 with Beagle.
+Hamming error was 26.8\% and 3.9\%. The phase switched across the centromere in
+28 targets with \tsls{} and in none with Beagle. Elsewhere they made 65 and 70
+switches, respectively.
 
 \begin{figure}
 \centering
@@ -694,6 +712,12 @@ reflects these choices. In rice the conserving model made little difference to
 imputation from phased arrays, but we tested it at only one switch rate and on
 short windows. Further experiments should determine whether it would improve
 imputation and phasing, using separate targets to choose the rate.
+
+Phase accuracy over the whole simulated chromosome depends on how the
+genealogy represents the centromere. An interval without edges removes the
+link between the two arms, although the donor haplotypes continue across it.
+The large Hamming errors of \tsls{} mainly reflect this loss, and say little
+about its accuracy within each arm.
 
 The simulated genealogy is known and the site selection favours
 variants already segregating in ten haplotypes. The 50 targets give

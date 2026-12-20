@@ -183,22 +183,31 @@ totals. Both time axes and the parent-change axis use logarithmic scales.
 
 With no added mutations, median matching times under a one-mismatch
 budget were 21.09 seconds for \texttt{tsinfer} 0.5.1 and 1.67 seconds
-for \tsls{} (Figure~\ref{fig:matching}). Without pruning the corresponding
-times were 128.36 and 2.46 seconds. Building the index took a median of
-10.89 and 0.70 seconds per batch, respectively.
-The engines agreed in score for all 80 unpruned matches.
+for \tsls{}. Without pruning the corresponding times were 128.36 and 2.46
+seconds. Across all mutation counts, \tsls{} was 8.4 to 13.8 times faster
+with a one-mismatch budget and 30.7 to 52.1 times faster without pruning
+(Figure~\ref{fig:matching}). Its traceback was 3.7 to 6.7 and 16.8 to 25.7
+times smaller, respectively. A one-mismatch budget reduced the typical
+matching time 5.3-fold for \texttt{tsinfer} and 1.5-fold for \tsls{}, whose
+traceback was the same size at every budget. A budget of three saved
+little for either engine. There was no consistent trend with
+the number of added mutations. Building the index took a median of
+10.89 and 0.70 seconds per batch for \texttt{tsinfer} and \tsls{}.
+The engines agreed in score for all 80 unpruned matches, and every pruned
+match attained the same score as the corresponding unpruned match.
 
 \begin{figure}
 \centering
 \plotfile{matching}
 \caption{\textbf{Pruning in single-pass viral matching.}
-Each point is a median over ten queries on the Viridian v2.3 ARG
-(3,423,603 nodes and 29,565 sites). The upper three rows use logarithmic
-scales. Matching excludes indexing. Traceback is the allocation reported
-by the matcher. Peak resident memory includes the ARG and index.
-The bottom row counts queries out of ten attaining the same score
-as the corresponding unpruned match. The engines used the same
-80 queries, with $k=4$ and $\mu=0.0125$.}
+Small points are medians over ten queries on the Viridian v2.3 ARG
+(3,423,603 nodes and 29,565 sites), shaded by the number of mutations added
+to each query. Each number of mutations has its own ten samples. Large
+points are the medians of the eight small points beside them, and grey
+labels divide the large point for \texttt{tsinfer} by that for \tsls{}.
+Both vertical axes are logarithmic. Matching time excludes indexing. Traceback memory is the
+allocation reported by the matcher. It leaves out the index and the ARG.
+Both engines used the same 80 queries, with $k=4$ and $\mu=0.0125$.}
 \label{fig:matching}
 \end{figure}
 

@@ -14,7 +14,7 @@ Start with **plot_data/pinned/derived/predictions.csv** for accuracy and cost, *
 | Page and plot command | Data available | What to plot |
 |---|---|---|
 | 1 · viterbi | derived/canada_viterbi.csv, six Canadian panels from 10 to 1 million donors | Wall seconds per haplotype, peak MiB, batch solve seconds and parent changes. At 1M the run took 44.09 s per haplotype and peaked at 5,995 MiB. |
-| 2 · matching | budgets/summary.csv, two engines × four budgets × eight mutation levels × ten queries | Median matching seconds, traceback MiB, peak RSS MiB and optimal count. All 64 cells attained 10/10 optimal scores. At 20 mutations unpruned median times were 88.46 s for tsinfer and 2.47 s for tsls. |
+| 2 · matching | budgets/summary.csv, two engines × four budgets × eight mutation levels × ten queries | Median matching seconds and traceback MiB by budget for both engines, with points shaded by added mutations and fold improvement labelled. All 64 cells attained 10/10 optimal scores. At 20 mutations unpruned median times were 88.46 s for tsinfer and 2.47 s for tsls. |
 | 3 · rice-matching-draft | derived/rice_matching.csv, 616 of 1,000 paired primary queries | Use analysis=primary. Filled points are complete. Treat partial speedups as provisional. Plot the nine 2L sensitivities separately. |
 | 4 · imputation | imputation/ and derived/predictions.csv | Canada, five panels from 10 to 100k. Plot time per haplotype, memory, dosage RMSE and centred r². |
 | 5 · maf | imputation/quality.csv and top-level quality.csv | The manuscript uses Canada 100k phased and 10k joint. The pinned data also contain 100k joint. Label any updated comparison explicitly. |

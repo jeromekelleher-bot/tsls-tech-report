@@ -6,7 +6,7 @@ NAMES += models
 FIGURES := $(addprefix figures/,$(addsuffix .pdf,$(NAMES)))
 .PHONY: figures lean test summarise check-canadian clean
 
-figures/matching.pdf: plot_data/replays.csv
+figures/matching.pdf: plot_data/budgets/summary.csv
 figures/viterbi.pdf figures/imputation.pdf figures/rice.pdf figures/joint.pdf figures/phasing.pdf: plot_data/timings.csv plot_data/quality.csv
 figures/maf.pdf: plot_data/quality.csv
 TABLES := figures/rice-rows.tex figures/maf-human-rows.tex figures/maf-rice-rows.tex

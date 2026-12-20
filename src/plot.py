@@ -654,45 +654,48 @@ def assays():
 def rice_joint():
     rows = [
         r
-        for r in load("contrasts", "rice-joint")
-        if r["stratum"] == r["group"] == "all"
+        for r in load("quality", "rice-joint")
+        if r["task"] == "joint"
+        and r["stratum"] == r["group"] == "all"
+        and r["sites"] == "100000"
+        and r["rank"] == "4"
+        and r["pairs"] == "50"
     ]
-    arms = sorted({r["arm"] for r in rows})
-    assert len(arms) == 4 and len(rows) == 8
-    fig, axes = plt.subplots(1, 2, figsize=(7, 3.3), layout="constrained")
-    for ax, key, label, factor in zip(
-        axes,
-        ("delta_rmse", "delta_ser"),
-        ("Dosage RMSE difference", "Switch difference (pp)"),
-        (1, 100),
-    ):
-        style(ax, label)
-        ax.axhline(0, lw=0.8, color="0.35", ls="--")
-        for j, (method, colour) in enumerate(COLOURS.items()):
-            for i, arm in enumerate(arms):
-                (row,) = [r for r in rows if r["arm"] == arm and r["method"] == method]
-                x = i + (j - 0.5) * 0.24
-                if row[key]:
-                    if row.get(key + "_low"):
-                        ax.vlines(
-                            x,
-                            factor * float(row[key + "_low"]),
-                            factor * float(row[key + "_high"]),
-                            color=colour,
-                        )
-                    ax.scatter(
-                        x,
-                        factor * float(row[key]),
-                        color=colour,
-                        marker="s" if j else "o",
-                        label=("Beagle" if j else "tsls") if i == 0 else None,
-                    )
-                elif j == 0 and not any(r[key] for r in rows if r["arm"] == arm):
-                    ax.text(
-                        i, 0, "NA", ha="center", va="bottom", color="0.35", fontsize=9
-                    )
-        ax.set_xticks(range(4), [a[3] + a[5].upper() for a in arms])
-        ax.set_xlim(-0.5, 3.5)
+    table = {(r["arm"], r["method"], r["real"]): r for r in rows}
+    if len(rows) != 16 or set(table) != {
+        (arm, method, real)
+        for arm in RICE_ARMS
+        for method in COLOURS
+        for real in ("False", "True")
+    }:
+        raise click.ClickException("Incomplete rice joint comparison")
+    fig, axes = plt.subplots(
+        1, 4, figsize=(7, 3.1), sharex=True, sharey=True, layout="constrained"
+    )
+    for ax, arm in zip(axes, RICE_ARMS, strict=True):
+        style(ax, "Dosage RMSE" if ax is axes[0] else "")
+        ax.set_title(arm[3] + arm[5].upper(), fontsize=11)
+        for i, (method, colour) in enumerate(COLOURS.items()):
+            pair = [table[arm, method, real] for real in ("False", "True")]
+            x = np.arange(2) + (i - 0.5) * 0.12
+            y = np.array([float(r["rmse"]) for r in pair])
+            low, high = [
+                np.array([float(r["rmse_" + end]) for r in pair])
+                for end in ("low", "high")
+            ]
+            ax.vlines(x, low, high, color=colour, lw=1, alpha=0.5)
+            ax.plot(
+                x,
+                y,
+                color=colour,
+                marker="s" if i else "o",
+                ms=6,
+                lw=1.8,
+                label="Beagle" if i else "tsls",
+            )
+        ax.set_xticks(range(2), ["Synthetic", "Measured"], fontsize=8.5)
+        ax.set_xlim(-0.45, 1.45)
+        ax.set_ylim(0, 0.1)
     fig.legend(
         *axes[0].get_legend_handles_labels(),
         loc="outside upper center",

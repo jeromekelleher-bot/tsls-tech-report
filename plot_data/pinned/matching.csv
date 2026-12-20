@@ -109,6 +109,8 @@ replay/chr2-left-t24-input-masked-map-nam-mismatch-1e-8-legacy-release-offset-23
 replay/chr2-left-t24-input-masked-map-nam-mismatch-1e-8-legacy-release-offset-23-queries-10,tsls,10,19.2744286859961,220.3315016519773,10,2
 replay/chr2-left-t24-input-masked-map-nam-mismatch-1e-8-legacy-release-offset-3-queries-10,tsinfer-0.5.1,10,380.3682205320001,10106.71190743499,10,5
 replay/chr2-left-t24-input-masked-map-nam-mismatch-1e-8-legacy-release-offset-3-queries-10,tsls,10,19.00909630100068,203.2707565699966,10,5
+replay/chr2-left-t24-input-masked-map-nam-mismatch-1e-8-legacy-release-offset-33-queries-10,tsinfer-0.5.1,10,352.0547116880043,8973.491337975021,10,0
+replay/chr2-left-t24-input-masked-map-nam-mismatch-1e-8-legacy-release-offset-33-queries-10,tsls,10,18.952690858001006,243.52920306900342,10,0
 replay/chr2-left-t24-input-wgs-map-constant-mismatch-1e-20-legacy-release-offset-0-queries-3,tsinfer-0.5.1,3,361.54941123900016,144.36605338699928,3,0
 replay/chr2-left-t24-input-wgs-map-constant-mismatch-1e-20-legacy-release-offset-0-queries-3,tsls,3,17.605408950999845,23.950228894999782,3,0
 replay/chr2-left-t24-input-wgs-map-constant-mismatch-1e-20-legacy-release-offset-13-queries-10,tsinfer-0.5.1,10,320.4321675680003,397.48501747700175,10,0

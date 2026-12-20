@@ -485,22 +485,18 @@ def rice_phase():
             group = sorted(
                 (r for r in rows if r["method"] == method), key=lambda r: r["arm"]
             )
-            x = np.arange(4) + (j - 0.5) * 0.24
+            x = np.arange(4) + (j - 0.5) * 0.38
+            y = [100 * float(r[key]) for r in group]
+            ax.bar(x, y, 0.35, color=colour, label="Beagle" if j else "tsls")
             for pos, row in zip(x, group, strict=True):
                 if row.get(key + "_low"):
                     ax.vlines(
                         pos,
                         100 * float(row[key + "_low"]),
                         100 * float(row[key + "_high"]),
-                        color=colour,
+                        color="0.2",
+                        lw=1,
                     )
-            ax.scatter(
-                x,
-                [100 * float(r[key]) for r in group],
-                color=colour,
-                marker="s" if j else "o",
-                label="Beagle" if j else "tsls",
-            )
         ax.set_xticks(range(4), [a[3] + a[5].upper() for a in arms])
         ax.set_xlim(-0.5, 3.5)
         ax.set_ylim(bottom=0)

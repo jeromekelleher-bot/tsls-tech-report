@@ -159,37 +159,81 @@ def scaling(task):
 
 
 def matching():
-    rows = [
-        r for r in load("replays") if int(r["query"]) < 3 and r["legacy"] == "release"
+    records = load("summary", "budgets")
+    table = {(r["engine"], r["budget"], int(r["mutations"])): r for r in records}
+    if (
+        len(table) != 64
+        or len(records) != 64
+        or any(int(r["paired"]) != 10 or int(r["queries"]) != 10 for r in records)
+    ):
+        raise click.ClickException("Incomplete sc2ts grid")
+    levels = (0, 1, 2, 3, 4, 5, 10, 20)
+    thresholds = ("1", "2", "3", "none")
+    fig, axes = plt.subplots(
+        4,
+        2,
+        figsize=(9.3, 9.1),
+        sharex=True,
+        sharey="row",
+        layout="constrained",
+        height_ratios=(1, 1, 1, 0.82),
+    )
+    metrics = [
+        ("wall_s_median", "Match time (s)"),
+        ("traceback_mib_median", "Traceback (MiB)"),
+        ("rss_peak_mib_median", "Peak RSS (MiB)"),
     ]
-
-    def speedup(batch):
-        times = {}
-        for engine in ("tsinfer-0.5.1", "tsls"):
-            group = [r for r in batch if r["engine"] == engine]
-            assert sorted(r["query"] for r in group) == ["0", "1", "2"]
-            times[engine] = sum(float(r["wall_s"]) for r in group)
-        return times["tsinfer-0.5.1"] / times["tsls"]
-
-    fig, virus = plt.subplots(figsize=(6.8, 2.7), layout="constrained")
-    style(virus, "Matching speedup (fold)")
-    virus.axhline(1, lw=0.9, ls="--", color="0.35")
-    x = np.arange(4)
-    virus.set_title("sc2ts · Viridian v2.3")
-    values = [
-        speedup(
-            [
-                r
-                for r in rows
-                if r["version"] == "2.3" and r["input"] == kind and r["penalty"] == k
-            ]
+    x = np.arange(len(levels))
+    for col, engine in enumerate(("tsinfer-0.5.1", "tsls")):
+        axes[0, col].set_title(engine)
+        counts = []
+        for i, budget in enumerate(thresholds):
+            group = [table[engine, budget, m] for m in levels]
+            counts.append([int(r["optimal"]) for r in group])
+            for j, (key, label) in enumerate(metrics):
+                ax = axes[j, col]
+                ax.plot(
+                    x,
+                    [float(r[key]) for r in group],
+                    marker=("o", "s", "^", "D")[i],
+                    color=("#005f91", "#ce5515", "#188261", "#582889")[i],
+                    ls=("-", "--", "-.", ":")[i],
+                    lw=1.6,
+                    ms=5,
+                    label="Unpruned" if budget == "none" else f"Budget {budget}",
+                )
+        for j, (_, label) in enumerate(metrics):
+            ax = axes[j, col]
+            style(ax, label if col == 0 else "")
+            ax.set_yscale("log")
+            ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:g}"))
+            ax.yaxis.set_minor_formatter(NullFormatter())
+        ax = axes[-1, col]
+        ax.imshow(
+            counts,
+            vmin=0,
+            vmax=10,
+            aspect="auto",
+            cmap="Blues",
+            interpolation="nearest",
         )
-        for kind, k in (("wgs", "2"), ("wgs", "3"), ("wgs", "4"), ("recombinant", "3"))
-    ]
-    bars = virus.bar(x, values, width=0.68, color=["tab:blue"] * 3 + ["tab:purple"])
-    virus.set_ylim(0, 1.18 * max(values))
-    virus.bar_label(bars, fmt="%.1f", fontsize=9, padding=2)
-    virus.set_xticks(x, ["k = 2", "k = 3", "k = 4", "Mosaic\nk = 3"], fontsize=9)
+        ax.set_yticks(range(4), ["1", "2", "3", "None"])
+        ax.set_xticks(x, levels)
+        if col == 0:
+            ax.set_ylabel("Budget")
+        for (i, j), n in np.ndenumerate(counts):
+            ax.text(
+                j,
+                i,
+                str(n),
+                ha="center",
+                va="center",
+                fontsize=10,
+                color="white" if n >= 6 else "#11253b",
+            )
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, ncols=4, frameon=False, loc="outside upper center")
+    fig.supxlabel("Added mutations", fontsize=12)
     return fig
 
 

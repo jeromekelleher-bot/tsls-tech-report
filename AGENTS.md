@@ -126,3 +126,10 @@ cross-references and clipping. Trace quantitative statements to a result
 table or cited source. Distinguish measured, reproduced, inherited and
 unverified results in the handoff. Report what was pushed and what remains
 only on the disposable VM.
+
+## 20 December queue decision
+
+Finish only the Figure 3 batches running at 16:27 UTC. Hold the 33
+unstarted extensions. Preserve the planned denominators and mark partial
+comparisons. Continue all sensitivity and inference jobs. Prioritise the
+confirmed rice posterior retries on separate cores as RAM permits.

@@ -301,3 +301,19 @@ requiring at least 160 GiB available and zero ten-second memory pressure
 at admission. This replaces the earlier 128 GiB additional reservation
 for these retries. Keep the same frozen inputs, workers and measurements.
 Report the successful timing separately from the failed attempt.
+
+### Figure 3 stopping point and posterior priority on 20 December
+
+The user chose to finish the seven active Figure 3 batches and suspend
+unstarted extensions to prioritise posterior diagnostics. At the decision
+616 of 1,000 paired queries had completed. The retained prefixes in arm
+order 2L, 2R, 3L, 3R are 100 each for WGS, 82, 12, 32, 22 for masked WGS
+and 50, 12, 42, 32 for measured HDRA. Keep the original denominators.
+The 684 target includes 68 in flight. Report actual paired counts only.
+This leaves 33 suspended stages and 379 active or completed primary
+stages. Keep the 2L sensitivity and all whole-arm runs unchanged.
+
+Run up to three posterior retries concurrently on distinct model cores
+with the same 80 GiB limits. Stagger launches and reserve headroom for
+growth and the live primary queue. Keep each original OOM record and
+allow one retry per failed stage. No scientific parameters change.

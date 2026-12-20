@@ -494,3 +494,23 @@ Do not schedule them on 2R, 3L or 3R. The rice-parameters figure shows
 their effect on matching time and traceback memory. Three of its 12 cells
 are partial: masked WGS at both NAM settings and HDRA with NAM and 1e-8.
 Update its text and counts as those batches finish.
+
+### Figure 3 holds and posterior pool • 20 December, 16:27 UTC
+
+The user suspended unstarted primary matching extensions. The VM list
+data/work/ram/figure3-held.json identifies the 33 .hold files. Preserve
+them. The 379 stages in src/schedule.py exclude exactly those jobs.
+The seven running batches bring the paired count from 616 to 684 if
+successful. Keep the 2L sensitivities, 2R phasing and 2R joint jobs.
+The frozen tsls-tight controller may remain idle on held jobs after
+all 379 receipts arrive. The publisher checks 379 primary and 102 model
+receipts and all 20 viral batches before retiring its timer.
+
+The original 2L conserving retry continues on CPU 15. The first 2L
+worker peaked at 54.2 GiB. The tsls-parallel-posterior service started
+the tree_nodes retry on CPU 23 at 16:29 UTC. The serial process checks
+a transfer hold before its next job and will exit at that assertion.
+The new controller then acquires models.lock and removes only its own
+transfer hold. Check data/work/ram/parallel-posterior.log for the
+handoff, utilisation20.csv for memory and posterior-first/ for attempts.
+Never restart the serial launcher. A failed retry remains visible.

@@ -161,87 +161,8 @@ def scaling(task):
     return fig
 
 
-def rice_matching():
-    with (SOURCE / "pinned/derived/rice_matching.csv").open() as stream:
-        rows = [r for r in csv.DictReader(stream) if r["analysis"] == "primary"]
-    fig, axes = plt.subplots(2, 3, figsize=(9, 6), sharex="col", sharey="row")
-    fig.subplots_adjust(
-        left=0.095, right=0.985, bottom=0.165, top=0.82, wspace=0.16, hspace=0.14
-    )
-    fig.text(
-        0.095,
-        0.94,
-        "Rice ancestor matching",
-        fontsize=15,
-        weight="bold",
-        color="#19334a",
-    )
-    fig.text(0.985, 0.94, "DRAFT", ha="right", color="#526879", fontsize=9)
-    metrics = [
-        ("speedup", "Matching speedup (fold)"),
-        ("traceback_ratio", "Traceback memory\nreduction (fold)"),
-    ]
-    inputs = [("wgs", "Dense WGS"), ("masked", "Masked WGS"), ("hdra", "Measured HDRA")]
-    for col, (kind, title) in enumerate(inputs):
-        group = [r for r in rows if r["input"] == kind]
-        ((recombination, mismatch),) = {(r["map"], r["mismatch"]) for r in group}
-        recombination = {"nam": "NAM map"}[recombination]
-        exponent = mismatch.removeprefix("1e")
-        top = axes[0, col]
-        top.set_title(
-            rf"$r$: {recombination},  $\mu$ = $\mathbf{{10^{{{exponent}}}}}$",
-            fontsize=12,
-            weight="bold",
-            loc="left",
-            pad=20,
-        )
-        top.text(0, 1.03, title, transform=top.transAxes, fontsize=9.5, color="#526879")
-        for ax, (key, label) in zip(axes[:, col], metrics, strict=True):
-            style(ax, label if col == 0 else "")
-            ax.set_ylim(0, max(82, 15 + max(float(r[key] or 0) for r in rows)))
-            ax.set_xlim(-0.48, 3.48)
-            for i, r in enumerate(group):
-                if r["status"] == "pending":
-                    ax.text(i, 5, "Pending", ha="center", fontsize=8, color="#65778a")
-                    continue
-                y = float(r[key])
-                complete = r["status"] == "complete"
-                colour = "#006957" if complete else "#a65112"
-                ax.plot(
-                    i,
-                    y,
-                    "o",
-                    ms=7,
-                    mfc=colour if complete else "white",
-                    mec=colour,
-                    mew=1.5,
-                )
-                ax.text(i, y + 6, f"{y:.1f}×", ha="center", fontsize=9, color=colour)
-        axes[1, col].set_xticks(
-            range(4),
-            [f"{r['arm']}\n{r['completed']}/{r['planned']}" for r in group],
-            fontsize=9,
-        )
-    fig.align_ylabels(axes[:, 0])
-    notes = [
-        "Filled points show complete arms for each input. Open points show partial results. Counts give paired queries completed / planned.",
-        "Ratios divide tsinfer 0.5.1 by tsls on the same queries. Times exclude indexing. Memory is the traceback each matcher reports.",
-    ]
-    for y, note in zip((0.048, 0.018), notes, strict=True):
-        fig.text(0.095, y, note, fontsize=8.5)
-    return fig
-
-
-def rice_parameters():
-    with (SOURCE / "pinned/derived/rice_matching.csv").open() as stream:
-        table = {
-            (r["input"], r["map"], r["mismatch"]): r
-            for r in csv.DictReader(stream)
-            if r["arm"] == "2L"
-        }
-    settings = [(m, mu) for m in ("nam", "constant") for mu in ("1e-20", "1e-8")]
-    positions = (0, 1, 2.5, 3.5)
-    inputs = [("wgs", "Dense WGS"), ("masked", "Masked WGS"), ("hdra", "Measured HDRA")]
+def rice_costs(groups, positions, height, **margins):
+    """Plot matching time and traceback for both engines, one column per input."""
     engines = [
         ("tsinfer", "tsinfer 0.5.1", "#a8326e", "s"),
         ("tsls", "tsls", COLOURS["tsls"], "o"),
@@ -255,22 +176,28 @@ def rice_parameters():
             (10, 30000),
         ),
     ]
-    fig, axes = plt.subplots(2, 3, figsize=(9, 4.9), sharex="col", sharey="row")
-    fig.subplots_adjust(
-        left=0.125, right=0.985, bottom=0.165, top=0.86, wspace=0.1, hspace=0.1
-    )
-    for col, (kind, title) in enumerate(inputs):
-        group = [table[kind, *setting] for setting in settings]
-        axes[0, col].set_title(title, fontsize=11, loc="left")
+    fig, axes = plt.subplots(2, 3, figsize=(9, height), sharex="col", sharey="row")
+    fig.subplots_adjust(left=0.125, right=0.985, wspace=0.1, hspace=0.1, **margins)
+    for col, group in enumerate(groups):
         for ax, (key, ratio, label, limits) in zip(axes[:, col], metrics, strict=True):
             style(ax, label if col == 0 else "")
             ax.set_yscale("log")
             ax.set_ylim(limits)
             ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,g}"))
             ax.yaxis.set_minor_formatter(NullFormatter())
-            ax.set_xlim(-0.4, 4.2)
-            ax.axvline(2, color="#b8c3cc", lw=0.8)
+            ax.set_xlim(-0.4, positions[-1] + 0.7)
             for x, r in zip(positions, group, strict=True):
+                if r["status"] == "pending":
+                    ax.text(
+                        x,
+                        0.05,
+                        "Pending",
+                        transform=ax.get_xaxis_transform(),
+                        ha="center",
+                        fontsize=8,
+                        color="#65778a",
+                    )
+                    continue
                 ends = [float(r[f"{engine}_{key}"]) for engine, *_ in engines]
                 ax.plot([x, x], ends, color="#b8c3cc", lw=1.5, zorder=1)
                 ax.text(
@@ -280,6 +207,7 @@ def rice_parameters():
                     va="center",
                     fontsize=8.5,
                     color="#526879",
+                    bbox={"facecolor": "white", "edgecolor": "none", "pad": 1},
                 )
                 for y, (_, _, colour, marker) in zip(ends, engines, strict=True):
                     ax.plot(
@@ -291,6 +219,65 @@ def rice_parameters():
                         mec=colour,
                         mew=1.5,
                     )
+    fig.align_ylabels(axes[:, 0])
+    handles = [
+        plt.Line2D([], [], color=colour, marker=marker, ls="", ms=7, label=label)
+        for _, label, colour, marker in engines
+    ]
+    fig.legend(
+        handles=handles,
+        ncols=2,
+        frameon=False,
+        loc="upper right",
+        bbox_to_anchor=(0.99, 1),
+    )
+    return fig, axes
+
+
+def rice_matching():
+    with (SOURCE / "pinned/derived/rice_matching.csv").open() as stream:
+        rows = [r for r in csv.DictReader(stream) if r["analysis"] == "primary"]
+    inputs = [("wgs", "Dense WGS"), ("masked", "Masked WGS"), ("hdra", "Measured HDRA")]
+    groups = [[r for r in rows if r["input"] == kind] for kind, _ in inputs]
+    fig, axes = rice_costs(groups, range(4), 5.2, bottom=0.1, top=0.81)
+    fig.text(0.125, 0.95, "DRAFT", color="#526879", fontsize=9)
+    for col, (group, (_, title)) in enumerate(zip(groups, inputs, strict=True)):
+        ((recombination, mismatch),) = {(r["map"], r["mismatch"]) for r in group}
+        recombination = {"nam": "NAM map"}[recombination]
+        exponent = mismatch.removeprefix("1e")
+        top = axes[0, col]
+        top.set_title(
+            rf"$r$: {recombination},  $\mu$ = $\mathbf{{10^{{{exponent}}}}}$",
+            fontsize=12,
+            weight="bold",
+            loc="left",
+            pad=20,
+        )
+        top.text(0, 1.03, title, transform=top.transAxes, fontsize=9.5, color="#526879")
+        axes[1, col].set_xticks(
+            range(4),
+            [f"{r['arm']}\n{r['completed']}/{r['planned']}" for r in group],
+            fontsize=9,
+        )
+    return fig
+
+
+def rice_parameters():
+    with (SOURCE / "pinned/derived/rice_matching.csv").open() as stream:
+        table = {
+            (r["input"], r["map"], r["mismatch"]): r
+            for r in csv.DictReader(stream)
+            if r["arm"] == "2L"
+        }
+    settings = [(m, mu) for m in ("nam", "constant") for mu in ("1e-20", "1e-8")]
+    positions = (0, 1, 2.5, 3.5)
+    inputs = [("wgs", "Dense WGS"), ("masked", "Masked WGS"), ("hdra", "Measured HDRA")]
+    groups = [[table[kind, *setting] for setting in settings] for kind, _ in inputs]
+    fig, axes = rice_costs(groups, positions, 4.9, bottom=0.165, top=0.86)
+    for ax in axes.flat:
+        ax.axvline(2, color="#b8c3cc", lw=0.8)
+    for col, (group, (_, title)) in enumerate(zip(groups, inputs, strict=True)):
+        axes[0, col].set_title(title, fontsize=11, loc="left")
         ax = axes[1, col]
         ax.set_xticks(
             positions,
@@ -319,18 +306,6 @@ def rice_parameters():
         ha="right",
         va="center",
         fontsize=10,
-    )
-    fig.align_ylabels(axes[:, 0])
-    handles = [
-        plt.Line2D([], [], color=colour, marker=marker, ls="", ms=7, label=label)
-        for _, label, colour, marker in engines
-    ]
-    fig.legend(
-        handles=handles,
-        ncols=2,
-        frameon=False,
-        loc="upper right",
-        bbox_to_anchor=(0.99, 1),
     )
     return fig
 

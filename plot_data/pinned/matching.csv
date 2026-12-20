@@ -45,6 +45,8 @@ replay/chr2-left-t24-input-hdra-map-nam-mismatch-1e-8-legacy-release-offset-3-qu
 replay/chr2-left-t24-input-hdra-map-nam-mismatch-1e-8-legacy-release-offset-3-queries-10,tsls,10,18.67947249199642,201.21714120601246,10,0,150.82283248901368,167.58092498779297
 replay/chr2-left-t24-input-hdra-map-nam-mismatch-1e-8-legacy-release-offset-33-queries-10,tsinfer-0.5.1,10,375.36305941900355,9180.477128879982,10,0,12326.401469421387,13824.001647949219
 replay/chr2-left-t24-input-hdra-map-nam-mismatch-1e-8-legacy-release-offset-33-queries-10,tsls,10,18.602879944010056,243.80120337601693,10,0,167.58092498779297,167.58092498779297
+replay/chr2-left-t24-input-hdra-map-nam-mismatch-1e-8-legacy-release-offset-43-queries-7,tsinfer-0.5.1,7,307.743619683999,6648.095923620989,7,0,12105.144300188336,13056.001556396484
+replay/chr2-left-t24-input-hdra-map-nam-mismatch-1e-8-legacy-release-offset-43-queries-7,tsls,7,17.711827325998456,165.22154904599302,7,0,167.58092498779297,167.58092498779297
 replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-20-legacy-release-offset-0-queries-3,tsinfer-0.5.1,3,342.865509537,335.6550674920004,3,0,853.3334350585938,1344.0001602172852
 replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-20-legacy-release-offset-0-queries-3,tsls,3,18.381832987000053,21.741396783000255,3,0,23.94013214111328,23.94013214111328
 replay/chr2-left-t24-input-masked-map-constant-mismatch-1e-20-legacy-release-offset-13-queries-10,tsinfer-0.5.1,10,307.385442971,865.6660109020013,10,0,748.800089263916,1408.0001678466797

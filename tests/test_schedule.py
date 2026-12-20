@@ -43,7 +43,12 @@ class TestSchedule:
         for arm in schedule.ARMS:
             for sites in ("all", "100000"):
                 assert any(j.name == f"{arm}-{sites}-hdra/contrast" for j in jobs)
-            for kind, size in (("wgs", 100), ("masked", 100), ("hdra", 50)):
+            for kind, sizes in {
+                "wgs": (100, 100, 100, 100),
+                "masked": (82, 12, 32, 22),
+                "hdra": (50, 12, 42, 32),
+            }.items():
+                size = sizes[schedule.ARMS.index(arm)]
                 queries = []
                 for job in jobs:
                     if job.args[:8] == (
@@ -73,7 +78,7 @@ class TestSchedule:
             if job.name == "chr2-left-t24-all-masked/joint-tsls":
                 assert job.requires == ("chr2-left-t24-100000-masked/joint-score",)
             seen.add(job.name)
-        assert len(seen) == 412
+        assert len(seen) == 379
 
     def test_sc2ts_paused(self):
         for job in schedule.ordered_jobs():

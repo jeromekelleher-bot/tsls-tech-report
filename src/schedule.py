@@ -23,6 +23,11 @@ import summarise
 
 ROOT = Path("data/work/expanded")
 ARMS = ("chr2-left-t24", "chr2-right-t40", "chr3-left-t34", "chr3-right-t30")
+FIGURE3_PREFIXES = {
+    "wgs": (100, 100, 100, 100),
+    "masked": (82, 12, 32, 22),
+    "hdra": (50, 12, 42, 32),
+}
 PANELS = ("10", "100", "1000", "10000", "100000")
 TASKS = ("imputation", "joint", "phasing")
 
@@ -144,9 +149,9 @@ def plan():
     for arm in ARMS:
         yield from rice_window(arm, None)
     for start in range(12, 100, 10):
-        for arm in ARMS:
-            for kind in ("wgs", "masked", "hdra"):
-                limit = 50 if kind == "hdra" else 100
+        for index, arm in enumerate(ARMS):
+            for kind, sizes in FIGURE3_PREFIXES.items():
+                limit = sizes[index]
                 if start < limit:
                     yield replay(arm, kind, start=start, stop=min(start + 10, limit))
     for start in range(3, 100, 10):

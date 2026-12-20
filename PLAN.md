@@ -494,3 +494,15 @@ Do not schedule them on 2R, 3L or 3R. The rice-parameters figure shows
 their effect on matching time and traceback memory. Three of its 12 cells
 are partial: masked WGS at both NAM settings and HDRA with NAM and 1e-8.
 Update its text and counts as those batches finish.
+
+### Phase and runtime investigation • 20 December
+
+See [DIAGNOSTICS.md](DIAGNOSTICS.md) for the Canadian empty-tree reset,
+the audit of saved predictions and rice CPU profiles. No protocol, runner,
+manuscript or queue changes. All 118 tests passed with the historical
+extension. Pinned timings are inherited. Phase counts and traversal counts
+were independently checked on the VM. Local perf files, validation scripts
+and audit.log remain in data/work/scratch on the original checkout.
+The tsls-tight, tsls-posterior, tsls-monitor20 and tsls-results.timer
+services were active. The next engineering check is a differential fixture
+for grouped child updates in upstream tsls. No speedup has been measured.

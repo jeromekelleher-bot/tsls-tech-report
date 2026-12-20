@@ -114,6 +114,10 @@ class TestRiceBatches:
             "engine": engine,
             "match_s": str(match_s),
             "traceback_mib_mean": "5",
+            "traceback_mib_min": "4",
+            "traceback_mib_max": "7",
+            "s_per_query_min": "1",
+            "s_per_query_max": "8",
         }
 
     def test_query_order_and_means(self, monkeypatch):
@@ -130,3 +134,5 @@ class TestRiceBatches:
         tsls = batches[*condition, "tsls"]
         assert [b["offset"] for b in tsls] == [3, 12]
         assert [b["s_per_query"] for b in tsls] == [2, 5]
+        assert tsls[0]["traceback_mib_min"] == 4
+        assert tsls[1]["s_per_query_max"] == 8

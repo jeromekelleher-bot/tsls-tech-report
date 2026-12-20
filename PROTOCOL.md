@@ -325,3 +325,19 @@ posterior workers to grow to 80 GiB (60 GiB for 2L given its observed
 54.2 GiB peak), and other workers to grow to 75% of their observed
 cgroup peak. Never credit RAM already in use above these estimates.
 Hard limits may sum to more than physical RAM.
+
+### Variation across matching queries on 20 December
+
+Summarise the individual query costs behind the rice matching and
+parameter figures. Keep the paired prefixes, controls and held batches
+unchanged. Also report spread within each sc2ts engine, mutation count
+and budget. A single batch is insufficient to estimate run-to-run
+variation. Preserve existing prediction intervals and batch costs.
+
+The Canadian Viterbi and prediction workers retained one timed batch
+per configuration. Report the batch size and the available costs. Leave
+per-query dispersion unestimated. Do not rerun the expensive benchmarks.
+Use within-query-set minima, linearly interpolated quartiles, maxima
+and sample standard deviations across observed query costs. Exclude
+index construction. These summaries describe query variation under
+concurrent load and are distinct from bootstrap intervals for accuracy.

@@ -88,6 +88,9 @@ def viterbi_rows(times):
     vit = [
         dict(
             donors=r["n"],
+            timed_batches=1,
+            haplotypes=2 * int(r["pairs"]),
+            solve_s_per_haplotype=float(r["solve_s"]) / (2 * int(r["pairs"])),
             seconds_per_haplotype=float(r["wall_s"]) / 100,
             **{
                 k: r[k]
@@ -108,7 +111,16 @@ def viterbi_rows(times):
     return sorted(vit, key=lambda x: int(x["donors"]))
 
 
-def matching_rows(rows):
+def matching_rows(rows, spread=None):
+    stats = {}
+    if spread is not None:
+        for record in spread:
+            key = tuple(
+                record[k] for k in ("arm", "input", "map", "mismatch", "engine")
+            )
+            if key in stats:
+                raise ValueError("Duplicate rice condition")
+            stats[key] = record
     cells = defaultdict(lambda: defaultdict(list))
     for r in rows:
         if r["job"].startswith("replay/sc2ts"):
@@ -147,6 +159,21 @@ def matching_rows(rows):
                 old, new = [
                     sum(float(t[2]["match_s"]) for t in batch) for batch in (a, b)
                 ]
+                fields = {}
+                if spread is not None:
+                    for engine, prefix in [
+                        ("tsinfer-0.5.1", "tsinfer"),
+                        ("tsls", "tsls"),
+                    ]:
+                        record = stats.pop(
+                            (label, kind, map_name, mismatch, engine), {}
+                        )
+                        if int(record.get("queries", 0)) != n:
+                            raise ValueError("Rice spread and timing counts differ")
+                        for metric in ("s_per_query", "traceback_mib"):
+                            for suffix in ("min", "q25", "median", "q75", "max", "sd"):
+                                field = f"{metric}_{suffix}"
+                                fields[f"{prefix}_{field}"] = record[field] if n else ""
                 summary.append(
                     {
                         "arm": label,
@@ -165,6 +192,7 @@ def matching_rows(rows):
                         **matching_summary.comparison_memory(
                             [row for _, _, row in a + b]
                         ),
+                        **fields,
                         "same_score": sum(int(t[2]["same_score"]) for t in a)
                         if n
                         else "",
@@ -173,6 +201,8 @@ def matching_rows(rows):
                         else "",
                     }
                 )
+    if stats:
+        raise ValueError("Unexpected rice condition")
     assert len(cells) == len(summary) == 21
     return summary
 
@@ -183,7 +213,9 @@ def main():
     times = {r["job"]: r for r in read(src / "timings.csv")}
     predictions = prediction_rows(times, read(src / "quality.csv"))
     viterbi = viterbi_rows(times)
-    matching = matching_rows(read(src / "matching.csv"))
+    matching = matching_rows(
+        read(src / "matching.csv"), read(src / "matching_spread.csv")
+    )
     out.mkdir(exist_ok=True)
     write("predictions", predictions)
     write("canada_viterbi", viterbi)

@@ -13,7 +13,6 @@ import ctypes
 import fcntl
 import hashlib
 import math
-import statistics
 import time
 from pathlib import Path
 
@@ -23,6 +22,7 @@ import tsls
 import tszip
 import zarr
 
+import matching_summary
 import summarise
 import viterbi
 
@@ -258,9 +258,12 @@ def summary(rows):
         out["queries"] = len(group)
         for name in ("wall_s", "setup_s", "traceback_mib", "rss_peak_mib"):
             values = [float(r[name]) for r in group]
-            out[name + "_median"] = statistics.median(values)
-            out[name + "_min"] = min(values)
-            out[name + "_max"] = max(values)
+            out.update(
+                {
+                    f"{name}_{k}": v
+                    for k, v in matching_summary.distribution(values).items()
+                }
+            )
         out["optimal"] = sum(
             optimal(r, lookup[engine, "none", r["query"]]) for r in group
         )

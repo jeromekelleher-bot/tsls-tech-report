@@ -677,24 +677,16 @@ def rice_joint():
         ax.set_title(arm[3] + arm[5].upper(), fontsize=11)
         for i, (method, colour) in enumerate(COLOURS.items()):
             pair = [table[arm, method, real] for real in ("False", "True")]
-            x = np.arange(2) + (i - 0.5) * 0.12
+            x = np.arange(2) + (i - 0.5) * 0.38
             y = np.array([float(r["rmse"]) for r in pair])
             low, high = [
                 np.array([float(r["rmse_" + end]) for r in pair])
                 for end in ("low", "high")
             ]
-            ax.vlines(x, low, high, color=colour, lw=1, alpha=0.5)
-            ax.plot(
-                x,
-                y,
-                color=colour,
-                marker="s" if i else "o",
-                ms=6,
-                lw=1.8,
-                label="Beagle" if i else "tsls",
-            )
+            ax.bar(x, y, 0.35, color=colour, label="Beagle" if i else "tsls")
+            ax.vlines(x, low, high, color="0.2", lw=1)
         ax.set_xticks(range(2), ["Synthetic", "Measured"], fontsize=8.5)
-        ax.set_xlim(-0.45, 1.45)
+        ax.set_xlim(-0.5, 1.5)
         ax.set_ylim(0, 0.1)
     fig.legend(
         *axes[0].get_legend_handles_labels(),

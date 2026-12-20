@@ -1,8 +1,6 @@
 """Render publication figures exclusively from the committed tables."""
 
 import csv
-import re
-from collections import defaultdict
 from pathlib import Path
 
 import click
@@ -163,43 +161,12 @@ def scaling(task):
     return fig
 
 
-def rice_batches():
-    """Group the rice matching batches by condition and engine, in query order."""
-    arms = {arm: arm[3] + arm[5].upper() for arm in RICE_ARMS}
-    batches = defaultdict(list)
-    for r in load("matching", "pinned"):
-        match = re.fullmatch(
-            r"replay/(chr.*)-input-(\w+)-map-(\w+)-mismatch-(.*)-legacy-release"
-            r"-offset-(\d+)-queries-(\d+)",
-            r["job"],
-        )
-        if match is None:
-            continue
-        arm, kind, recombination, mismatch, offset, n = match.groups()
-        batches[arms[arm], kind, recombination, mismatch, r["engine"]].append(
-            {
-                "offset": int(offset),
-                "queries": int(n),
-                "s_per_query": float(r["match_s"]) / int(n),
-                "traceback_mib_mean": float(r["traceback_mib_mean"]),
-                **{
-                    f"{metric}_{bound}": float(r[f"{metric}_{bound}"])
-                    for metric in ("s_per_query", "traceback_mib")
-                    for bound in ("min", "max")
-                },
-            }
-        )
-    return {k: sorted(v, key=lambda b: b["offset"]) for k, v in batches.items()}
-
-
 def rice_costs(groups, positions, height, **margins):
     """Plot matching time and traceback for both engines, one column per input.
 
-    Large points are means over all completed queries. Small points are the
-    means of single batches, placed by their position in the query order.
+    Points are means over all completed queries, with bars from the cheapest
+    to the most expensive query.
     """
-    batches = rice_batches()
-    names = {"tsinfer": "tsinfer-0.5.1", "tsls": "tsls"}
     engines = [
         ("tsinfer", "tsinfer 0.5.1", "#a8326e", "s"),
         ("tsls", "tsls", COLOURS["tsls"], "o"),
@@ -222,7 +189,7 @@ def rice_costs(groups, positions, height, **margins):
             ax.set_ylim(limits)
             ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,g}"))
             ax.yaxis.set_minor_formatter(NullFormatter())
-            ax.set_xlim(-0.25, positions[-1] + 0.85)
+            ax.set_xlim(-0.4, positions[-1] + 0.7)
             for x, r in zip(positions, group, strict=True):
                 if r["status"] == "pending":
                     ax.text(
@@ -251,37 +218,23 @@ def rice_costs(groups, positions, height, **margins):
                         x,
                         y,
                         marker,
-                        ms=7,
+                        ms=6,
                         mfc=colour if r["status"] == "complete" else "white",
                         mec=colour,
                         mew=1.5,
                     )
-                    condition = (r["arm"], r["input"], r["map"], r["mismatch"])
-                    runs = batches[*condition, names[engine]]
-                    if sum(b["queries"] for b in runs) != int(r["completed"]):
-                        raise click.ClickException("Batches do not match the summary")
-                    middle = [b["offset"] + b["queries"] / 2 for b in runs]
-                    locations = x + 0.17 + 0.55 * np.array(middle) / int(r["planned"])
-                    metric = key.removesuffix("_mean")
-                    low = [b[metric + "_min"] for b in runs]
-                    high = [b[metric + "_max"] for b in runs]
-                    ax.vlines(
-                        locations,
-                        low,
-                        high,
-                        color=colour,
-                        lw=0.85,
-                        alpha=0.55,
-                        zorder=1,
-                    )
-                    ax.scatter(
-                        locations,
-                        [b[key] for b in runs],
-                        marker=marker,
-                        s=9,
-                        color=colour,
-                        alpha=0.55,
-                        linewidths=0,
+                    metric = f"{engine}_{key.removesuffix('_mean')}"
+                    low, high = [float(r[f"{metric}_{s}"]) for s in ("min", "max")]
+                    ax.errorbar(
+                        x,
+                        y,
+                        yerr=[[y - low], [high - y]],
+                        fmt="none",
+                        ecolor=colour,
+                        elinewidth=1.5,
+                        capsize=3.5,
+                        capthick=1.5,
+                        zorder=1.5,
                     )
     fig.align_ylabels(axes[:, 0])
     handles = [
@@ -319,7 +272,7 @@ def rice_matching():
         )
         top.text(0, 1.03, title, transform=top.transAxes, fontsize=9.5, color="#526879")
         axes[1, col].set_xticks(
-            np.arange(4) + 0.3,
+            range(4),
             [f"{r['arm']}\n{r['completed']}/{r['planned']}" for r in group],
             fontsize=9,
         )
@@ -339,19 +292,19 @@ def rice_parameters():
     groups = [[table[kind, *setting] for setting in settings] for kind, _ in inputs]
     fig, axes = rice_costs(groups, positions, 4.9, bottom=0.165, top=0.86)
     for ax in axes.flat:
-        ax.axvline(2.15, color="#b8c3cc", lw=0.8)
+        ax.axvline(2, color="#b8c3cc", lw=0.8)
     for col, (group, (_, title)) in enumerate(zip(groups, inputs, strict=True)):
         axes[0, col].set_title(title, fontsize=11, loc="left")
         ax = axes[1, col]
         ax.set_xticks(
-            np.array(positions) + 0.3,
+            positions,
             [
                 f"$10^{{{r['mismatch'].removeprefix('1e')}}}$\n{r['completed']}/{r['planned']}"
                 for r in group
             ],
             fontsize=8.5,
         )
-        for x, label in [(0.8, "$r$: NAM map"), (3.3, "$r$ = 0.01")]:
+        for x, label in [(0.5, "$r$: NAM map"), (3, "$r$ = 0.01")]:
             ax.text(
                 x,
                 -0.33,

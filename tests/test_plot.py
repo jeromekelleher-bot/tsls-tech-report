@@ -100,39 +100,3 @@ class TestCommittedStrata:
         for groups in plot.simulated_strata():
             for group in groups.values():
                 assert sum(int(r["n_sites"]) for r in group) == 123_285
-
-
-class TestRiceBatches:
-    def row(self, offset, queries, match_s, *, engine="tsls", job=None):
-        if job is None:
-            job = (
-                "replay/chr2-right-t40-input-wgs-map-nam-mismatch-1e-20"
-                f"-legacy-release-offset-{offset}-queries-{queries}"
-            )
-        return {
-            "job": job,
-            "engine": engine,
-            "match_s": str(match_s),
-            "traceback_mib_mean": "5",
-            "traceback_mib_min": "4",
-            "traceback_mib_max": "7",
-            "s_per_query_min": "1",
-            "s_per_query_max": "8",
-        }
-
-    def test_query_order_and_means(self, monkeypatch):
-        rows = [
-            self.row(12, 10, 50),
-            self.row(3, 9, 18),
-            self.row(0, 3, 3, engine="tsinfer-0.5.1"),
-            self.row(0, 1, 1, job="replay/sc2ts-input-wgs-penalty-2"),
-        ]
-        monkeypatch.setattr(plot, "load", lambda *_: rows)
-        batches = plot.rice_batches()
-        condition = ("2R", "wgs", "nam", "1e-20")
-        assert set(batches) == {(*condition, "tsls"), (*condition, "tsinfer-0.5.1")}
-        tsls = batches[*condition, "tsls"]
-        assert [b["offset"] for b in tsls] == [3, 12]
-        assert [b["s_per_query"] for b in tsls] == [2, 5]
-        assert tsls[0]["traceback_mib_min"] == 4
-        assert tsls[1]["s_per_query_max"] == 8

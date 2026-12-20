@@ -229,7 +229,31 @@ each arm count completed and planned queries (593 of 1,000 overall).}
 \label{fig:rice-matching}
 \end{figure}
 
-\FloatBarrier
+The recombination probability had a much larger effect on cost than the
+mismatch probability (Figure~\ref{fig:rice-parameters}). With dense WGS on
+2L and $\mu=10^{-20}$, replacing the NAM map by a constant $r=0.01$ reduced
+the mean matching time from 262.9 to 41.0 seconds for \texttt{tsinfer} and
+from 12.3 to 6.7 seconds for \tsls{}. Mean traceback memory fell from 2,291
+to 429\,MiB and from 192 to 24\,MiB, respectively. Raising $\mu$ to
+$10^{-8}$ on the NAM map increased time by 20\% for \texttt{tsinfer} and
+8\% for \tsls{}. \tsls{} was faster and used less traceback memory at
+every setting, and the engines agreed in score for every completed query.
+
+\begin{figure}[htbp]
+\centering
+\plotfile[0.55\linewidth]{rice-parameters}
+\caption{\textbf{Effect of the HMM parameters on matching cost for rice 2L.}
+We matched the same 2L queries with two choices of recombination probability
+$r$ and mismatch probability $\mu$. The NAM map gives a probability for each
+interval as in Figure~\ref{fig:rice-matching}, with mean
+$5.9\times10^{-7}$. The constant rate uses 0.01 in every interval.
+Points show means per query on logarithmic scales, measured as in
+Figure~\ref{fig:rice-matching}. Grey labels divide \texttt{tsinfer} by
+\tsls{}. Counts give completed and planned queries. Open points are
+provisional and average only the queries completed so far.}
+\label{fig:rice-parameters}
+\end{figure}
+
 \subsection{Imputation of phased haplotypes}
 
 Given phased observations, we can average over paths. Let $\alpha_j(v)$

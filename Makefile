@@ -2,7 +2,7 @@
 PYTHON := uv run --locked python
 NAMES := viterbi matching imputation phasing joint assays maf rice-maf
 NAMES += $(notdir $(wildcard plot_data/rice*))
-NAMES += models rice-matching-draft
+NAMES += models rice-matching-draft rice-parameters
 FIGURES := $(addprefix figures/,$(addsuffix .pdf,$(NAMES)))
 .PHONY: figures lean test summarise check-canadian clean
 
@@ -28,7 +28,7 @@ $(TABLES) &: src/plot.py $(wildcard plot_data/*.csv plot_data/*/*.csv) pyproject
 	$(PYTHON) src/plot.py tables
 
 figures/assays.pdf: plot_data/array_qc.csv
-figures/rice-matching-draft.pdf: plot_data/pinned/derived/rice_matching.csv
+figures/rice-matching-draft.pdf figures/rice-parameters.pdf: plot_data/pinned/derived/rice_matching.csv
 
 figures/%.pdf: src/plot.py pyproject.toml uv.lock $(wildcard plot_data/*/*.csv)
 	$(PYTHON) src/plot.py $*

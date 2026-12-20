@@ -486,3 +486,11 @@ check in data/work/ram/check-memory.py compared 3,050 measurements
 against the batch and condition aggregates. No additional runs were
 needed. The next checkpoint should retain these fields and check
 the coverage of the partial rice matching figure against its caption.
+
+### Rice HMM parameters • 20 December
+
+The user confirmed that the constant-rate and 1e-8 comparisons stay on 2L.
+Do not schedule them on 2R, 3L or 3R. The rice-parameters figure shows
+their effect on matching time and traceback memory. Three of its 12 cells
+are partial: masked WGS at both NAM settings and HDRA with NAM and 1e-8.
+Update its text and counts as those batches finish.

@@ -27,6 +27,7 @@ TASKS = [
     "joint",
     "matching",
     "rice-matching-draft",
+    "rice-parameters",
     "rice",
     "rice-phasing",
     "assays",
@@ -227,6 +228,109 @@ def rice_matching():
     ]
     for y, note in zip((0.048, 0.018), notes, strict=True):
         fig.text(0.095, y, note, fontsize=8.5)
+    return fig
+
+
+def rice_parameters():
+    with (SOURCE / "pinned/derived/rice_matching.csv").open() as stream:
+        table = {
+            (r["input"], r["map"], r["mismatch"]): r
+            for r in csv.DictReader(stream)
+            if r["arm"] == "2L"
+        }
+    settings = [(m, mu) for m in ("nam", "constant") for mu in ("1e-20", "1e-8")]
+    positions = (0, 1, 2.5, 3.5)
+    inputs = [("wgs", "Dense WGS"), ("masked", "Masked WGS"), ("hdra", "Measured HDRA")]
+    engines = [
+        ("tsinfer", "tsinfer 0.5.1", "#a8326e", "s"),
+        ("tsls", "tsls", COLOURS["tsls"], "o"),
+    ]
+    metrics = [
+        ("s_per_query", "speedup", "Matching time\n(s / query)", (3, 3000)),
+        (
+            "traceback_mib_mean",
+            "traceback_ratio",
+            "Traceback memory\n(MiB / query)",
+            (10, 30000),
+        ),
+    ]
+    fig, axes = plt.subplots(2, 3, figsize=(9, 4.9), sharex="col", sharey="row")
+    fig.subplots_adjust(
+        left=0.125, right=0.985, bottom=0.165, top=0.86, wspace=0.1, hspace=0.1
+    )
+    for col, (kind, title) in enumerate(inputs):
+        group = [table[kind, *setting] for setting in settings]
+        axes[0, col].set_title(title, fontsize=11, loc="left")
+        for ax, (key, ratio, label, limits) in zip(axes[:, col], metrics, strict=True):
+            style(ax, label if col == 0 else "")
+            ax.set_yscale("log")
+            ax.set_ylim(limits)
+            ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,g}"))
+            ax.yaxis.set_minor_formatter(NullFormatter())
+            ax.set_xlim(-0.4, 4.2)
+            ax.axvline(2, color="#b8c3cc", lw=0.8)
+            for x, r in zip(positions, group, strict=True):
+                ends = [float(r[f"{engine}_{key}"]) for engine, *_ in engines]
+                ax.plot([x, x], ends, color="#b8c3cc", lw=1.5, zorder=1)
+                ax.text(
+                    x + 0.09,
+                    np.sqrt(np.prod(ends)),
+                    f"{float(r[ratio]):.1f}×",
+                    va="center",
+                    fontsize=8.5,
+                    color="#526879",
+                )
+                for y, (_, _, colour, marker) in zip(ends, engines, strict=True):
+                    ax.plot(
+                        x,
+                        y,
+                        marker,
+                        ms=7,
+                        mfc=colour if r["status"] == "complete" else "white",
+                        mec=colour,
+                        mew=1.5,
+                    )
+        ax = axes[1, col]
+        ax.set_xticks(
+            positions,
+            [
+                f"$10^{{{r['mismatch'].removeprefix('1e')}}}$\n{r['completed']}/{r['planned']}"
+                for r in group
+            ],
+            fontsize=8.5,
+        )
+        for x, label in [(0.5, "$r$: NAM map"), (3, "$r$ = 0.01")]:
+            ax.text(
+                x,
+                -0.33,
+                label,
+                transform=ax.get_xaxis_transform(),
+                ha="center",
+                weight="bold",
+                fontsize=10,
+            )
+    axes[1, 0].annotate(
+        r"$\mu$",
+        (0, 0),
+        xycoords="axes fraction",
+        xytext=(-8, -14),
+        textcoords="offset points",
+        ha="right",
+        va="center",
+        fontsize=10,
+    )
+    fig.align_ylabels(axes[:, 0])
+    handles = [
+        plt.Line2D([], [], color=colour, marker=marker, ls="", ms=7, label=label)
+        for _, label, colour, marker in engines
+    ]
+    fig.legend(
+        handles=handles,
+        ncols=2,
+        frameon=False,
+        loc="upper right",
+        bbox_to_anchor=(0.99, 1),
+    )
     return fig
 
 
@@ -777,6 +881,8 @@ def main(names):
             fig = assays()
         elif task == "rice-matching-draft":
             fig = rice_matching()
+        elif task == "rice-parameters":
+            fig = rice_parameters()
         elif task == "matching":
             fig = matching()
         elif task == "rice":

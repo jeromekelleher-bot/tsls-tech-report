@@ -462,3 +462,15 @@ retry succeeded. The model pool finished with 94 successes and eight
 confirmed rice posterior OOMs. Run src/retry_posterior.py against the
 frozen model checkout. Check data/work/ram/posterior.log and preserve
 posterior-first/ evidence. Keep the primary controller running.
+
+### Draft figures and checkpoint handoff • 20 December
+
+PR 17 freezes the aggregates at 965cc94 for review. DRAFTS.md describes
+the 13-page draft and three derived tables. Run `make drafts` to refresh
+them. The partial rice matching panel is excluded from the manuscript.
+The VM publisher waits for PR 17 to merge, then branches from the
+fetched upstream main and collects all subsequent receipts in the next
+checkpoint PR. It regenerates plot_data/pinned/derived with each update.
+The active VM services are tsls-tight, tsls-posterior, tsls-monitor20
+and tsls-results.timer. Check posterior.log and utilisation20.csv in
+data/work/ram. No benchmark inputs or worker code changed for the draft.

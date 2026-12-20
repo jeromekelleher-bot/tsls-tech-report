@@ -16,6 +16,14 @@ paper.pdf: paper.tex paper.bib $(FIGURES) $(TABLES)
 
 figures: $(FIGURES)
 
+.PHONY: drafts
+drafts: figures $(TABLES)
+	$(PYTHON) src/draft_data.py
+	$(PYTHON) src/plot.py rice-matching-draft
+	cd figures && pdfunite viterbi.pdf matching.pdf rice-matching-draft.pdf \
+		imputation.pdf maf.pdf rice.pdf rice-maf.pdf models.pdf phasing.pdf \
+		rice-phasing.pdf joint.pdf rice-joint.pdf assays.pdf drafts.pdf
+
 $(TABLES) &: src/plot.py $(wildcard plot_data/*.csv plot_data/*/*.csv) pyproject.toml uv.lock
 	$(PYTHON) src/plot.py tables
 
@@ -38,4 +46,4 @@ check-canadian:
 
 clean:
 	latexmk -C paper.tex
-	rm -f $(FIGURES) $(TABLES)
+	rm -f $(FIGURES) $(TABLES) figures/rice-matching-draft.pdf figures/drafts.pdf

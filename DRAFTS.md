@@ -24,7 +24,7 @@ Start with **plot_data/pinned/derived/predictions.csv** for accuracy and cost, *
 | 9 · phasing | phasing/ and derived/predictions.csv | Five Canadian panels through 100k, both methods. Show seconds per diploid, peak memory, switch and Hamming errors. |
 | 10 · rice-phasing | rice-phasing/ and derived/predictions.csv | All four 100k-site windows. Whole-arm 2L only. Rice measures agreement with stored phase. |
 | 11 · joint | joint/ and derived/predictions.csv | Five Canadian panels through 100k, both methods. Show seconds per diploid, peak memory, RMSE and centred r². |
-| 12 · rice-joint | rice-joint/contrasts.csv and pinned/contrasts.csv | Measured HDRA minus synthetic, paired by target. All four 100k-site windows and whole arms 2L and 3R. In the 100k windows only 3R has shared phase links, just four. Prefer dosage for the main contrast. Leave undefined switch differences blank. |
+| 12 · rice-joint | rice-joint/quality.csv, with paired differences in rice-joint/contrasts.csv and pinned/contrasts.csv | Dosage RMSE for synthetic and measured HDRA inputs. Contrasts are measured minus synthetic, paired by target. All four 100k-site windows and whole arms 2L and 3R. In the 100k windows only 3R has shared phase links, just four. Prefer dosage for the main contrast. Leave undefined switch differences blank. |
 | 13 · assays | array_qc.csv | Missingness and discordance in the descriptive 10k-site pilot. Keep separate from prediction accuracy. |
 
 ## Matching coverage

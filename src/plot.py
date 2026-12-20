@@ -1,6 +1,8 @@
 """Render publication figures exclusively from the committed tables."""
 
 import csv
+import re
+from collections import defaultdict
 from pathlib import Path
 
 import click
@@ -161,8 +163,38 @@ def scaling(task):
     return fig
 
 
+def rice_batches():
+    """Group the rice matching batches by condition and engine, in query order."""
+    arms = {arm: arm[3] + arm[5].upper() for arm in RICE_ARMS}
+    batches = defaultdict(list)
+    for r in load("matching", "pinned"):
+        match = re.fullmatch(
+            r"replay/(chr.*)-input-(\w+)-map-(\w+)-mismatch-(.*)-legacy-release"
+            r"-offset-(\d+)-queries-(\d+)",
+            r["job"],
+        )
+        if match is None:
+            continue
+        arm, kind, recombination, mismatch, offset, n = match.groups()
+        batches[arms[arm], kind, recombination, mismatch, r["engine"]].append(
+            {
+                "offset": int(offset),
+                "queries": int(n),
+                "s_per_query": float(r["match_s"]) / int(n),
+                "traceback_mib_mean": float(r["traceback_mib_mean"]),
+            }
+        )
+    return {k: sorted(v, key=lambda b: b["offset"]) for k, v in batches.items()}
+
+
 def rice_costs(groups, positions, height, **margins):
-    """Plot matching time and traceback for both engines, one column per input."""
+    """Plot matching time and traceback for both engines, one column per input.
+
+    Large points are means over all completed queries. Small points are the
+    means of single batches, placed by their position in the query order.
+    """
+    batches = rice_batches()
+    names = {"tsinfer": "tsinfer-0.5.1", "tsls": "tsls"}
     engines = [
         ("tsinfer", "tsinfer 0.5.1", "#a8326e", "s"),
         ("tsls", "tsls", COLOURS["tsls"], "o"),
@@ -185,7 +217,7 @@ def rice_costs(groups, positions, height, **margins):
             ax.set_ylim(limits)
             ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,g}"))
             ax.yaxis.set_minor_formatter(NullFormatter())
-            ax.set_xlim(-0.4, positions[-1] + 0.7)
+            ax.set_xlim(-0.25, positions[-1] + 0.85)
             for x, r in zip(positions, group, strict=True):
                 if r["status"] == "pending":
                     ax.text(
@@ -209,7 +241,7 @@ def rice_costs(groups, positions, height, **margins):
                     color="#526879",
                     bbox={"facecolor": "white", "edgecolor": "none", "pad": 1},
                 )
-                for y, (_, _, colour, marker) in zip(ends, engines, strict=True):
+                for y, (engine, _, colour, marker) in zip(ends, engines, strict=True):
                     ax.plot(
                         x,
                         y,
@@ -218,6 +250,20 @@ def rice_costs(groups, positions, height, **margins):
                         mfc=colour if r["status"] == "complete" else "white",
                         mec=colour,
                         mew=1.5,
+                    )
+                    condition = (r["arm"], r["input"], r["map"], r["mismatch"])
+                    runs = batches[*condition, names[engine]]
+                    if sum(b["queries"] for b in runs) != int(r["completed"]):
+                        raise click.ClickException("Batches do not match the summary")
+                    middle = [b["offset"] + b["queries"] / 2 for b in runs]
+                    ax.scatter(
+                        x + 0.17 + 0.55 * np.array(middle) / int(r["planned"]),
+                        [b[key] for b in runs],
+                        marker=marker,
+                        s=9,
+                        color=colour,
+                        alpha=0.55,
+                        linewidths=0,
                     )
     fig.align_ylabels(axes[:, 0])
     handles = [
@@ -255,7 +301,7 @@ def rice_matching():
         )
         top.text(0, 1.03, title, transform=top.transAxes, fontsize=9.5, color="#526879")
         axes[1, col].set_xticks(
-            range(4),
+            np.arange(4) + 0.3,
             [f"{r['arm']}\n{r['completed']}/{r['planned']}" for r in group],
             fontsize=9,
         )
@@ -275,19 +321,19 @@ def rice_parameters():
     groups = [[table[kind, *setting] for setting in settings] for kind, _ in inputs]
     fig, axes = rice_costs(groups, positions, 4.9, bottom=0.165, top=0.86)
     for ax in axes.flat:
-        ax.axvline(2, color="#b8c3cc", lw=0.8)
+        ax.axvline(2.15, color="#b8c3cc", lw=0.8)
     for col, (group, (_, title)) in enumerate(zip(groups, inputs, strict=True)):
         axes[0, col].set_title(title, fontsize=11, loc="left")
         ax = axes[1, col]
         ax.set_xticks(
-            positions,
+            np.array(positions) + 0.3,
             [
                 f"$10^{{{r['mismatch'].removeprefix('1e')}}}$\n{r['completed']}/{r['planned']}"
                 for r in group
             ],
             fontsize=8.5,
         )
-        for x, label in [(0.5, "$r$: NAM map"), (3, "$r$ = 0.01")]:
+        for x, label in [(0.8, "$r$: NAM map"), (3.3, "$r$ = 0.01")]:
             ax.text(
                 x,
                 -0.33,
@@ -326,8 +372,8 @@ def matching():
         ("tsls", "tsls", COLOURS["tsls"], "o"),
     ]
     metrics = [
-        ("wall_s_median", "Matching time (s)", (1, 300)),
-        ("traceback_mib_median", "Traceback memory (MiB)", (50, 5000)),
+        ("wall_s", "Matching time (s)", (1, 400)),
+        ("traceback_mib", "Traceback memory (MiB)", (50, 8000)),
     ]
     shades = ListedColormap(plt.get_cmap("YlGn")(np.linspace(0.25, 1, len(levels))))
     norm = BoundaryNorm(np.arange(len(levels) + 1) - 0.5, len(levels))
@@ -342,11 +388,16 @@ def matching():
             centre = i - 0.3
             medians = []
             for engine, _, colour, marker in engines:
-                y = [float(table[engine, budget, m][key]) for m in levels]
+                y, low, high = [
+                    [float(table[engine, budget, m][f"{key}_{s}"]) for m in levels]
+                    for s in ("median", "min", "max")
+                ]
+                x = i + np.linspace(-0.13, 0.4, len(levels))
+                ax.vlines(x, low, high, color=colour, alpha=0.45, lw=1, zorder=1)
                 medians.append(np.median(y))
                 ax.plot(centre, medians[-1], marker, ms=8, color=colour)
                 dots = ax.scatter(
-                    i + np.linspace(-0.13, 0.4, len(levels)),
+                    x,
                     y,
                     c=range(len(levels)),
                     cmap=shades,
@@ -357,14 +408,17 @@ def matching():
                     linewidths=0.4,
                 )
             ax.plot([centre, centre], medians, color="#b8c3cc", lw=1.5, zorder=1)
+            top = max(
+                float(table["tsinfer-0.5.1", budget, m][f"{key}_max"]) for m in levels
+            )
             ax.text(
-                centre + 0.08,
-                np.sqrt(np.prod(medians)),
+                i + 0.135,
+                top * 1.12,
                 f"{medians[0] / medians[1]:.1f}×",
-                va="center",
+                ha="center",
+                va="bottom",
                 fontsize=9.5,
                 color="#526879",
-                bbox={"facecolor": "white", "edgecolor": "none", "pad": 1},
             )
         ax.set_xticks(range(len(thresholds)), ["1", "2", "3", "No pruning"])
         ax.set_xlim(-0.55, 3.55)

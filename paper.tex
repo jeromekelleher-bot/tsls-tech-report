@@ -202,7 +202,8 @@ match attained the same score as the corresponding unpruned match.
 \caption{\textbf{Pruning in single-pass viral matching.}
 Small points are medians over ten queries on the Viridian v2.3 ARG
 (3,423,603 nodes and 29,565 sites), shaded by the number of mutations added
-to each query. Each number of mutations has its own ten samples. Large
+to each query. Each number of mutations has its own ten samples, and
+vertical lines show the range over them. Large
 points are the medians of the eight small points beside them, and grey
 labels divide the large point for \texttt{tsinfer} by that for \tsls{}.
 Both vertical axes are logarithmic. Matching time excludes indexing. Traceback memory is the
@@ -230,8 +231,10 @@ $d_j$ in Morgans between consecutive sites on the nested association mapping
 (NAM) map. The mismatch probability is $\mu=10^{-20}$.
 Both engines used the same ancestor checkpoint and query order on each
 rice arm.
-Points show means per query on logarithmic scales, and grey labels divide
-\texttt{tsinfer} by \tsls{}. Matching time excludes index construction.
+Large points show means per query on logarithmic scales, and grey labels
+divide \texttt{tsinfer} by \tsls{}. Small points show the means of
+single batches of 3 to 10 queries, placed from left to right by position in the
+planned query order. Matching time excludes index construction.
 Traceback memory is the allocation reported by the matcher. It leaves
 out the index and the ARG. Filled points show complete comparisons. Open points are
 partial comparisons and average the completed queries. Labels below each arm
@@ -258,7 +261,8 @@ We matched the same 2L queries with two choices of recombination probability
 $r$ and mismatch probability $\mu$. The NAM map gives a probability for each
 interval as in Figure~\ref{fig:rice-matching}, with mean
 $5.9\times10^{-7}$. The constant rate uses 0.01 in every interval.
-Points show means per query on logarithmic scales, measured as in
+Large points show means per query and small points show batch means in query
+order, on logarithmic scales and measured as in
 Figure~\ref{fig:rice-matching}. Grey labels divide \texttt{tsinfer} by
 \tsls{}. Counts give completed and planned queries. Open points are
 partial comparisons and average the completed queries.}

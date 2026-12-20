@@ -457,8 +457,17 @@ setting on the evaluation targets, and choosing one would need separate
 diploids. They also cover only phased imputation with the true genealogy. There a
 parent disappears because of recombination in the history of the panel. In an
 estimated ARG it may instead reflect an error of inference, so the ordering of the
-models need not carry over to rice, where we use tree nodes and a different
-rate. Nor have we tested phasing or joint inference.
+models need not carry over.
+
+\paragraph{Rice.}
+We therefore repeated the rice imputation from phased synthetic arrays with
+the conserving model, keeping the rate, the mismatch probability and the first
+100,000 sites of each arm. Dosage RMSE changed by $-0.00002$, $-0.00013$,
+$-0.00008$ and $-0.00017$ on 2L, 2R, 3L and 3R (conserving minus tree nodes),
+at most 0.25\% of the tree-node error. The 95\% paired intervals excluded zero
+only on 2R and 3R. The choice of model therefore had little effect on
+imputation in these windows at this rate. We have not compared the models for
+phasing or joint inference in either species.
 
 \begin{figure}
 \centering
@@ -681,7 +690,10 @@ results compare one setting of \tsls{} with the default settings of Beagle. A
 comparison of tuned methods would choose the settings of both on separate
 targets. Our human and rice
 analyses use different models and rates, so a contrast between species also
-reflects these choices.
+reflects these choices. In rice the conserving model made little difference to
+imputation from phased arrays, but we tested it at only one switch rate and on
+short windows. Further experiments should determine whether it would improve
+imputation and phasing, using separate targets to choose the rate.
 
 The simulated genealogy is known and the site selection favours
 variants already segregating in ten haplotypes. The 50 targets give
@@ -710,6 +722,8 @@ $N_e=10\,000$. Canadian inference uses conserving transitions and mismatch proba
 0.0005. In rice we set $r_j=1-\exp(-10^{-5}\Delta_j)$ for separation
 $\Delta_j$ in bases and used mismatch probability 0.001. Rice prediction uses
 the \texttt{tree\_nodes} model and a separate genetic map for Beagle.
+We kept this model from the rice prototype. Both choices of model were fixed
+before we compared them in Section~\ref{sec:models}.
 
 For matching, one can instead specify how strongly to penalise a change
 of parent relative to a mismatch. For persistent states and denominator

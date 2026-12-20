@@ -7,6 +7,8 @@ from pathlib import Path
 
 import click
 
+import matching_summary
+
 src = Path("plot_data/pinned")
 out = src / "derived"
 
@@ -160,6 +162,9 @@ def matching_rows(rows):
                         "tsinfer_s_per_query": old / n if n else "",
                         "tsls_s_per_query": new / n if n else "",
                         "speedup": old / new if n else "",
+                        **matching_summary.comparison_memory(
+                            [row for _, _, row in a + b]
+                        ),
                         "same_score": sum(int(t[2]["same_score"]) for t in a)
                         if n
                         else "",

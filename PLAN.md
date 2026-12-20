@@ -475,3 +475,14 @@ checkpoint PR. It regenerates plot_data/pinned/derived with each update.
 The active VM services are tsls-tight, tsls-posterior, tsls-monitor20
 and tsls-results.timer. Check posterior.log and utilisation20.csv in
 data/work/ram. No benchmark inputs or worker code changed for the draft.
+
+### Matching memory • 20 December
+
+After PR 17 merged, pinned-results-3 branched from upstream 96cf3b9.
+The first checkpoint covers 350 main stages and 94 model stages.
+The publisher applies src/matching_summary.py to each engine's recorded
+matcher_bytes. The VM copy is in data/work/publish. The independent
+check in data/work/ram/check-memory.py compared 3,050 measurements
+against the batch and condition aggregates. No additional runs were
+needed. The next checkpoint should retain these fields and check
+the coverage of the partial rice matching figure against its caption.

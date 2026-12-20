@@ -53,3 +53,9 @@ The tables come from [checkpoint 78fdba9](https://github.com/jeromekelleher-bot/
 in PR #5. The ledger is the checkpoint's sc2ts.csv. The matching and
 timing tables retain only sc2ts jobs and omit empty timing columns.
 The summary groups completed jobs by input and penalty.
+
+The 20 December memory update uses the original completed batches.
+The per-engine traceback columns report mean and maximum allocation
+in MiB across the completed queries. The ratio divides the tsinfer
+mean by the tsls mean. See the [calculation](../pinned/README.md#traceback-memory).
+The archive remains separate from the replacement viral experiment.

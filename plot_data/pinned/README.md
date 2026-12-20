@@ -27,3 +27,20 @@ separate. Only complete batches wrote results. Interrupted stages do
 not count as failures or completed observations.
 
 See [DRAFTS.md](../../DRAFTS.md) for the draft figures and the derived CSVs.
+
+## Traceback memory
+
+Each engine reports `matcher_bytes` after recovering a query's path.
+In [matching.csv](matching.csv), `traceback_mib_mean` and
+`traceback_mib_max` give the arithmetic mean and largest reported
+allocation across queries in that batch, in MiB (2²⁰ bytes).
+
+In [derived/rice_matching.csv](derived/rice_matching.csv), the
+`tsinfer_` and `tsls_` columns combine the same paired queries.
+Weight batch means by query count and take the largest batch maximum.
+`traceback_ratio` divides the tsinfer mean by the tsls mean. A value
+of 12 means tsinfer allocated 12 times as much traceback memory per
+query on average. Pending cells have empty memory fields. The process
+peak RSS in timings.csv includes both engines and data preparation.
+The replacement viral study reports its own per-engine traceback and
+RSS statistics in [budgets/summary.csv](../budgets/summary.csv).

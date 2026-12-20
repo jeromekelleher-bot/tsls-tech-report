@@ -514,3 +514,15 @@ The new controller then acquires models.lock and removes only its own
 transfer hold. Check data/work/ram/parallel-posterior.log for the
 handoff, utilisation20.csv for memory and posterior-first/ for attempts.
 Never restart the serial launcher. A failed retry remains visible.
+
+### Query variation • 20 December
+
+PR 32 starts from upstream cf1b4f1. The VM publisher regenerates
+plot_data/pinned/matching_spread.csv and the batch ranges from the saved
+paired queries using src/matching_summary.py. Keep the copy under
+data/work/publish in sync. The two rice plots show the within-batch
+range. The replacement sc2ts study also has quartiles and sample SDs.
+The Canadian and prediction panels retain one timed batch per setting.
+No production repeat was launched. A local two-query counter check on
+the 10-donor panel is excluded from all summaries. Continue the existing
+queue and the 33 Figure 3 holds.

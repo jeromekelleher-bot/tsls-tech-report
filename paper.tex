@@ -234,7 +234,8 @@ rice arm.
 Large points show means per query on logarithmic scales, and grey labels
 divide \texttt{tsinfer} by \tsls{}. Small points show the means of
 single batches of 3 to 10 queries, placed from left to right by position in the
-planned query order. Matching time excludes index construction.
+planned query order. Vertical lines span the minimum and maximum
+query costs within each batch. Matching time excludes index construction.
 Traceback memory is the allocation reported by the matcher. It leaves
 out the index and the ARG. Filled points show complete comparisons. Open points are
 partial comparisons and average the completed queries. Labels below each arm
@@ -261,8 +262,9 @@ We matched the same 2L queries with two choices of recombination probability
 $r$ and mismatch probability $\mu$. The NAM map gives a probability for each
 interval as in Figure~\ref{fig:rice-matching}, with mean
 $5.9\times10^{-7}$. The constant rate uses 0.01 in every interval.
-Large points show means per query and small points show batch means in query
-order, on logarithmic scales and measured as in
+Large points show means per query. Small points show batch means in query
+order, with vertical lines spanning the range within each batch.
+The cost axes use logarithmic scales as in
 Figure~\ref{fig:rice-matching}. Grey labels divide \texttt{tsinfer} by
 \tsls{}. Counts give completed and planned queries. Open points are
 partial comparisons and average the completed queries.}

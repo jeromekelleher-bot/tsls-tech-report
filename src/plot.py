@@ -182,6 +182,11 @@ def rice_batches():
                 "queries": int(n),
                 "s_per_query": float(r["match_s"]) / int(n),
                 "traceback_mib_mean": float(r["traceback_mib_mean"]),
+                **{
+                    f"{metric}_{bound}": float(r[f"{metric}_{bound}"])
+                    for metric in ("s_per_query", "traceback_mib")
+                    for bound in ("min", "max")
+                },
             }
         )
     return {k: sorted(v, key=lambda b: b["offset"]) for k, v in batches.items()}
@@ -256,8 +261,21 @@ def rice_costs(groups, positions, height, **margins):
                     if sum(b["queries"] for b in runs) != int(r["completed"]):
                         raise click.ClickException("Batches do not match the summary")
                     middle = [b["offset"] + b["queries"] / 2 for b in runs]
+                    locations = x + 0.17 + 0.55 * np.array(middle) / int(r["planned"])
+                    metric = key.removesuffix("_mean")
+                    low = [b[metric + "_min"] for b in runs]
+                    high = [b[metric + "_max"] for b in runs]
+                    ax.vlines(
+                        locations,
+                        low,
+                        high,
+                        color=colour,
+                        lw=0.85,
+                        alpha=0.55,
+                        zorder=1,
+                    )
                     ax.scatter(
-                        x + 0.17 + 0.55 * np.array(middle) / int(r["planned"]),
+                        locations,
                         [b[key] for b in runs],
                         marker=marker,
                         s=9,

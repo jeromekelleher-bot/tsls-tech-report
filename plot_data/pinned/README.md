@@ -44,3 +44,31 @@ query on average. Pending cells have empty memory fields. The process
 peak RSS in timings.csv includes both engines and data preparation.
 The replacement viral study reports its own per-engine traceback and
 RSS statistics in [budgets/summary.csv](../budgets/summary.csv).
+
+## Variation across matching queries
+
+[matching_spread.csv](matching_spread.csv) gives one row per rice arm,
+input, map, mismatch probability and engine. Use `s_per_query` for
+matching seconds excluding indexing and `traceback_mib` for the
+matcher's reported allocation. Each metric has `_mean`, `_min`,
+`_q25`, `_median`, `_q75`, `_max` and `_sd` columns. Quartiles use
+linear interpolation at the fractional rank (n − 1) p. Standard
+deviations use n − 1 degrees of freedom and are blank for a singleton.
+These are descriptive statistics over individual queries under concurrent
+load. Compute them from the completed query rows pooled across batches.
+Batch quartiles cannot be averaged to recover pooled quartiles.
+
+The same spread fields are available by batch in matching.csv and
+with engine prefixes in derived/rice_matching.csv. The existing time
+columns without a suffix are means. In the two rice plots, vertical
+lines at the small points span individual queries within the batch.
+For the replacement viral study use ../budgets/summary.csv. The same
+suffixes apply to wall_s, setup_s, traceback_mib and rss_peak_mib.
+
+Canadian Viterbi has one timed batch per donor count. The derived
+table records the number of haplotypes, seconds per haplotype including
+input and indexing, and solve seconds per haplotype after indexing.
+Peak MiB refers to the whole process. No individual timings or memory
+counters were saved for this experiment. Prediction benchmarks also
+have one cost observation per method and setting. Their accuracy
+intervals do not quantify uncertainty in time or memory.

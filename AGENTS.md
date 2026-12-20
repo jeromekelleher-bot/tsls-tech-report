@@ -133,3 +133,6 @@ Finish only the Figure 3 batches running at 16:27 UTC. Hold the 33
 unstarted extensions. Preserve the planned denominators and mark partial
 comparisons. Continue all sensitivity and inference jobs. Prioritise the
 confirmed rice posterior retries on separate cores as RAM permits.
+
+For the requested variation summaries use individual matching costs.
+Use existing outputs only. Do not rerun expensive benchmarks for spread.

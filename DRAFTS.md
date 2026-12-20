@@ -7,7 +7,7 @@ for just the CSVs. The manuscript includes the provisional rice matching
 panel, marked as a draft. For a single figure, run `uv run --locked python src/plot.py`
 followed by the plot command in the table.
 
-[PR 28](https://github.com/jeromekelleher/tsls-tech-report/pull/28) includes 362 of 379 retained primary stages, 94 of 102 copying-model stages and all 20 replacement sc2ts batches. The counts below describe the [b118613 checkpoint](https://github.com/jeromekelleher-bot/tsls-tech-report/commit/b118613). Later checkpoints may have more rows.
+[PR 32](https://github.com/jeromekelleher/tsls-tech-report/pull/32) includes 363 of 379 retained primary stages, 94 of 102 copying-model stages and all 20 replacement sc2ts batches. The counts below describe the [36b43dc checkpoint](https://github.com/jeromekelleher-bot/tsls-tech-report/commit/36b43dc). Later checkpoints may have more rows.
 
 Start with **plot_data/pinned/derived/predictions.csv** for accuracy and cost, **plot_data/pinned/derived/canada_viterbi.csv** for scaling and **plot_data/pinned/derived/rice_matching.csv** for paired matching. Use **plot_data/budgets/summary.csv** for sc2ts. The individual PDFs in figures/ follow the same order as the combined draft PDF when read in the order below. All data paths in the table are relative to plot_data/ with derived/ referring to pinned/derived/.
 
@@ -15,7 +15,7 @@ Start with **plot_data/pinned/derived/predictions.csv** for accuracy and cost, *
 |---|---|---|
 | 1 · viterbi | derived/canada_viterbi.csv, six Canadian panels from 10 to 1 million donors | Wall seconds per haplotype, peak MiB, batch solve seconds and parent changes. At 1M the run took 44.09 s per haplotype and peaked at 5,995 MiB. |
 | 2 · matching | budgets/summary.csv, two engines × four budgets × eight mutation levels × ten queries | Median matching seconds and traceback MiB by budget for both engines, with points shaded by added mutations, ranges over the ten queries and fold improvement labelled. All 64 cells attained 10/10 optimal scores. At 20 mutations unpruned median times were 88.46 s for tsinfer and 2.47 s for tsls. |
-| 3 · rice-matching-draft | derived/rice_matching.csv, 616 of 1,000 paired primary queries | Use analysis=primary. Plot mean seconds and traceback MiB per query for both engines with fold improvement labelled. Small points are batch means from pinned/matching.csv in query order. Filled points are complete. Treat partial speedups as provisional. Plot the nine 2L sensitivities separately. |
+| 3 · rice-matching-draft | derived/rice_matching.csv, 626 of 1,000 paired primary queries | Use analysis=primary. Plot mean seconds and traceback MiB per query for both engines with fold improvement labelled. Small points are batch means from pinned/matching.csv in query order. Vertical lines show the query range within each batch. Filled points are complete. Treat partial speedups as provisional. Plot the nine 2L sensitivities separately. |
 | 4 · imputation | imputation/ and derived/predictions.csv | Canada, five panels from 10 to 100k. Plot time per haplotype, memory, dosage RMSE and centred r². |
 | 5 · maf | imputation/quality.csv and top-level quality.csv | The manuscript uses Canada 100k phased and 10k joint. The pinned data also contain 100k joint. Label any updated comparison explicitly. |
 | 6 · rice | rice/ and derived/predictions.csv | Four matched 100k-site windows in the PDF. All four whole arms are also available. Whole-arm dosage RMSE ranges from 0.0671 to 0.0794 for tsls and 0.0653 to 0.0762 for Beagle. |
@@ -31,12 +31,12 @@ Start with **plot_data/pinned/derived/predictions.csv** for accuracy and cost, *
 
 | Arm | Dense WGS / 100 | Masked WGS / 100 | HDRA / 50 |
 |---|---:|---:|---:|
-| 2L | 100 | 72 | 50 |
+| 2L | 100 | 82 | 50 |
 | 2R | 100 | 3 | 3 |
 | 3L | 100 | 22 | 32 |
 | 3R | 100 | 12 | 22 |
 
-The original plan called for 1,000 pairs. Seven batches were still running at the stopping decision. They could add 68 pairs for a total of 684. The remaining 33 batches are on hold. The table counts completed batches only.
+The original plan called for 1,000 pairs. Seven batches were still running at the stopping decision. One has since finished. The six remaining batches could add 58 pairs for a total of 684. The remaining 33 batches are on hold. The table counts completed batches only.
 
 The main rice setting uses the NAM map and mismatch probability 1e-20. Dense WGS speedups are 21.3×, 19.7×, 21.0× and 24.3× in arm order. Both engines agreed on scores for all 400 dense queries. Path agreement is a separate measure. Divide the sum of tsinfer 0.5.1 matching times by the sum of tsls matching times over identical queries. Exclude indexing and count paired agreement once. The historical sc2ts records in pinned/ belong to the cancelled design. Only budgets/ describes the replacement study.
 
@@ -48,3 +48,7 @@ The main rice setting uses the NAM map and mismatch probability 1e-20. Dense WGS
 - Use pinned/contrasts.csv for paired measured-minus-synthetic differences and their intervals. Multiply delta_ser by 100 for percentage points. Do not infer uncertainty by subtracting separate interval endpoints.
 - The eight rice posterior cells listed in pinned/models/failures.csv were awaiting successful retries at this checkpoint. The four rice accuracy contrasts are available in pinned/models/accuracy.csv. Do not plot missing diagnostics as zero.
 - Use `uv run --locked python src/plot.py rice-parameters` for the separate 2L parameter figure. Both rice matching figures use the derived matching CSV. Do not concatenate overlapping manuscript and checkpoint tables.
+
+## Timing and memory spread
+
+For box plots or interval plots, start with [matching_spread.csv](plot_data/pinned/matching_spread.csv). Select the NAM map at mismatch 1e-20 for the primary rice comparisons. Use the rows for 2L across all settings for the parameter figure. Each engine has a separate row per condition. See the [column guide](plot_data/pinned/README.md#variation-across-matching-queries) for units and definitions. The viral [summary](plot_data/budgets/summary.csv) uses the same quantile convention. Canadian Viterbi and prediction timings have one observation per panel and method. Their run-to-run spread cannot be estimated from these data.

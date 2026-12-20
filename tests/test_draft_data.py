@@ -97,3 +97,42 @@ class TestMatchingMemory:
     def test_invalid(self, rows):
         with pytest.raises(ValueError):
             matching_summary.batch_memory(rows)
+
+
+class TestQuerySpread:
+    def test_pool_individual_queries(self):
+        rows = [
+            {
+                "dataset": "chr2-left-t24",
+                "input": "masked",
+                "map": "nam",
+                "mismatch": "1e-08",
+                "engine": "tsls",
+                "query": str(j),
+                "wall_s": str(value),
+                "matcher_bytes": str(value * 2**20),
+            }
+            for j, value in enumerate([1, 2, 3, 10])
+        ]
+        (row,) = matching_summary.rice_spread(rows[::-1])
+        assert row["mismatch"] == "1e-8"
+        assert row["queries"] == 4
+        for metric in ("s_per_query", "traceback_mib"):
+            assert row[metric + "_mean"] == 4
+            assert row[metric + "_min"] == 1
+            assert row[metric + "_q25"] == 1.75
+            assert row[metric + "_median"] == 2.5
+            assert row[metric + "_q75"] == 4.75
+            assert row[metric + "_max"] == 10
+            assert row[metric + "_sd"] == pytest.approx((50 / 3) ** 0.5)
+        with pytest.raises(ValueError, match="Missing or repeated"):
+            list(matching_summary.rice_spread(rows[1:]))
+
+    def test_constant(self):
+        assert matching_summary.distribution([7, 7])["sd"] == 0
+        assert matching_summary.distribution([7])["sd"] == ""
+
+    @pytest.mark.parametrize("values", [[], [-1], [float("nan")], [float("inf")]])
+    def test_bad_values(self, values):
+        with pytest.raises(ValueError):
+            matching_summary.distribution(values)

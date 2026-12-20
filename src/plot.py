@@ -6,6 +6,7 @@ from pathlib import Path
 import click
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.colors import BoundaryNorm, ListedColormap
 from matplotlib.ticker import FuncFormatter, NullFormatter
 
 SOURCE = Path("plot_data")
@@ -345,71 +346,65 @@ def matching():
         raise click.ClickException("Incomplete sc2ts grid")
     levels = (0, 1, 2, 3, 4, 5, 10, 20)
     thresholds = ("1", "2", "3", "none")
-    fig, axes = plt.subplots(
-        4,
-        2,
-        figsize=(9.3, 9.1),
-        sharex=True,
-        sharey="row",
-        layout="constrained",
-        height_ratios=(1, 1, 1, 0.82),
-    )
-    metrics = [
-        ("wall_s_median", "Match time (s)"),
-        ("traceback_mib_median", "Traceback (MiB)"),
-        ("rss_peak_mib_median", "Peak RSS (MiB)"),
+    engines = [
+        ("tsinfer-0.5.1", "tsinfer 0.5.1", "#a8326e", "s"),
+        ("tsls", "tsls", COLOURS["tsls"], "o"),
     ]
-    x = np.arange(len(levels))
-    for col, engine in enumerate(("tsinfer-0.5.1", "tsls")):
-        axes[0, col].set_title(engine)
-        counts = []
+    metrics = [
+        ("wall_s_median", "Matching time (s)", (1, 300)),
+        ("traceback_mib_median", "Traceback memory (MiB)", (50, 5000)),
+    ]
+    shades = ListedColormap(plt.get_cmap("YlGn")(np.linspace(0.25, 1, len(levels))))
+    norm = BoundaryNorm(np.arange(len(levels) + 1) - 0.5, len(levels))
+    fig, axes = plt.subplots(1, 2, figsize=(9.3, 4.3), layout="constrained")
+    for ax, (key, label, limits) in zip(axes, metrics, strict=True):
+        style(ax, label)
+        ax.set_yscale("log")
+        ax.set_ylim(limits)
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,g}"))
+        ax.yaxis.set_minor_formatter(NullFormatter())
         for i, budget in enumerate(thresholds):
-            group = [table[engine, budget, m] for m in levels]
-            counts.append([int(r["optimal"]) for r in group])
-            for j, (key, label) in enumerate(metrics):
-                ax = axes[j, col]
-                ax.plot(
-                    x,
-                    [float(r[key]) for r in group],
-                    marker=("o", "s", "^", "D")[i],
-                    color=("#005f91", "#ce5515", "#188261", "#582889")[i],
-                    ls=("-", "--", "-.", ":")[i],
-                    lw=1.6,
-                    ms=5,
-                    label="Unpruned" if budget == "none" else f"Budget {budget}",
+            centre = i - 0.3
+            medians = []
+            for engine, _, colour, marker in engines:
+                y = [float(table[engine, budget, m][key]) for m in levels]
+                medians.append(np.median(y))
+                ax.plot(centre, medians[-1], marker, ms=8, color=colour)
+                dots = ax.scatter(
+                    i + np.linspace(-0.13, 0.4, len(levels)),
+                    y,
+                    c=range(len(levels)),
+                    cmap=shades,
+                    norm=norm,
+                    marker=marker,
+                    s=26,
+                    edgecolors="#526879",
+                    linewidths=0.4,
                 )
-        for j, (_, label) in enumerate(metrics):
-            ax = axes[j, col]
-            style(ax, label if col == 0 else "")
-            ax.set_yscale("log")
-            ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:g}"))
-            ax.yaxis.set_minor_formatter(NullFormatter())
-        ax = axes[-1, col]
-        ax.imshow(
-            counts,
-            vmin=0,
-            vmax=10,
-            aspect="auto",
-            cmap="Blues",
-            interpolation="nearest",
-        )
-        ax.set_yticks(range(4), ["1", "2", "3", "None"])
-        ax.set_xticks(x, levels)
-        if col == 0:
-            ax.set_ylabel("Budget")
-        for (i, j), n in np.ndenumerate(counts):
+            ax.plot([centre, centre], medians, color="#b8c3cc", lw=1.5, zorder=1)
             ax.text(
-                j,
-                i,
-                str(n),
-                ha="center",
+                centre + 0.08,
+                np.sqrt(np.prod(medians)),
+                f"{medians[0] / medians[1]:.1f}×",
                 va="center",
-                fontsize=10,
-                color="white" if n >= 6 else "#11253b",
+                fontsize=9.5,
+                color="#526879",
+                bbox={"facecolor": "white", "edgecolor": "none", "pad": 1},
             )
-    handles, labels = axes[0, 0].get_legend_handles_labels()
-    fig.legend(handles, labels, ncols=4, frameon=False, loc="outside upper center")
-    fig.supxlabel("Added mutations", fontsize=12)
+        ax.set_xticks(range(len(thresholds)), ["1", "2", "3", "No pruning"])
+        ax.set_xlim(-0.55, 3.55)
+        ax.set_xlabel("Mismatch budget")
+    bar = fig.colorbar(dots, ax=axes, ticks=range(len(levels)), aspect=28, pad=0.02)
+    bar.ax.set_yticklabels(levels)
+    bar.minorticks_off()
+    bar.ax.tick_params(length=0)
+    bar.outline.set_visible(False)
+    bar.set_label("Added mutations")
+    handles = [
+        plt.Line2D([], [], color=colour, marker=marker, ls="", ms=8, label=label)
+        for _, label, colour, marker in engines
+    ]
+    fig.legend(handles=handles, ncols=2, frameon=False, loc="outside upper center")
     return fig
 
 

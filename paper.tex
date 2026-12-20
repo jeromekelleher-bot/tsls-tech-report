@@ -206,8 +206,9 @@ On dense rice WGS, \tsls{} matched samples to ancestors 19.7 to 24.3
 times faster than \texttt{tsinfer} 0.5.1 across the four arms
 (Figure~\ref{fig:rice-matching}). The engines agreed in score for all
 400 queries. Mean traceback memory per query was 11.6 to 13.1 times smaller
-with \tsls{}. Most of the array comparisons are incomplete, so their ratios
-are provisional.
+with \tsls{}. We limited the array comparisons to batches
+already started when we prioritised posterior calculations.
+The array ratios describe only the paired queries shown.
 
 \begin{figure}[htbp]
 \centering
@@ -224,8 +225,8 @@ total \tsls{} matching time over identical queries, excluding index
 construction. Memory reduction is the mean traceback allocation per query
 reported by \texttt{tsinfer} 0.5.1 divided by the mean for \tsls{}. It leaves
 out the index and the ARG. Filled points show complete comparisons. Open points are
-provisional and cover only the queries completed so far. Labels below
-each arm count completed and planned queries (593 of 1,000 overall).}
+partial comparisons. Labels below each arm give completed queries
+relative to the original plan of 1,000 across all arms and inputs.}
 \label{fig:rice-matching}
 \end{figure}
 

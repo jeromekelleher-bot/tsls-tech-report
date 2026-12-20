@@ -151,9 +151,11 @@ met, so the last pass is also optimal. Close matches are thus found with a stric
 only distant samples need a looser one.
 
 The human scaling experiment measures the cost of matching dense
-haplotypes as the reference grows. A second experiment replays a step
-in ARG inference. For \texttt{sc2ts} \cite{sc2ts} we select aligned
-SARS-CoV-2 genomes absent from the sample list of the reference ARG.
+haplotypes as the reference grows. To study pruning in
+\texttt{sc2ts} \cite{sc2ts}, we started with recent samples from the
+reference ARG and added a known number of mutations to each alignment
+row. This controls the number of differences from the source sample.
+Another copying path may cost less.
 Path scores and exact segment agreement answer different questions,
 since several paths can have the same maximum weight.
 
@@ -179,28 +181,24 @@ totals. Both time axes and the parent-change axis use logarithmic scales.
 \label{fig:viterbi}
 \end{figure}
 
-We compared the released \texttt{tsinfer} 0.5.1 matcher with \tsls{}
-using the same viral queries (Figure~\ref{fig:matching}).
-On the Viridian v2.3 ARG, matching three viral genomes at a switch
-penalty of three mismatches took 161.6 seconds with \texttt{tsinfer}
-and 6.6 seconds with \tsls{}. Reusable index construction took another
-8.35 and 0.50 seconds, respectively. For three artificial mosaics,
-both engines recovered one switch per genome and \tsls{} was 30.3
-times faster at matching. All 12 query--setting
-comparisons agreed in score and 11 agreed in path. The same three
-measured genomes recur across settings, so this pilot gives limited
-information about variation among queries.
+With no added mutations, median matching times under a one-mismatch
+budget were 21.09 seconds for \texttt{tsinfer} 0.5.1 and 1.67 seconds
+for \tsls{} (Figure~\ref{fig:matching}). Without pruning the corresponding
+times were 128.36 and 2.46 seconds. Building the index took a median of
+10.89 and 0.70 seconds per batch, respectively.
+The engines agreed in score for all 80 unpruned matches.
 
 \begin{figure}
 \centering
-\plotfile[0.40\linewidth]{matching}
-\caption{\textbf{Improvements over the \texttt{tsinfer} 0.5 Li--Stephens HMM.}
-Each bar divides matching time in release 0.5.1 by \tsls{} time for
-the same three queries, excluding indexing. We used three aligned
-genomes spanning divergence thirds or three synthetic mosaics on the
-Viridian v2.3 SARS-CoV-2 ARG (3,423,603 nodes, 29,565 sites).
-The mismatch probability was 0.0125 and $k$ sets the switch penalty
-in mismatch units. The dashed line marks equal time.}
+\plotfile{matching}
+\caption{\textbf{Pruning in single-pass viral matching.}
+Each point is a median over ten queries on the Viridian v2.3 ARG
+(3,423,603 nodes and 29,565 sites). The upper three rows use logarithmic
+scales. Matching excludes indexing. Traceback is the allocation reported
+by the matcher. Peak resident memory includes the ARG and index.
+The bottom row counts queries out of ten attaining the same score
+as the corresponding unpruned match. The engines used the same
+80 queries, with $k=4$ and $\mu=0.0125$.}
 \label{fig:matching}
 \end{figure}
 
@@ -546,8 +544,10 @@ hard calls in a tree sequence discards the uncertainty that makes dosage
 predictions useful for downstream analyses.
 
 Matching to a million haplotypes required 5.85\,GiB on this
-chromosome. The speed advantage over the historical viral matcher
-varied with the penalty for switching. For prediction, the small
+chromosome. The viral experiment gives equal weight to eight
+mutation counts by design. Estimating daily matching cost would require
+the distribution of incoming samples and the number of passes per sample.
+For prediction, the small
 differences in dosage accuracy varied in direction across the measured
 rice windows. These comparisons describe two configured workflows and
 cannot isolate the effect of using a genealogy.
@@ -1011,23 +1011,28 @@ intervals to site coordinates for the historical engine and used
 \texttt{all\_nodes} in \tsls{}, matching the switch-to-stay odds
 between engines.
 
-For SARS-CoV-2 we sampled candidates absent from the ARG across eight
-alignment chunks. We excluded non-ACGT reference sites and treated
-ambiguous calls as missing. Among genomes with at least 99\% called
-sites, we sampled one from each third of the distribution of differences
-from the ancestral sequence (seed 2026). We also created three synthetic
-mosaics by joining the first half of a low-divergence sequence to the
-second half of a high-divergence sequence. The viral matcher used
-unweighted recombination with input probability
-$1.1\mu^k/[\mu^k+(1-3\mu)^k]$ for $\mu=0.0125$ and $k=2,3,4$.
+We drew 80 distinct samples from the 3,947 collected within 90 days
+of the newest sample (seed 2026). We excluded reference sites with
+non-ACGT states. We read each sample from the Viridian alignment,
+treating deletions and ambiguous calls as missing. All called sites
+agreed with the corresponding ARG node, so no redraws were needed.
+The median number of missing sites was 307 (range 29 to 5,029).
+We assigned ten samples to each of 0, 1, 2, 3, 4, 5, 10 and 20 added
+mutations. We sampled called positions uniformly without replacement
+and chose a different nucleotide uniformly at each position.
 
-For each query we compared both the inferred segments and the total log
-weight relative to a path without mismatches or changes of parent.
-We considered scores equivalent within $10^{-8}$ in absolute log weight.
-Matching time includes initialising a matcher and extracting the path.
-We measured the cost of constructing the reusable index separately.
-We gave neither engine a pruning threshold, so the timings do not include
-the savings from the passes that \texttt{sc2ts} uses in practice.
+We set $k=4$, $\mu=0.0125$ and unweighted switch odds
+$1.1\mu^k/[\mu^k+(1-3\mu)^k]$. Both matchers ran once per query
+at each of three thresholds (budgets of one, two or three mismatches)
+and without pruning. We compared each score with the same engine's
+unpruned score to within $10^{-8}$ in absolute log weight. We retained
+the costs of suboptimal paths. Each engine ran in ten single-core
+batches with one query per mutation count and a shared index within
+each batch. We rotated the starting query and excluded a warm-up match.
+We staggered memory-intensive matches and excluded waiting from the
+match timer. Other jobs ran on distinct cores. Each measurement includes
+creating the matcher and extracting the path. We reset the resident
+memory high-water mark before each match.
 
 \small
 \bibliographystyle{unsrt}

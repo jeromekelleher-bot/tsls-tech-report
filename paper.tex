@@ -202,13 +202,24 @@ as the corresponding unpruned match. The engines used the same
 \label{fig:matching}
 \end{figure}
 
+On dense rice WGS, \tsls{} matched samples to ancestors 19.7 to 24.3
+times faster than \texttt{tsinfer} 0.5.1 across the four arms
+(Figure~\ref{fig:rice-matching}). The engines agreed in score for all
+400 queries. Most of the array comparisons are incomplete, so their speedups
+are provisional.
+
 \begin{figure}[htbp]
 \centering
-\placeholder{46mm}{Figure in preparation}{Dense WGS, masked WGS and measured HDRA}
-\caption{\textbf{Matching rice samples to ancestors.}
-The planned comparison uses the same ancestor checkpoint and query
-order for \texttt{tsinfer} 0.5.1 and \tsls{} on each rice arm.
-Matching time per query excludes index construction.}
+\plotfile[0.4\linewidth]{rice-matching-draft}
+\caption{\textbf{Matching rice samples to ancestors (draft).}
+Both engines used the same ancestor checkpoint and query order on each
+rice arm, with the nested association mapping (NAM) map and mismatch
+probability $10^{-20}$.
+Speedup is the total \texttt{tsinfer} 0.5.1 matching time divided by the
+total \tsls{} matching time over identical queries, excluding index
+construction. Filled points show complete comparisons. Open points are
+provisional and cover only the queries completed so far. Labels below
+each arm count completed and planned queries (573 of 1,000 overall).}
 \label{fig:rice-matching}
 \end{figure}
 

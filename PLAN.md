@@ -467,7 +467,8 @@ posterior-first/ evidence. Keep the primary controller running.
 
 PR 17 freezes the aggregates at 965cc94 for review. DRAFTS.md describes
 the 13-page draft and three derived tables. Run `make drafts` to refresh
-them. The partial rice matching panel is excluded from the manuscript.
+them. The manuscript now includes the partial rice matching panel,
+marked as a draft. Update its text and caption as batches finish.
 The VM publisher waits for PR 17 to merge, then branches from the
 fetched upstream main and collects all subsequent receipts in the next
 checkpoint PR. It regenerates plot_data/pinned/derived with each update.

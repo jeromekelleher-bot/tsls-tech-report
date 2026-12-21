@@ -6,6 +6,28 @@ import pytest
 import plot
 
 
+class TestFigureLimits:
+    @pytest.mark.parametrize("low,high", [(0, 0.5), (0.01, 1.1)])
+    def test_switch_interval_outside_log_scale(self, low, high):
+        fig, ax = plt.subplots()
+        try:
+            ax.set_yscale("log")
+            ax.fill_between([100, 1000], [0.01, low], [0.5, high])
+            with pytest.raises(ValueError, match="outside the plot limits"):
+                plot.set_checked_ylim(ax, 0.0003, 1)
+        finally:
+            plt.close(fig)
+
+    def test_error_bar_above_linear_scale(self):
+        fig, ax = plt.subplots()
+        try:
+            ax.errorbar([1], [0.11], yerr=[0.02])
+            with pytest.raises(ValueError, match="outside the plot limits"):
+                plot.set_checked_ylim(ax, 0, 0.12)
+        finally:
+            plt.close(fig)
+
+
 class TestByMaf:
     @pytest.fixture
     def rows(self):

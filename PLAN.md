@@ -605,3 +605,12 @@ Rebuilt the manuscript, checked pages 20–23 and the references, and ran
 all 123 Python tests with the isolated 0.5.1 extension. No experiments were
 scheduled or reproduced in this pass. The build, review images and test
 log are local under data/eval-methods-*. Next action is manuscript review.
+
+### Evaluation Methods revision • 21 December
+
+Revised Section 7 on PR 37 for an expert reader, reducing the text by
+about half. Each experiment describes its inputs, comparison and outcomes.
+The protocol retains the reproducibility details. All 14 figure references
+resolve. Checked the revised PDF on pages 20–22 and ran all 123 Python
+tests. This prose revision used existing measurements. Next action is review
+of the shorter draft on PR 37.

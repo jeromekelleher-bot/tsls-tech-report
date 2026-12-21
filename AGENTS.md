@@ -153,7 +153,7 @@ the first-person plural, cite their figures in Methods and refer to the
 numbered Methods subsections from Results.
 
 The approved Results draft covers all five Section 5 comparisons. Use the
-100,000-donor Canadian panel on both sides of Figure 6 and whole-arm rice
+100,000-donor Canadian panel on both sides of the Canadian frequency comparison and whole-arm rice
 predictions for the primary figures and Table 1. Keep the 10,000-site assay
 survey and the 100,000-site copying-rule sensitivity at their measured
 intervals. Report the nine Canadian dense-phasing rank settings separately.

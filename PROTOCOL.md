@@ -349,7 +349,7 @@ concurrent load and are distinct from bootstrap intervals for accuracy.
 ### Matched Canadian frequency comparison on 21 December
 
 Use the completed 100,000-donor phased and rank-four joint rows for both
-sides of Figure 6 and the appendix table. The targets, array mask, donor
+sides of the Canadian frequency comparison and its appendix table. The targets, array mask, donor
 frequencies and hidden sites are identical. This replaces the interim
 10,000-donor joint panel using existing measurements.
 

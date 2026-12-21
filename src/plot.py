@@ -209,15 +209,16 @@ def scaling(task):
 
 
 def human_inference():
-    fig, axes = plt.subplots(2, 2, figsize=(7.5, 5.2), layout="constrained")
+    fig, axes = plt.subplots(
+        2, 2, figsize=(7.3, 4.8), sharex=True, layout="constrained"
+    )
     panels = (
-        ("imputation", "rmse", "A   Phased array", "Hidden-dosage RMSE"),
-        ("joint", "rmse", "B   Unphased array", "Hidden-dosage RMSE"),
+        ("imputation", "rmse", "A   Phase supplied", "Dosage RMSE"),
+        ("joint", "rmse", "B   Phase inferred", "Dosage RMSE"),
         ("phasing", "ser", "C   Adjacent heterozygotes", "Switch error (%)"),
         ("phasing", "hamming", "D   Whole chromosome", "Hamming error (%)"),
     )
     axes[0, 1].sharey(axes[0, 0])
-    axes[1, 1].sharey(axes[1, 0])
     for ax, (task, key, title, label) in zip(axes.flat, panels, strict=True):
         data = [r for r in predictions(task) if int(r["n"]) >= 100]
         style(ax, label)
@@ -227,11 +228,6 @@ def human_inference():
                 for field in (key, key + "_low", key + "_high"):
                     if row.get(field):
                         row[field] = 100 * float(row[field])
-            ax.set_yscale("log")
-            ax.set_yticks(
-                [0.001, 0.01, 0.1, 1, 10, 100],
-                labels=["0.001", "0.01", "0.1", "1", "10", "100"],
-            )
         for method, colour in COLOURS.items():
             rows = [r for r in data if r["method"] == method]
             line(
@@ -245,9 +241,13 @@ def human_inference():
             if method == "beagle":
                 ax.lines[-1].set(linestyle="--", markerfacecolor="none")
     axes[0, 0].set_ylim(bottom=0)
-    axes[1, 0].set_ylim(0.0003, 100)
+    axes[1, 0].set_yscale("log")
+    axes[1, 0].set_yticks([0.001, 0.01, 0.1, 1], labels=["0.001", "0.01", "0.1", "1"])
+    axes[1, 0].set_ylim(0.0003, 1)
+    axes[1, 1].set_ylim(0, 50)
     for ax in axes[0]:
         ax.set_xlabel("")
+        ax.tick_params(labelbottom=True)
     fig.legend(
         *axes[0, 0].get_legend_handles_labels(),
         ncols=2,
@@ -330,7 +330,7 @@ RICE_INPUTS = [
 ]
 
 
-def rice_costs(groups, positions, height, **margins):
+def rice_costs(groups, positions, height, ratio_digits=1, left=0.125, **margins):
     """Plot matching time and traceback for both engines, one column per input.
 
     Points are means over all completed queries, with bars from the cheapest
@@ -350,7 +350,7 @@ def rice_costs(groups, positions, height, **margins):
         ),
     ]
     fig, axes = plt.subplots(2, 3, figsize=(9, height), sharex="col", sharey="row")
-    fig.subplots_adjust(left=0.125, right=0.985, wspace=0.1, hspace=0.1, **margins)
+    fig.subplots_adjust(left=left, right=0.985, wspace=0.1, hspace=0.1, **margins)
     for col, group in enumerate(groups):
         for ax, (key, ratio, label, limits) in zip(axes[:, col], metrics, strict=True):
             style(ax, label if col == 0 else "")
@@ -376,7 +376,7 @@ def rice_costs(groups, positions, height, **margins):
                 ax.text(
                     x + 0.09,
                     np.sqrt(np.prod(ends)),
-                    f"{float(r[ratio]):.1f}×",
+                    f"{float(r[ratio]):.{ratio_digits}f}×",
                     va="center",
                     fontsize=8.5,
                     color="#526879",
@@ -427,14 +427,29 @@ def rice_matching():
     # The caption states a single setting, so every row must share it.
     if {(r["map"], r["mismatch"]) for r in rows} != {("nam", "1e-20")}:
         raise click.ClickException("Primary rice rows mix HMM parameters")
-    fig, axes = rice_costs(groups, range(4), 5.0, bottom=0.105, top=0.87)
-    for col, (group, (_, title)) in enumerate(zip(groups, RICE_INPUTS, strict=True)):
+    fig, axes = rice_costs(
+        groups, range(4), 4.4, ratio_digits=0, left=0.15, bottom=0.13, top=0.84
+    )
+    fig.set_figwidth(8)
+    titles = ("Whole-genome sequence", "Sequence at array markers", "Measured array")
+    for col, (group, title) in enumerate(zip(groups, titles, strict=True)):
         axes[0, col].set_title(title, fontsize=11, loc="left")
-        axes[1, col].set_xticks(
-            range(4),
-            [f"{r['arm']}\n{r['completed']}/{r['planned']}" for r in group],
-            fontsize=9,
-        )
+        ax = axes[1, col]
+        ax.set_xlim(-0.48, 3.48)
+        ax.set_xticks(range(4), [r["arm"] for r in group])
+        for x, row in enumerate(group):
+            ax.annotate(
+                f"{row['completed']}/{row['planned']}",
+                (x, 0),
+                xycoords=ax.get_xaxis_transform(),
+                xytext=(0, -20),
+                textcoords="offset points",
+                ha="center",
+                va="top",
+                fontsize=8.5,
+                fontstretch="condensed",
+                color="#526879",
+            )
     return fig
 
 
@@ -488,7 +503,7 @@ def rice_parameters():
 
 
 def matching_scale():
-    fig, axes = plt.subplots(1, 3, figsize=(8.4, 3.15), layout="constrained")
+    fig, axes = plt.subplots(1, 3, figsize=(8.2, 3.15), layout="constrained")
     cells = viral_cells()
     budgets = ("1", "2", "3", "none")
     ax = axes[0]
@@ -507,26 +522,55 @@ def matching_scale():
             times.append(np.median(medians))
         ax.plot(range(4), times, color=colour, marker=marker, label=name)
     ax.set_title("A   Viral matching", loc="left", fontsize=11)
-    ax.set_xlabel("Mismatch budget")
-    ax.set_xticks(range(4), ["1", "2", "3", "None"])
+    ax.set_xlabel("Pruning budget (mismatch units)")
+    ax.set_xticks(range(4), ["1", "2", "3", "No pruning"])
     ax.set_yscale("log")
     ax.set_ylim(1, 200)
     ax.set_yticks([1, 3, 10, 30, 100], labels=["1", "3", "10", "30", "100"])
-    ax.legend(frameon=False, fontsize=9, loc="center right")
+    fig.legend(
+        *ax.get_legend_handles_labels(),
+        frameon=False,
+        ncols=2,
+        loc="outside upper center",
+    )
 
     rows = [
         dict(row, n=row["donors"], peak_gib=float(row["peak_mib"]) / 1024)
         for row in load("canada_viterbi", "pinned/derived")
         if int(row["donors"]) >= 100
     ]
-    for ax, key, label, title in (
-        (axes[1], "seconds_per_haplotype", "Seconds / haplotype", "B   Human matching"),
-        (axes[2], "peak_gib", "Peak batch RSS (GiB)", "C   Human memory"),
+    endpoint = max(rows, key=lambda r: int(r["n"]))
+    for ax, key, label, title, value_label in (
+        (
+            axes[1],
+            "seconds_per_haplotype",
+            "Seconds / haplotype",
+            "B   Human time (tsls)",
+            f"{float(endpoint['seconds_per_haplotype']):.0f} s",
+        ),
+        (
+            axes[2],
+            "peak_gib",
+            "Peak batch memory (GiB)",
+            "C   Human memory (tsls)",
+            f"{endpoint['peak_gib']:.1f} GiB",
+        ),
     ):
         style(ax, label)
         line(ax, rows, key, "tsls", COLOURS["tsls"])
         ax.set_title(title, loc="left", fontsize=11)
-        ax.tick_params(axis="x", labelsize=9)
+        ax.annotate(
+            value_label,
+            (int(endpoint["n"]), float(endpoint[key])),
+            xytext=(-6, -1),
+            textcoords="offset points",
+            ha="right",
+            va="center",
+            fontsize=10,
+            color=COLOURS["tsls"],
+        )
+    for ax in axes:
+        ax.tick_params(axis="x", labelsize=10)
     axes[1].set_yscale("log")
     axes[1].yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:g}"))
     axes[2].set_ylim(bottom=0)
@@ -657,8 +701,10 @@ def rice_inference():
                 capsize=3,
                 color=colour,
                 fmt="s" if i else "o",
+                markerfacecolor="white" if i else colour,
                 label="Beagle" if i else "tsls",
             )
+        ax.set_ylim(0, 0.10 if key == "rmse" else 35)
         ax.set_xticks(range(4), [a[3] + a[5].upper() for a in RICE_ARMS])
         ax.set_xlim(-0.5, 3.5)
         ax.set_xlabel("Chromosome arm")
@@ -899,24 +945,28 @@ def assays():
 def rice_joint():
     table = rice_prediction_cells(load("quality", "rice-joint"), "joint")
     fig, axes = plt.subplots(
-        1, 4, figsize=(7, 3.1), sharex=True, sharey=True, layout="constrained"
+        1, 4, figsize=(7.2, 2.85), sharex=True, sharey=True, layout="constrained"
     )
     for ax, arm in zip(axes, RICE_ARMS, strict=True):
         style(ax, "Dosage RMSE" if ax is axes[0] else "")
         ax.set_title(arm[3] + arm[5].upper(), fontsize=11)
         for i, (method, colour) in enumerate(COLOURS.items()):
             pair = [table[arm, method, real] for real in ("False", "True")]
-            x = np.arange(2) + (i - 0.5) * 0.38
-            y = np.array([float(r["rmse"]) for r in pair])
-            low, high = [
-                np.array([float(r["rmse_" + end]) for r in pair])
-                for end in ("low", "high")
-            ]
-            ax.bar(x, y, 0.35, color=colour, label="Beagle" if i else "tsls")
-            ax.vlines(x, low, high, color="0.2", lw=1)
-        ax.set_xticks(range(2), ["Synthetic", "Measured"], fontsize=8.5)
-        ax.set_xlim(-0.5, 1.5)
-        ax.set_ylim(bottom=0)
+            y = values(pair, "rmse")
+            low, high = values(pair, "rmse_low"), values(pair, "rmse_high")
+            ax.errorbar(
+                [0, 1],
+                y,
+                yerr=[y - low, high - y],
+                fmt="s--" if i else "o-",
+                color=colour,
+                capsize=3,
+                markerfacecolor="white" if i else colour,
+                label="Beagle" if i else "tsls",
+            )
+        ax.set_xticks(range(2), ["Sequence-\nderived", "Measured\narray"], fontsize=10)
+        ax.set_xlim(-0.3, 1.3)
+        ax.set_ylim(0, 0.12)
     fig.legend(
         *axes[0].get_legend_handles_labels(),
         loc="outside upper center",

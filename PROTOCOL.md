@@ -370,3 +370,7 @@ prediction accuracy on the simulated genealogy and the four whole rice
 arms. Figure 5 retains the paired synthetic and measured input comparison.
 Move cost, frequency and sensitivity detail to the supplement. Use only
 the committed measurements, original settings and existing contrasts.
+
+The author-provided Results revision retains these comparisons. Plot the paired
+rice observation conditions as connected estimates and move the measured-array
+table with its 41-accession rescore to Supplementary Data. No runs change.

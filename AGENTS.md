@@ -155,7 +155,7 @@ numbered Methods subsections from Results.
 
 The approved Results draft covers all five Results comparisons. Use the
 100,000-donor Canadian panel on both sides of the Canadian frequency comparison and whole-arm rice
-predictions for the primary figures and Table 1. Keep the 10,000-site assay
+predictions for the primary figures and the measured-array table. Keep the 10,000-site assay
 survey and the 100,000-site copying-rule sensitivity at their measured
 intervals. Report the nine Canadian dense-phasing rank settings separately.
 
@@ -167,3 +167,6 @@ Evaluate prediction separately on the known human genealogy and estimated
 rice genealogies. Close with copying-rule, rank and matching-cost
 sensitivities. Preserve the detailed figures and tables in the supplement
 and the preceding manuscript and plot sources in Git.
+
+Use the author-supplied Results narrative. Keep the detailed measured-array
+comparison and its close-donor rescore in Supplementary Data.

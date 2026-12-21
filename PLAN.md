@@ -769,3 +769,27 @@ extensions remain held. No benchmark jobs were active or launched. All
 132 tests passed with the historical comparator. Reviewed the PDF pages,
 units, captions and references. Audit logs and renderings are VM-only
 under data/narrative-*. Next action is author review of the integrated PR.
+
+### Author Results revision • 21 December
+
+The supplied four-subsection Results replaces the preceding draft on
+[PR 45](https://github.com/jeromekelleher/tsls-tech-report/pull/45).
+Each of the five main figures now appears with text on its own Results
+page. The measured-array table and the close-donor rescore are Table S2,
+following the whole-arm cost table. The previous manuscript and plot source
+are at d9d5c02, with the original plots in its compiled preview.
+
+The scientific review traced matching ratios, dosage and phase estimates,
+intervals and costs to the committed CSVs. In the single-pass viral summary
+the two stricter budgets reduced median time for tsls. The loosest and
+unpruned medians were essentially equal. All pruned scores matched their
+unpruned optima. The human and rice costs are batch measurements, and the
+centromere count is inherited from the archived saved-phase analysis.
+Figure 3C retains all switch intervals, whose lower bounds are positive.
+Figure 5 connects the same whole-arm estimates and the supplement retains
+the paired difference intervals.
+
+The complete manuscript builds with resolved references. All 132 tests
+passed. The PDF and main-figure previews accompany PR 45. Logs and review
+pages are local in data/results-author/. No benchmark jobs are active.
+The 33 held extensions remain held. Next action is author review.

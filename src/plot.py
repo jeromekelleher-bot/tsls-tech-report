@@ -35,6 +35,7 @@ TASKS = [
     "matching",
     "rice-matching-draft",
     "rice-parameters",
+    "rice-inference",
     "rice",
     "rice-phasing",
     "assays",
@@ -618,6 +619,58 @@ def matching():
     return fig
 
 
+def rice_inference():
+    fig, axes = plt.subplots(1, 2, figsize=(7.2, 3), layout="constrained")
+    for ax, source, task, key, scale, title, label in (
+        (
+            axes[0],
+            "rice",
+            "imputation",
+            "rmse",
+            1,
+            "A   Phased imputation",
+            "Hidden-dosage RMSE",
+        ),
+        (
+            axes[1],
+            "rice-phasing",
+            "phasing",
+            "ser",
+            100,
+            "B   Dense phasing",
+            "Switch disagreement (%)",
+        ),
+    ):
+        cells = rice_prediction_cells(load("quality", source), task)
+        style(ax, label)
+        ax.set_title(title, loc="left", fontsize=11)
+        for i, (method, colour) in enumerate(COLOURS.items()):
+            group = [cells[arm, method, "False"] for arm in RICE_ARMS]
+            x = np.arange(len(group)) + (i - 0.5) * 0.23
+            y = values(group, key, scale)
+            low = values(group, key + "_low", scale)
+            high = values(group, key + "_high", scale)
+            ax.errorbar(
+                x,
+                y,
+                yerr=[y - low, high - y],
+                capsize=3,
+                color=colour,
+                fmt="s" if i else "o",
+                label="Beagle" if i else "tsls",
+            )
+        ax.set_xticks(range(4), [a[3] + a[5].upper() for a in RICE_ARMS])
+        ax.set_xlim(-0.5, 3.5)
+        ax.set_xlabel("Chromosome arm")
+    fig.legend(
+        *axes[0].get_legend_handles_labels(),
+        ncols=2,
+        frameon=False,
+        loc="outside upper center",
+    )
+    return fig
+
+
 def rice_imputation():
     rows = list(predictions("imputation", rice=True))
     labels = RICE_ARMS
@@ -673,7 +726,8 @@ def rice_phase():
     arms = RICE_ARMS
     fig, axes = plt.subplots(1, 2, figsize=(7, 3.2), layout="constrained")
     for ax, (key, label) in zip(
-        axes, [("ser", "Switch error (%)"), ("hamming", "Global disagreement (%)")]
+        axes,
+        [("ser", "Switch disagreement (%)"), ("hamming", "Global disagreement (%)")],
     ):
         style(ax, label)
         for j, (method, colour) in enumerate(COLOURS.items()):
@@ -759,7 +813,7 @@ def maf_panel(ax, groups, key, scale=1):
 def rice_maf():
     fields = [
         ("rice", "imputation", "r2", "Centred dosage $r^2$", 1),
-        ("rice-phasing", "phasing", "ser", "Switch error (%)", 100),
+        ("rice-phasing", "phasing", "ser", "Switch disagreement (%)", 100),
     ]
     fig, axes = plt.subplots(
         2, 4, figsize=(7, 4.6), sharex=True, sharey="row", layout="constrained"
@@ -1069,6 +1123,8 @@ def main(names):
             fig = matching_scale()
         elif task == "matching":
             fig = matching()
+        elif task == "rice-inference":
+            fig = rice_inference()
         elif task == "rice":
             fig = rice_imputation()
         elif task == "rice-joint":

@@ -103,7 +103,7 @@ theorem callEstimate_eight : callEstimate 8 = sameProb (fourDonors.start .conser
       (not_lt.2 (Nat.lt_succ_iff.1 (show l < 2 from h2)))⟩ (by decide) (by decide)
 
 /-- The orientation is more likely to be the same, yet rank four finds the opposite. -/
-example : 1 / 2 < sameProb (fourDonors.start .conserving) (fourDonors.trans .conserving)
+theorem rank_four_reverses : 1 / 2 < sameProb (fourDonors.start .conserving) (fourDonors.trans .conserving)
     sixSites 1 allHet 5 1 2 ∧ callEstimate 4 < 1 / 2 := by
   rw [← callEstimate_eight]; decide +kernel
 

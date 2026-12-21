@@ -576,3 +576,17 @@ Lean resolved all 47 distinct declarations cited in the proof references.
 Evaluating the four-donor example confirmed that rank four reverses the
 second-link call. The build emitted module-system import warnings in
 ArgLS/Chain.lean. Verification logs are in data/section3-*.log.
+
+### PR 36 review • 21 December
+
+Section 3 now specifies the label assignment at every heterozygote, how
+each pair of histories merges at the rank cap, and why backward merge
+weights sum over active donors. Proposition A.12 uses the existing Lean
+bound for all three copying models. It defines the two directional losses
+and their interaction before giving the weighted total and conditional mean.
+The rank-four phase reversal now has a named Lean proof.
+
+Rebuilt the manuscript and Lean project, checked the rendered equations and
+cross-references, and ran all 123 Python tests. The proof inventory retains
+all 36 entries. Logs and rendered pages are local under data/pr36-review-*.
+No benchmarks were run. The updated draft is ready for review on PR 36.

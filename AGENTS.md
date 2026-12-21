@@ -141,6 +141,7 @@ Use existing outputs only. Do not rerun expensive benchmarks for spread.
 ## 21 December manuscript decision
 
 Treat “data” as a singular mass noun throughout the manuscript.
+Use natbib author–year citations throughout the manuscript.
 Use “WGS-derived” for rice observations taken from whole-genome sequence
 at the array marker positions.
 

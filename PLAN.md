@@ -867,3 +867,8 @@ introduction citations. The test suite reported 128 passed and seven skipped.
 Local review files are in data/intro-citations/. No benchmark jobs are active.
 For author review, the final paragraph's phasing comparison is broader than
 Figure 3 supports for chromosome-wide phase at 100,000 donors.
+
+The manuscript now uses natbib author–year citations and an alphabetical
+bibliography. The Canadian dataset entry includes the creator and year
+listed on Zenodo. All 14 cited works resolve in the rebuilt PDF. The suite
+reported 128 passed and seven skipped. Review files are local in data/natbib/.

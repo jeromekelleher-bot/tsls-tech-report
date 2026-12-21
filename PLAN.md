@@ -799,3 +799,10 @@ five tables. The two matching figures follow the matching subsection in
 the source. The rendered Results heading and opening discussion precede
 Figure 1. Checked the PDF and all figure and table references. All 132
 tests passed. Local review files are in data/float-defaults/.
+
+All five main figure environments now immediately precede the paragraph
+that first cites them in the source. This preserves the author's moves of
+Figures 1 and 2 and the separate Supplementary Data section. With default
+float placement LaTeX puts Figure 1 above the Results heading on page 3.
+Checked the rendered pages and cross-references. All 132 tests passed.
+Local build and review files are in data/figure-source-order/.

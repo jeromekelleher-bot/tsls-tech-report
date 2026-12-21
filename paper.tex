@@ -150,6 +150,22 @@ hidden-dosage RMSE by 0.0282 (Section~\ref{sec:crop}).
 \subsection{Efficient matching against large ARGs}
 \label{sec:matching-results}
 
+\begin{figure}
+\centering
+\plotfile{rice-matching-draft}
+\caption{\textbf{Matching rice haplotypes to ancestors on estimated ARGs.}
+Columns show whole-genome sequence, the same sequence haplotypes masked
+to array markers, and measured array observations. Points are means and
+bars span the range across paired queries. Labels give mean cost for
+\texttt{tsinfer}~0.5.1 divided by mean cost for \tsls{}. Counts beneath each
+arm give completed/planned pairs. Incomplete comparisons use only the
+queries completed by both engines. Matching time excludes reference
+indexing. Memory covers only the allocation for reconstructing one
+query's copying path. Both engines used the same map and mismatch
+probability (Section~\ref{sec:eval-ancestors}).}
+\label{fig:rice-matching}
+\end{figure}
+
 To build an ARG, we must repeatedly find the combination of ancestral
 sequences that best explains an observed haplotype. Making this operation
 more efficient therefore has direct implications for the scale at which
@@ -170,6 +186,20 @@ We can exploit this by abandoning poorly scoring copying paths early
 in the search, a process known as pruning. This can greatly reduce the
 amount of computation required to find a good match.
 
+\begin{figure}
+\centering
+\plotfile{matching-scale}
+\caption{\textbf{Matching performance and scalability.}
+A, single-pass times for \texttt{tsinfer}~0.5.1 and \tsls{} on the same viral
+queries. Smaller budgets prune more aggressively. Each point is the median
+of eight medians, one for each group of ten queries with the same number
+of added mutations. B and C, \tsls{} matching at the same 123,285 sites
+on simulated human chromosome~20. Time is elapsed batch time, including
+input and indexing, divided by 100 haplotypes. Memory is peak resident
+set size over the entire batch of 100 queries.}
+\label{fig:matching-scale}
+\end{figure}
+
 The advantage of the new matching engine is additional to that obtained
 through pruning. Even without pruning, \tsls{} was considerably faster
 than the aggressively pruned \texttt{tsinfer} matcher in our single-pass
@@ -185,36 +215,6 @@ chromosome~20 against a reference genealogy representing one million
 haplotypes in about 75 minutes, using less than 6\,GiB of peak batch memory
 (Figure~\ref{fig:matching-scale}B,C).
 
-\begin{figure}
-\centering
-\plotfile{rice-matching-draft}
-\caption{\textbf{Matching rice haplotypes to ancestors on estimated ARGs.}
-Columns show whole-genome sequence, the same sequence haplotypes masked
-to array markers, and measured array observations. Points are means and
-bars span the range across paired queries. Labels give mean cost for
-\texttt{tsinfer}~0.5.1 divided by mean cost for \tsls{}. Counts beneath each
-arm give completed/planned pairs. Incomplete comparisons use only the
-queries completed by both engines. Matching time excludes reference
-indexing. Memory covers only the allocation for reconstructing one
-query's copying path. Both engines used the same map and mismatch
-probability (Section~\ref{sec:eval-ancestors}).}
-\label{fig:rice-matching}
-\end{figure}
-
-\begin{figure}
-\centering
-\plotfile{matching-scale}
-\caption{\textbf{Matching performance and scalability.}
-A, single-pass times for \texttt{tsinfer}~0.5.1 and \tsls{} on the same viral
-queries. Smaller budgets prune more aggressively. Each point is the median
-of eight medians, one for each group of ten queries with the same number
-of added mutations. B and C, \tsls{} matching at the same 123,285 sites
-on simulated human chromosome~20. Time is elapsed batch time, including
-input and indexing, divided by 100 haplotypes. Memory is peak resident
-set size over the entire batch of 100 queries.}
-\label{fig:matching-scale}
-\end{figure}
-
 \subsection{Imputation and phasing on a known genealogy}
 \label{sec:human-results}
 
@@ -225,6 +225,23 @@ distribution of possible copying paths. The forward--backward algorithm
 allows us to do this, providing probabilities for the alleles that might
 be present. For a diploid individual, these probabilities allow us to
 estimate the dosage, or expected number of copies, of an allele.
+
+\begin{figure}
+\centering
+\plotfile{human-inference}
+\caption{\textbf{Statistical inference on a known human genealogy.}
+The same 50 diploids and 123,285 sites were used at each reference size.
+A and B, root mean squared error (RMSE) in the predicted number of
+allele copies at 98,480 unobserved sites, with phase supplied or inferred
+at the same 24,805 markers. C and D, phasing from dense genotypes.
+Switch error is the percentage of neighbouring heterozygous pairs placed
+in the wrong phase relative to each other (logarithmic scale). Hamming
+error is the percentage of heterozygous sites assigned to the wrong
+chromosome after choosing the better overall orientation for each
+diploid (linear scale). Shading gives 95\% diploid-bootstrap intervals
+for dosage RMSE and switch error.}
+\label{fig:human-inference}
+\end{figure}
 
 How well does inference based on a genealogy perform relative to
 established methods that work directly with haplotype panels? We used
@@ -245,23 +262,6 @@ from the array genotypes made very little difference to the accuracy of
 imputation for either method (Figure~\ref{fig:human-inference}A,B). This is
 encouraging, given the approximation needed to make diploid inference
 tractable in \tsls{}.
-
-\begin{figure}
-\centering
-\plotfile{human-inference}
-\caption{\textbf{Statistical inference on a known human genealogy.}
-The same 50 diploids and 123,285 sites were used at each reference size.
-A and B, root mean squared error (RMSE) in the predicted number of
-allele copies at 98,480 unobserved sites, with phase supplied or inferred
-at the same 24,805 markers. C and D, phasing from dense genotypes.
-Switch error is the percentage of neighbouring heterozygous pairs placed
-in the wrong phase relative to each other (logarithmic scale). Hamming
-error is the percentage of heterozygous sites assigned to the wrong
-chromosome after choosing the better overall orientation for each
-diploid (linear scale). Shading gives 95\% diploid-bootstrap intervals
-for dosage RMSE and switch error.}
-\label{fig:human-inference}
-\end{figure}
 
 The phasing experiments also illustrate an interesting feature of
 inference on an ARG. With 100,000 reference haplotypes in the human
@@ -297,6 +297,19 @@ these methods with real genomic data, we used ARGs representing nearly
 19,000 diploid rice accessions to impute and phase genotypes across
 four chromosome arms.
 
+\begin{figure}
+\centering
+\plotfile{rice-inference}
+\caption{\textbf{Statistical inference on estimated rice genealogies.}
+A, dosage RMSE against whole-genome sequence genotypes at unobserved sites
+after imputation from phased sequence observations at array markers.
+B, switch disagreement with the statistically inferred phase supplied by
+SHAPEIT5 after phasing dense sequence genotypes. Points and bars give
+estimates and 95\% diploid-bootstrap intervals for the same 50 accessions
+on each whole chromosome arm.}
+\label{fig:rice-inference}
+\end{figure}
+
 We first considered imputation using observations taken directly from
 whole-genome sequence at the positions of genotyping array markers.
 This gives us the sparsity of array data while avoiding disagreements
@@ -316,19 +329,6 @@ the human simulations: the phase of the rice sequence data was itself
 inferred statistically, and differences from it do not necessarily
 represent phasing errors.
 
-\begin{figure}
-\centering
-\plotfile{rice-inference}
-\caption{\textbf{Statistical inference on estimated rice genealogies.}
-A, dosage RMSE against whole-genome sequence genotypes at unobserved sites
-after imputation from phased sequence observations at array markers.
-B, switch disagreement with the statistically inferred phase supplied by
-SHAPEIT5 after phasing dense sequence genotypes. Points and bars give
-estimates and 95\% diploid-bootstrap intervals for the same 50 accessions
-on each whole chromosome arm.}
-\label{fig:rice-inference}
-\end{figure}
-
 Genotyping arrays provide a particularly interesting test of the
 inference machinery because the observations are both sparse and
 potentially imperfect. For the same rice accessions, we had genotypes
@@ -337,15 +337,6 @@ genotyping array. This allowed us to compare joint phasing and
 imputation using the sequence genotypes at the array positions with
 inference using the actual array calls, without changing the reference
 ARG, the accessions or the markers under consideration.
-
-The difference is striking (Figure~\ref{fig:rice-joint}). Using the measured
-array genotypes rather than their sequence-derived counterparts reduced
-agreement with the sequence genotypes for both methods, with a larger
-reduction for \tsls{}. In rice, as in other applications of reference-based
-inference, a missing observation provides no information about which
-haplotypes to copy, while an incorrect observation can actively favour a
-misleading copying path. Our comparison captures the combined effect of
-these problems, rather than their individual contributions (Figure~\ref{fig:assays}).
 
 \begin{figure}
 \centering
@@ -361,6 +352,15 @@ increase in RMSE ranged across arms from 0.014 to 0.028 for \tsls{}
 and from 0.007 to 0.013 for Beagle.}
 \label{fig:rice-joint}
 \end{figure}
+
+The difference is striking (Figure~\ref{fig:rice-joint}). Using the measured
+array genotypes rather than their sequence-derived counterparts reduced
+agreement with the sequence genotypes for both methods, with a larger
+reduction for \tsls{}. In rice, as in other applications of reference-based
+inference, a missing observation provides no information about which
+haplotypes to copy, while an incorrect observation can actively favour a
+misleading copying path. Our comparison captures the combined effect of
+these problems, rather than their individual contributions (Figure~\ref{fig:assays}).
 
 Beagle was clearly more robust to the change in observations in these
 experiments. However, the sequence genotypes against which we evaluate

@@ -721,3 +721,10 @@ dense and 100 synthetic queries per arm, 50 measured HDRA queries and
 the time and memory demands of tsinfer 0.5.1 that limited completion.
 Checked the rendered figures, Methods and references. All 132 tests passed.
 The audit logs and rendered pages are local under data/pr41-captions*.
+
+The four-arm rice matching plot now appears after the references in
+Supplementary Data as Figure S1. The rice 2L parameter comparison is
+Figure 1 and defines its own points, ranges and ratios. Section 5.1 gives
+the cross-arm speedup ranges and the denominator for 3R. Rebuilt the
+paper, checked the supplementary pages and references, and ran all 132
+tests. The PDF is on PR 41. Review files are local under data/pr41-supplement*.

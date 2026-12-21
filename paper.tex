@@ -375,11 +375,12 @@ of missing and discordant calls (Section~\ref{sec:crop}).\par
 
 We compared \tsls{} with the \texttt{tsinfer}~0.5.1 sample matcher by
 giving both engines the same rice haplotypes and reference ancestors
-(Figure~\ref{fig:rice-matching}, Section~\ref{sec:eval-ancestors}).
+(Supplementary Figure~\ref{fig:rice-matching}, Section~\ref{sec:eval-ancestors}).
 Their scores agreed on all 684 of the 1,000 planned pairs that both
 engines completed, including all 400 dense WGS queries and 284 of the
-600 array queries. The largest speedup on the rice genetic map was
-72-fold for the 22 synthetic-array haplotypes matched on 3R.
+600 array queries. Across arms, the rice genetic map gave speedups of
+20--24-fold for dense WGS and 40--72-fold for synthetic arrays. The
+72-fold estimate on 3R covers 22 matched haplotypes.
 
 Sparse queries cost more to match even though they supplied fewer alleles.
 We compared synthetic arrays with dense WGS for the same haplotypes
@@ -395,21 +396,13 @@ as fast with the NAM map.
 
 \begin{figure}
 \centering
-\plotfile[0.67\linewidth]{rice-matching-draft}
-\caption{\textbf{Matching rice haplotypes to ancestors} (NAM map, $\mu=10^{-20}$).
-Points and bars show the mean and range over $n$ queries completed by both
-engines. Grey labels give the ratio of means (\texttt{tsinfer}/\tsls{}).
-Section~\ref{sec:eval-ancestors} explains the query counts.}
-\label{fig:rice-matching}
-\end{figure}
-\begin{figure}
-\centering
 \plotfile[0.55\linewidth]{rice-parameters}
 \caption{\textbf{Matching cost on rice 2L.}
 Within each input, we varied switch probability (NAM map or $r=0.01$)
-and mismatch probability ($\mu=10^{-20}$ or $10^{-8}$). Means, ranges and
-ratios follow Figure~\ref{fig:rice-matching}. For query counts see
-Section~\ref{sec:eval-ancestors}.}
+and mismatch probability ($\mu=10^{-20}$ or $10^{-8}$). Points and bars
+give the mean and range over $n$ paired queries. Grey labels give the ratio
+of means (\texttt{tsinfer}/\tsls{}). Section~\ref{sec:eval-ancestors}
+explains the query counts.}
 \label{fig:rice-parameters}
 \end{figure}
 
@@ -526,9 +519,6 @@ heterozygote. Lines give 95\% diploid-bootstrap intervals.
 Table~\ref{tab:maf-rice} gives carrier and link counts.}
 \label{fig:rice-maf}
 \end{figure}
-% Reserve the existing number for the model-sensitivity figure in Section 5.4.
-\edef\beforeModelFigure{\arabic{figure}}
-\stepcounter{figure}
 
 \subsection{Diploid inference for phasing and imputation}
 \label{sec:diploid-results}
@@ -566,6 +556,9 @@ chromosome-wide orientation for each diploid. Shading gives 95\%
 diploid-bootstrap intervals for switch error.}
 \label{fig:phasing}
 \end{figure}
+% Reserve the existing number for the model-sensitivity figure in Section 5.4.
+\edef\beforeModelFigure{\arabic{figure}}
+\stepcounter{figure}
 
 In rice we compared dense phasing with the supplied SHAPEIT5 phase.
 Switch disagreement with WGS was slightly lower for \tsls{} on every
@@ -820,7 +813,7 @@ parent. Joining can hide a switch if that parent disappears between sites.
 \label{sec:eval-ancestors}
 
 We matched each rice query to the same ancestors with \tsls{} and
-\texttt{tsinfer}~0.5.1 (Figure~\ref{fig:rice-matching}). On each arm we
+\texttt{tsinfer}~0.5.1 (Supplementary Figure~\ref{fig:rice-matching}). On each arm we
 originally planned 100 queries each for WGS and the synthetic array.
 We used both haplotypes from each of 50 accessions, first in full and
 then masked to HDRA markers. Measured HDRA supplied one partial haplotype per accession
@@ -1406,7 +1399,28 @@ Arm & MAF (\%) & Sites & Carriers & \tsls{} & Beagle & \tsls{} & Beagle & \tsls{
 \end{tabular}%
 }{\placeholder{80mm}{Run make to generate this table}{maf-rice-rows.tex}}
 \end{table}
+\begingroup
 \small
 \bibliographystyle{unsrt}
 \bibliography{paper}
+\endgroup
+
+\section*{Supplementary Data}
+\setcounter{figure}{0}
+\renewcommand{\thefigure}{S\arabic{figure}}
+
+Figure~\ref{fig:rice-matching} gives the four-arm comparison underlying
+Section~\ref{sec:matching-results}. Each arm contributed 100 dense WGS
+queries. The paired array comparisons cover 12--82 synthetic and 12--50
+measured queries per arm.
+
+\begin{figure}
+\centering
+\plotfile[0.67\linewidth]{rice-matching-draft}
+\caption{\textbf{Matching rice haplotypes to ancestors} (NAM map, $\mu=10^{-20}$).
+Points and bars show the mean and range over $n$ queries completed by both
+engines. Grey labels give the ratio of means (\texttt{tsinfer}/\tsls{}).
+Section~\ref{sec:eval-ancestors} explains the query counts.}
+\label{fig:rice-matching}
+\end{figure}
 \end{document}

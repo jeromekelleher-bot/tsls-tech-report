@@ -140,6 +140,8 @@ Use existing outputs only. Do not rerun expensive benchmarks for spread.
 
 ## 21 December manuscript decision
 
+Treat “data” as a singular mass noun throughout the manuscript.
+
 Use the technical design, inference workflows and their empirical evaluation
 as the structure of paper.tex. The outline pass uses author notes. Preserve the
 original manuscript, evidence, captions, references and formal results.

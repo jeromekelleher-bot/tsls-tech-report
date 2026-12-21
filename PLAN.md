@@ -665,3 +665,24 @@ historical comparator. The source-row audit, renderings and verification
 logs remain local under data/results-*. No benchmark jobs were launched.
 Figure 3 retains the 684 completed pairs out of 1,000 planned and the 33
 extensions remain held. Next action is author review of the assembled draft.
+
+### PR 41 review • 21 December
+
+Rebased the integration draft on upstream f223023 after the three focused
+figure PRs landed. The Results now give the Canadian diploid and whole-arm
+rice costs, distinguish the centromeric ambiguity from the rank comparison,
+and state the limits of pruning and rate selection. The masking comparison
+uses identical WGS and synthetic-array query prefixes within each arm and
+engine. Figure 3 still shows all 684 completed pairs out of 1,000 planned.
+
+The 29-of-50 count at 100,000 donors is an inherited aggregate from the
+saved-phase audit at e4b057f. Its source and the corresponding joint counts
+are documented in DRAFTS.md and plot_data/phasing/centromere.csv. No
+individual predictions were available for a fresh recount. Rechecked the
+paired dosage interval, timing units, peak RSS and rank-specific intervals
+against the committed measurements. The new tests exercise missing,
+duplicate and wrong-interval cells in all three primary rice prediction
+plots. All 132 tests passed and the reference and layout checks passed.
+The review PDF and updated rice plot are on the preview-results-21dec
+branch. The audit logs and page renderings remain local under data/pr41-*.
+No benchmark jobs were launched. Next action is review of the revised PR.

@@ -380,7 +380,10 @@ traceback memory for \texttt{tsinfer}. The \tsls{} allocation stayed at
 104\,MiB across budgets, below even the strictly pruned historical
 matcher. Both engines attained their unpruned score on every pruned
 query, even when the number of added mutations exceeded the budget.
-These timings describe one pass per query.
+Corollary~\ref{prop:budget} guarantees optimality when a path lies within
+budget. Beyond that condition, agreement is an empirical result. We timed
+one pass per query. The daily \texttt{sc2ts} procedure may retry a query
+at a looser threshold.
 
 \begin{figure}[htbp]
 \centering
@@ -398,12 +401,14 @@ Both engines used the same 80 queries, with $k=4$ and $\mu=0.0125$.}
 \label{fig:matching}
 \end{figure}
 
-In rice, restricting observations to array markers increased mean
-matching time for both engines on every arm (Figure~\ref{fig:rice-matching},
-Section~\ref{sec:eval-ancestors}). Masking a site leaves the genealogy
-to traverse but removes the mismatch penalty that could distinguish
-one copying parent from another. Competing paths can therefore persist
-between markers. On 2L, increasing the switch probability from the NAM
+In rice we compared each synthetic array with dense WGS from the same
+haplotype. On the completed prefixes (82, 12, 32 and 22 haplotypes on
+2L, 2R, 3L and 3R), masking increased mean matching time for both
+engines on every arm. Figure~\ref{fig:rice-matching} also includes the
+remaining WGS queries and the measured arrays (Section~\ref{sec:eval-ancestors}).
+One possible explanation is that a masked site removes the mismatch
+penalty while leaving the genealogy to traverse, so competing paths may
+persist longer between markers. On 2L, increasing the switch probability from the NAM
 map values to 0.01 per interval reduced both time and traceback memory
 more than either changed when we varied the mismatch probability
 (Figure~\ref{fig:rice-parameters}). We compared engines on exactly the
@@ -454,9 +459,10 @@ We first supplied the phase at each array marker and asked how accurately
 we could recover hidden diploid dosage as the Canadian reference grew
 (Figure~\ref{fig:imputation}, Section~\ref{sec:eval-phased}). From 100 to
 100,000 donors, dosage RMSE fell from 0.161 to 0.030 for \tsls{} and
-from 0.181 to 0.032 for Beagle. Both methods benefited from the larger
-panel. At 100,000 donors the small advantage in RMSE for \tsls{} came
-at a cost of 103 seconds per haplotype, compared with 6.6 for Beagle.
+from 0.181 to 0.032 for Beagle. At 100,000 donors the paired RMSE difference
+(\tsls{} minus Beagle) was $-0.0014$ (95\% interval $-0.0021$ to
+$-0.0008$). The two methods took 103 and 6.6 seconds per haplotype,
+respectively.
 
 \begin{figure}[htbp]
 \centering
@@ -497,9 +503,11 @@ diploid resamples.}
 \end{figure}
 
 On all four whole rice arms Beagle agreed more closely with the supplied
-WGS dosages overall (Figure~\ref{fig:rice}). The frequency breakdown gives
+WGS dosages overall (Figure~\ref{fig:rice}). Phased imputation took
+257--466 seconds per haplotype for \tsls{} and 1.7--3.1 for Beagle.
+The frequency breakdown gives
 a different ordering on three arms. Below 0.1\% donor frequency, centred
-$r^2$ on 2L, 2R and 3L was 0.21--0.27 for \tsls{} and 0.13--0.17 for
+$r^2$ on 2L, 2R and 3L was 0.211--0.275 for \tsls{} and 0.128--0.167 for
 Beagle. On 3R the same class contained many more carriers, and both methods
 achieved $r^2$ above 0.70 (Figure~\ref{fig:rice-maf},
 Table~\ref{tab:maf-rice}). Pooled error thus gives little indication of
@@ -543,19 +551,23 @@ phase at adjacent heterozygotes with phase across the whole chromosome
 100,000 donors the switch errors were 0.004\% for rank-four \tsls{} and
 0.002\% for Beagle. Yet after choosing the better orientation of each
 individual's two inferred haplotypes, 26.3\% of heterozygotes were
-incorrectly phased by \tsls{}, compared with 3.4\% by Beagle.
+incorrectly phased by \tsls{}, compared with 3.4\% by Beagle. Dense
+phasing took 576 seconds per diploid for \tsls{} and 57 for Beagle.
 
 The chromosome~20 genealogy has no edges between 25.6 and 29.4\,Mb.
 Even the sampled donors lose continuity at this centromeric gap. The
 conserving model redraws both parents independently, giving equal weight
 to the two orientations of the second arm at any rank. Beagle receives
-donor haplotypes that continue across the gap. In the dense \tsls{}
-results, 29 of 50 targets switched orientation across it. An individual
-with just this one switch has almost every neighbouring pair correct
-while a whole arm is reversed. With unphased array input, both methods
-again imputed dosage accurately at 100,000 donors
-(Figure~\ref{fig:joint}), while global phase error at typed heterozygotes
-was 26.8\% for \tsls{} and 3.9\% for Beagle.
+donor haplotypes that continue across the gap. With 100,000 donors,
+29 of the 50 targets changed orientation across the gap in dense \tsls{}
+phasing. An individual with just this one switch has almost every
+neighbouring pair correct while a whole arm is reversed.
+
+When we withheld phase at the array markers, joint inference at 100,000
+donors gave hidden-dosage RMSE of 0.0311 for \tsls{} and 0.0327 for
+Beagle (Figure~\ref{fig:joint}). Global phase error at typed heterozygotes
+was 26.8\% and 3.9\%, respectively. The batches took 452 seconds per
+diploid for \tsls{} and 20 for Beagle.
 
 \begin{figure}[htbp]
 \centering
@@ -574,11 +586,12 @@ incorrectly phased heterozygotes after global orientation in the
 \end{figure}
 
 In rice we compared dense phasing with the supplied SHAPEIT5 phase.
-Across the four whole arms, \tsls{} disagreed with WGS on 24--25\% of adjacent
-heterozygote links and Beagle on 25--26\% (Figure~\ref{fig:rice-phasing}).
-Links ending at a rare heterozygote had higher disagreement for both
-methods (Figure~\ref{fig:rice-maf}). These comparisons measure agreement
-between statistical phasings.
+Switch disagreement with WGS was slightly lower for \tsls{} on every
+arm, ranging from 24--25\% of adjacent heterozygote links for \tsls{}
+and 25--26\% for Beagle (Figure~\ref{fig:rice-phasing}). Links ending
+at a rare heterozygote had higher disagreement for both methods
+(Figure~\ref{fig:rice-maf}). Dense phasing of a whole arm took
+1,180--1,769 seconds per diploid for \tsls{} and 38--63 for Beagle.
 
 \begin{figure}[htbp]
 \centering
@@ -596,16 +609,18 @@ We varied the rank at fixed donor count to ask how much phase accuracy
 the extra computation bought (Figure~\ref{fig:phasing-rank},
 Section~\ref{sec:eval-diploid}). Raising the rank from two to eight took
 5.5 to 7.9 times as long per diploid across the three panels. Within
-each panel the switch error changed by less than 0.02 percentage points
-across all three ranks. Global agreement depended more on which links
-were wrong. At 10,000 donors, Hamming error rose from 26.7\% to 29.5\%
-between ranks two and eight, even as switch error fell slightly.
+each panel the switch error estimates at all three ranks lay inside one
+another's diploid-bootstrap intervals. Global Hamming error varied by up
+to 2.9 percentage points within a panel, with no consistent direction
+across panels. This variation is consistent with the ambiguity at the
+centromere. We have one batch per setting and no interval for Hamming error.
 
 In the separate joint-inference comparison, increasing rank from two to
 eight at 10,000 donors reduced hidden-dosage RMSE from 0.05870 to 0.05829.
 Switch error at typed heterozygotes was 0.133\%, 0.128\% and 0.130\% at
-ranks two, four and eight, respectively. The small dosage gain thus came
-with no consistent improvement in phase.
+ranks two, four and eight, respectively. These estimates lay inside one
+another's bootstrap intervals. The small dosage gain was accompanied by
+little change in local phase agreement.
 
 \begin{figure}[htbp]
 \centering
@@ -649,12 +664,13 @@ raised dosage RMSE from 0.1101 to 0.1144, about the same increase as
 changing from conserving \tsls{} to Beagle. On the dense queries the
 tree-node paths changed parent less often and incurred more mismatches.
 
-At both donor counts RMSE fell at every increase in switch hazard
+On the 1,000- and 10,000-donor panels shown, RMSE fell at every increase in switch hazard
 from one tenth to ten times the nominal rate, and the gap between copying
 rules narrowed. The horizontal axis gives mean switch-to-stay odds per
 alternative parent, so the odds depend on how many parents share the
 switch weight. The all-node marker gives that reference value for the
-nominal map. We retained the prespecified rates for the primary comparisons.
+nominal map. We kept the prespecified rates in the primary comparisons
+because these evaluation targets provide no independent data for choosing a rate.
 
 For rice we varied only the copying rule, at the original rate on the
 first 100,000 retained sites of each arm. Switching to conserving
@@ -697,14 +713,18 @@ Measured calls raised RMSE on every arm for both methods
 for \tsls{} and 0.0071--0.0126 for Beagle. On 2L, where the effect
 was largest, the paired 95\% intervals were 0.0255--0.0308 for \tsls{}
 and 0.0113--0.0138 for Beagle. Each arm provided only 93--237 shared
-heterozygote links across the cohort for comparing phase between inputs.
+heterozygote links across the cohort, too few for a reliable comparison
+of phase between inputs. Across both array inputs, joint inference took
+about 1,000--1,800 seconds per diploid for \tsls{} and 4.8--9.8 for
+Beagle. Peak resident memory for \tsls{} reached 16\,GiB on 2R.
 
 After excluding the nine accessions with close donor matches, we
 rescored the same predictions. Both methods had higher measured-array
-RMSE on every arm among the remaining 41 accessions, and Beagle retained
-the lower error throughout (Table~\ref{tab:rice}). We interpret this as
-agreement with the supplied WGS. The files contain complete genotypes
-and do not identify any calls filled in by prior imputation.
+RMSE on every arm among the remaining 41 accessions, consistent with close
+donor matches making prediction easier. Beagle retained the lower error on
+all four arms (Table~\ref{tab:rice}). Here lower RMSE means closer
+agreement with the supplied WGS dosages. The
+complete WGS genotypes may include calls filled by prior imputation.
 
 \begin{table}[htbp]
 \centering

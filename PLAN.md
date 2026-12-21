@@ -557,3 +557,17 @@ with the isolated tsinfer 0.5.1 comparator available. The PDFs, rendered
 review pages and comparator installation are local build products. This pass
 launched no benchmark jobs. Next step is author review of the skeleton
 before drafting prose.
+
+### Model and algorithms draft • 21 December
+
+Section 3 now derives the copying recursions and cites their exact-arithmetic
+properties where they affect interpretation. Appendix A has eleven
+propositions and one corollary. Its lookup table retains all 36 original
+declaration entries. No scientific settings, benchmark results or Lean
+statements changed. The next step is author review of this prose.
+
+The PDF, rendered review pages and build logs are local products. The full
+Python suite passed (123 tests with the isolated historical comparator).
+Verified the unchanged inventory and all main-text proposition references
+against the source, and inspected the typeset equations and proof references.
+This manuscript pass used existing results and launched no benchmarks.

@@ -157,3 +157,5 @@ The approved Results draft covers all five Section 5 comparisons. Use the
 predictions for the primary figures and Table 1. Keep the 10,000-site assay
 survey and the 100,000-site copying-rule sensitivity at their measured
 intervals. Report the nine Canadian dense-phasing rank settings separately.
+
+Use standard LaTeX float placement for figures and tables throughout the manuscript.

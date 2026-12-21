@@ -6,6 +6,12 @@ for experimental choices and [issue log](ISSUES.md) for missing information.
 
 ## Read and build
 
+[paper.tex](paper.tex) is the design-report outline for the next writing pass.
+[paper-original.tex](paper-original.tex) preserves the preceding manuscript,
+including its full experimental descriptions. Both use the same figures,
+table rows and bibliography. After `make`, use `latexmk -pdf paper-original.tex`
+from the repository root to read the illustrated original.
+
 For text edits, run `latexmk -pdf paper.tex` with TeX Live (including
 latex-extra). This works from a fresh checkout. Missing generated figures
 and tables appear as labelled boxes.
@@ -14,8 +20,8 @@ For the illustrated draft, also install uv and GNU Make 4.3 or later.
 Run `make` for paper.pdf, `make figures` for the data figures or
 `uv run --locked python src/plot.py joint` for a single figure. The build
 uses only committed sources and plot_data/ after the environment is synced.
-The rice ancestor matching figure is a draft. Open points mark arms whose
-paired queries are incomplete, so treat those speedups as provisional.
+The rice ancestor matching figure labels the number of completed paired
+queries per arm and input. Some comparisons cover only a prefix of the panel.
 
 Run `make test` for the quick suite including the historical engine.
 

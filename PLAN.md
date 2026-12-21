@@ -2,6 +2,10 @@
 
 ## Question
 
+For the design report, lead with the inference problem on an existing ARG,
+the package interface and the shared model. Introduce each workflow before
+using the following empirical questions to assess it.
+
 How do time, memory and prediction quality change with reference size,
 and what happens on inferred genealogies with measured array data?
 Use one set of people per species. Change one aspect of the input at a
@@ -21,7 +25,8 @@ Run Viterbi on dense haplotypes, imputation on phased arrays, phasing
 on dense genotypes with phase removed, and joint inference on unphased
 arrays. In rice compare synthetic and measured arrays directly on the
 same accessions. Keep viral matching separate. Threading, placement
-and stochastic traceback are deferred. They have no jobs or report section.
+and stochastic traceback experiments are deferred. The outline describes
+posterior path sampling alongside forward–backward inference.
 
 ## Execution and acceptance
 
@@ -526,3 +531,30 @@ The Canadian and prediction panels retain one timed batch per setting.
 No production repeat was launched. A local two-query counter check on
 the 10-donor panel is excluded from all summaries. Continue the existing
 queue and the 33 Figure 3 holds.
+
+### Design-report outline • 21 December
+
+[paper.tex](paper.tex) is the author-note skeleton for narrative review.
+[paper-original.tex](paper-original.tex) is byte-identical to the manuscript
+at upstream c07f7f5. Both build with the existing figures, tables and
+bibliography. Figure 9 keeps its number and appears with Section 5.4,
+after the diploid results. Appendix A retains the complete formal statements,
+assumptions and theorem inventory. Appendix B holds the frequency tables.
+
+All measurements are inherited. The million-donor anchor uses batch wall
+time and peak RSS in plot_data/viterbi/timings.csv. Figure 3 uses the 684
+completed pairs in plot_data/pinned/derived/rice_matching.csv. The 2L
+worked-example contrast uses the paired 100,000-site row in
+plot_data/pinned/contrasts.csv. The centromere interpretation and individual
+count come from the original manuscript. No individual-level predictions
+were reanalysed. The 33 matching extensions remain held.
+
+Checked the API against the frozen source at c3bcc60 and ran the two printed
+examples on a three-site fixture. Both manuscripts compiled. Compared
+the figure and table environments, numbering, formal appendix, source links
+and cited keys against the original. Inspected the PDF and checked the final
+LaTeX log for unresolved references and layout warnings. All 123 tests passed
+with the isolated tsinfer 0.5.1 comparator available. The PDFs, rendered
+review pages and comparator installation are local build products. This pass
+launched no benchmark jobs. Next step is author review of the skeleton
+before drafting prose.

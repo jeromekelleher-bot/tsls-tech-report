@@ -77,7 +77,7 @@ class TestCommittedStrata:
     )
     def test_strata_sum_to_pooled(self, arm, figure, task, total):
         rows = plot.load("quality", figure)
-        for method, group in plot.by_maf(rows, arm, task, 100_000).items():
+        for method, group in plot.by_maf(rows, arm, task, plot.RICE_SITES[arm]).items():
             (pooled,) = [
                 r
                 for r in rows

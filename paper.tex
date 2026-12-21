@@ -341,7 +341,9 @@ sites. Set the rice prediction model and distance-based rates
 Read an observed heterozygote from the phased rows and an unassayed site from
 the dosage vector. Use the same accession's whole-genome sequence (WGS) at the same markers for the
 synthetic comparison. Carry assay concordance, donor frequency and phase
-provenance into the interpretation (Section~\ref{sec:crop}).
+provenance into the interpretation. Across the 50 paired accessions on the
+whole of 2L, replacing synthetic counts by HDRA calls raised \tsls{}
+hidden-dosage RMSE by 0.0282 (Section~\ref{sec:crop}).
 \end{notes}
 
 \section{Results}
@@ -449,7 +451,7 @@ also use different donor counts. In the estimated rice ARGs, low pooled
 dosage error coexists with poor correlation at very rare variants.
 Compare the arm summaries in Figure~\ref{fig:rice} with the upper panel
 of Figure~\ref{fig:rice-maf} and the carrier counts in Table~\ref{tab:maf-rice}.
-The between-method ordering varies by arm.
+Beagle had lower pooled dosage RMSE on each whole arm.
 \end{notes}
 
 \begin{figure}
@@ -488,8 +490,7 @@ reference haplotypes when available.}}
 \caption{\textbf{Imputation from phased rice arrays.}
 For each of 50 paired accessions, we retain phased WGS alleles at
 array markers and predict dosages elsewhere. The comparison of \tsls{}
-and Beagle covers the first 100,000 retained sites on each of 2L, 2R,
-3L and 3R. \ricepredictionrates{}
+and Beagle covers all retained sites on 2L, 2R, 3L and 3R. \ricepredictionrates{}
 Bars show seconds per haplotype and peak memory. Intervals for dosage RMSE and centred $r^2$ use 10,000 paired diploid resamples. All batches ran pinned to distinct cores under concurrent load.}
 \label{fig:rice}
 \end{figure}
@@ -497,8 +498,7 @@ Bars show seconds per haplotype and peak memory. Intervals for dosage RMSE and c
 \centering
 \plotfile[0.66\linewidth]{rice-maf}
 \caption{\textbf{Rice accuracy by allele frequency.}
-Results for the same 50 paired accessions in the first 100,000 retained
-sites of each arm (L, left and R, right), by minor allele frequency among
+Results for the same 50 paired accessions across each whole arm (L, left and R, right), by minor allele frequency among
 the 37,870 reference haplotypes. Top, site-centred dosage $r^2$ at hidden
 sites for imputation from phased synthetic arrays. Bottom, switch
 disagreement with the stored WGS phase after dense phasing, assigning
@@ -557,7 +557,7 @@ incorrectly phased heterozygotes after global orientation in the
 \plotfile{rice-phasing}
 \caption{\textbf{Dense phasing in rice.}
 The comparison uses dense WGS genotypes from the same 50 accessions
-at the first 100,000 retained sites on each arm. We assess phase inferred by \tsls{} and Beagle against
+at all retained sites on each arm. We assess phase inferred by \tsls{} and Beagle against
 the stored WGS phase, which was inferred by SHAPEIT5 and may itself contain errors.
 \ricepredictionrates{}
 Intervals for switch error use 10,000 paired diploid resamples. All batches ran pinned to distinct cores under concurrent load.}
@@ -627,26 +627,25 @@ vary by donor count.}
 accessions. Measured arrays can lack a call or disagree with WGS at a
 called marker. Figure~\ref{fig:assays} separates those denominators in the
 short descriptive windows.
-\item Follow the paired targets to hidden sites in the larger windows.
+\item Follow the paired targets to hidden sites across the whole arms.
 Replacing synthetic counts with measured ones raised dosage RMSE more for
 \tsls{} than for Beagle (Figure~\ref{fig:rice-joint}). For the 2L worked
-example, the \tsls{} rise was 0.0110 (paired 95\% interval 0.0075--0.0144).
+example, the \tsls{} rise was 0.0282 (paired 95\% interval 0.0255--0.0308).
 The paired intervals
-for the rise excluded zero except for Beagle on 2R. The contrast includes
+for the rise excluded zero on all four arms for both methods. The contrast includes
 both missingness and discordance. Agreement with the completed WGS calls
-favoured Beagle on all four measured windows. Prior imputation of some WGS
+favoured Beagle on all four measured arms. Prior imputation of some WGS
 calls could affect that ordering.
 \item Use Table~\ref{tab:rice} to show how regional
 differences and rescoring after exclusion of close donor matches change
-the contrast. No target has a pair of eligible measured heterozygotes
-there. Shared phase links are also scarce in the larger windows.
+the contrast. Each arm provided only 93--237 shared phase links across the 50 accessions.
 \end{notes}
 
 \begin{table}
 \centering
 \caption{\textbf{Joint inference on rice arrays.}
 Each comparison uses 37,870 reference haplotypes. The 50 paired accessions supplied measured HDRA calls in the
-first 10,000 sites per arm. \ricepredictionrates{} The subset excludes nine close matches. We score hidden WGS
+four whole arms. \ricepredictionrates{} The subset excludes nine close matches to donors. We score hidden WGS
 dosages for $n$ accessions. The final column gives the paired 95\%
 bootstrap interval for RMSE in \tsls{} minus Beagle. L and R denote
 left and right arms.}
@@ -669,13 +668,11 @@ Input & Arm & $n$ & \tsls{} & Beagle & \tsls{} & Beagle & RMSE contrast \\
 \plotfile[0.45\linewidth]{rice-joint}
 \caption{\textbf{Loss of accuracy with measured rice arrays.}
 Dosage RMSE at hidden sites for joint inference, where lower is better. We
-used the same 50 accessions, array markers and first 100,000 retained sites
-per arm for both inputs. \ricepredictionrates{} Synthetic arrays take their genotypes from each
-accession's WGS. Measured arrays use its HDRA calls, including wrong and
-missing calls. The rise from synthetic to measured within a method is the
+used the same 50 accessions, array markers and whole-arm intervals
+for both inputs. \ricepredictionrates{} Synthetic arrays take their genotypes from each
+accession's WGS. Measured arrays use its HDRA calls, preserving missing calls and disagreements with WGS. The rise from synthetic to measured within a method is the
 cost of that change. Vertical lines show 95\% intervals from 10,000 diploid
-resamples for each bar alone. They are wider than the uncertainty in the paired differences
-quoted in the text. All batches ran pinned to distinct cores under concurrent load.}
+resamples for each bar alone. We estimated the paired differences quoted in the text from the same resamples. All batches ran pinned to distinct cores under concurrent load.}
 \label{fig:rice-joint}
 \end{figure}
 \begin{figure}
@@ -797,8 +794,8 @@ interval with mismatch probabilities $10^{-20}$ and $10^{-8}$
 We gave \tsls{} and Beagle~5.5 the same phased donors and target alleles
 at array markers, then compared predicted diploid dosages with the hidden
 genotypes \cite{impute,phase}. We varied donor panel size in Canada
-(Figure~\ref{fig:imputation}) and evaluated the first 100,000 retained
-sites of each rice arm (Figure~\ref{fig:rice}). For \tsls{} we used the Canadian settings in
+(Figure~\ref{fig:imputation}) and evaluated all retained sites
+on each rice arm (Figure~\ref{fig:rice}). For \tsls{} we used the Canadian settings in
 Section~\ref{sec:eval-viterbi}. For rice prediction we used tree-node
 transitions with $r_j=1-\exp(-10^{-5}\Delta_j)$ for distance $\Delta_j$
 in bases and mismatch probability 0.001. For Beagle we used the
@@ -831,23 +828,21 @@ primary rate. At each setting we measured dosage accuracy
 for phased arrays and counted mismatches and parent changes along dense
 Viterbi paths. We calculated the all-node reference odds from the same
 map at the primary rate. In rice we held the rate fixed and compared
-phased imputation under the two copying rules within each arm.
+phased imputation under the two copying rules on the first 100,000
+retained sites of each arm.
 
 \subsection{Joint inference from measured rice arrays}
 \label{sec:eval-hdra}
 
 In the first 10,000 sites of each arm we measured HDRA missingness across
 all expected calls and disagreement with WGS among called genotypes
-(Figure~\ref{fig:assays}). We also evaluated joint inference from HDRA
-in those intervals (Table~\ref{tab:rice}). We scored the same predictions
-for all 50 accessions and for the 41 remaining after we excluded targets
-whose dosages differed from a donor's at no more than 1\% of markers in
-the chromosome~2 screen.
-
-For the paired assay comparison
-we instead used the first 100,000 sites per arm. Within each method we
-replaced synthetic counts with measured HDRA calls for the same targets
-and markers (Figure~\ref{fig:rice-joint}). We retained missing calls
+(Figure~\ref{fig:assays}). For joint inference we used all retained sites
+on each arm. Within each method we replaced synthetic counts with measured
+HDRA calls for the same targets and markers (Figure~\ref{fig:rice-joint}).
+We scored measured-array predictions for all 50 accessions and rescored
+them for the 41 remaining after we excluded targets whose dosages differed
+from a donor's at no more than 1\% of markers in the chromosome~2 screen
+(Table~\ref{tab:rice}). We retained missing calls
 and scored only sites outside the array, so the change in error captures
 both missingness and assay disagreement.
 
@@ -1346,8 +1341,7 @@ Arrays & MAF (\%) & Sites & Carriers & \tsls{} & Beagle & \tsls{} & Beagle & \ts
 \begin{table}
 \centering
 \caption{\textbf{Rice accuracy by allele frequency.} Imputation from phased
-synthetic arrays for 50 accessions at hidden sites among the first 100,000
-retained sites of each arm. NRC is the percentage of exact genotype matches
+synthetic arrays for 50 accessions at hidden sites across each whole arm. NRC is the percentage of exact genotype matches
 after excluding calls where prediction and truth are both reference
 homozygotes. Links are pairs of successive heterozygotes in the separate dense
 phasing experiment. Other columns are as in Table~\ref{tab:maf-human}.}

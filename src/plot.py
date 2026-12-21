@@ -19,6 +19,7 @@ STRATA = {
     ">=0.05": "≥5",
 }
 RICE_ARMS = ("chr2-left-t24", "chr2-right-t40", "chr3-left-t34", "chr3-right-t30")
+RICE_SITES = dict(zip(RICE_ARMS, (964_303, 1_641_123, 1_310_855, 1_222_077), strict=True))
 TASKS = [
     "models",
     "rice-joint",
@@ -90,10 +91,9 @@ def predictions(task, *, rice=False):
             or row["arm"].isdecimal() == rice
         ):
             continue
-        if rice and row["sites"] != "100000":
+        if rice and int(row["sites"]) != RICE_SITES[row["arm"]]:
             continue
-        region = row["sites"] if rice else "all"
-        prefix = f"{row['arm']}-{region}-masked/"
+        prefix = f"{row['arm']}-all-masked/"
         stages = [timings[prefix + task + "-" + row["method"]]]
         if row["method"] == "beagle":
             stages.append(timings[prefix + "export"])
@@ -454,7 +454,7 @@ def rice_imputation():
         ax.set_xticks(range(len(labels)), [a[3] + a[5].upper() for a in labels])
         ax.set_xlim(-0.5, len(labels) - 0.5)
     axes[0, 0].set_yscale("log")
-    axes[0, 0].set_ylim(bottom=0.03)
+    axes[0, 0].set_ylim(bottom=1)
     fig.legend(
         *axes[0, 0].get_legend_handles_labels(),
         loc="outside upper center",
@@ -469,6 +469,8 @@ def rice_phase():
         r
         for r in load("quality", "rice-phasing")
         if r["stratum"] == r["group"] == "all"
+        and int(r["sites"]) == RICE_SITES[r["arm"]]
+        and r["rank"] == "4" and r["pairs"] == "50" and r["real"] == "False"
     ]
     arms = sorted({r["arm"] for r in rows})
     assert len(arms) == 4 and len(rows) == 8
@@ -569,7 +571,7 @@ def rice_maf():
         data = load("quality", figure)
         for ax, arm in zip(row, RICE_ARMS, strict=True):
             style(ax, label if ax is row[0] else "")
-            maf_panel(ax, by_maf(data, arm, task, 100_000), key, scale)
+            maf_panel(ax, by_maf(data, arm, task, RICE_SITES[arm]), key, scale)
         row[0].set_ylim(bottom=0)
     axes[0, 0].set_ylim(top=1)
     for ax, arm in zip(axes[0], RICE_ARMS, strict=True):
@@ -649,7 +651,7 @@ def rice_joint():
         for r in load("quality", "rice-joint")
         if r["task"] == "joint"
         and r["stratum"] == r["group"] == "all"
-        and r["sites"] == "100000"
+        and int(r["sites"]) == RICE_SITES[r["arm"]]
         and r["rank"] == "4"
         and r["pairs"] == "50"
     ]
@@ -679,7 +681,7 @@ def rice_joint():
             ax.vlines(x, low, high, color="0.2", lw=1)
         ax.set_xticks(range(2), ["Synthetic", "Measured"], fontsize=8.5)
         ax.set_xlim(-0.5, 1.5)
-        ax.set_ylim(0, 0.1)
+        ax.set_ylim(bottom=0)
     fig.legend(
         *axes[0].get_legend_handles_labels(),
         loc="outside upper center",
@@ -692,23 +694,23 @@ def rice_joint():
 def rice_table():
     rows = [
         r
-        for r in load("quality")
+        for r in load("quality", "rice-joint")
         if r["task"] == "joint"
-        and r["arm"].startswith("chr")
         and r["stratum"] == "all"
-        and r["sites"] == "10000"
+        and int(r["sites"]) == RICE_SITES[r["arm"]]
+        and r["rank"] == "4"
         and r["real"] == "True"
     ]
     lines = []
-    for real, group, label in [
-        ("True", "all", "HDRA"),
-        ("True", "unrelated", "HDRA subset"),
-    ]:
-        subset = [r for r in rows if r["real"] == real and r["group"] == group]
+    for group, count, label in [("all", "50", "HDRA"), ("unrelated", "41", "HDRA subset")]:
         if lines:
             lines.append(r"\midrule")
-        for arm in sorted({r["arm"] for r in subset}):
-            pair = {r["method"]: r for r in subset if r["arm"] == arm}
+        for arm in RICE_ARMS:
+            subset = [r for r in rows if r["arm"] == arm
+                      and r["group"] == group and r["pairs"] == count]
+            pair = {r["method"]: r for r in subset}
+            if len(subset) != 2 or set(pair) != set(COLOURS):
+                raise ValueError(f"Incomplete measured-array comparison on {arm} for {group}")
             first = pair["tsls"]
             values = [label, arm[3] + arm[5].upper(), first["pairs"]]
             for key in ("rmse", "r2"):
@@ -758,9 +760,9 @@ def maf_tables():
     rice = [
         maf_rows(
             arm[3] + arm[5].upper(),
-            by_maf(imputed, arm, "imputation", 100_000),
+            by_maf(imputed, arm, "imputation", RICE_SITES[arm]),
             metrics,
-            by_maf(dense, arm, "phasing", 100_000),
+            by_maf(dense, arm, "phasing", RICE_SITES[arm]),
         )
         for arm in RICE_ARMS
     ]

@@ -29,7 +29,7 @@ Start with **plot_data/pinned/derived/predictions.csv** for accuracy and cost, *
 
 ## Matching coverage
 
-| Arm | Dense WGS / 100 | Masked WGS / 100 | HDRA / 50 |
+| Arm | WGS / 100 | Synthetic array / 100 | Measured array / 50 |
 |---|---:|---:|---:|
 | 2L | 100 | 82 | 50 |
 | 2R | 100 | 3 | 3 |
@@ -38,7 +38,7 @@ Start with **plot_data/pinned/derived/predictions.csv** for accuracy and cost, *
 
 The original plan called for 1,000 pairs. Seven batches were still running at the stopping decision. One has since finished. The six remaining batches could add 58 pairs for a total of 684. The remaining 33 batches are on hold. The table counts completed batches only.
 
-The main rice setting uses the NAM map and mismatch probability 1e-20. Dense WGS speedups are 21.3×, 19.7×, 21.0× and 24.3× in arm order. Both engines agreed on scores for all 400 dense queries. Path agreement is a separate measure. Divide the sum of tsinfer 0.5.1 matching times by the sum of tsls matching times over identical queries. Exclude indexing and count paired agreement once. The historical sc2ts records in pinned/ belong to the cancelled design. Only budgets/ describes the replacement study.
+The main rice setting uses the NAM map and mismatch probability 1e-20. WGS speedups are 21.3×, 19.7×, 21.0× and 24.3× in arm order. Both engines agreed on scores for all 400 WGS queries. Path agreement is a separate measure. Divide the sum of tsinfer 0.5.1 matching times by the sum of tsls matching times over identical queries. Exclude indexing and count paired agreement once. The historical sc2ts records in pinned/ belong to the cancelled design. Only budgets/ describes the replacement study.
 
 ## Reading the tables
 

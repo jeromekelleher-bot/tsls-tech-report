@@ -161,6 +161,13 @@ def scaling(task):
     return fig
 
 
+RICE_INPUTS = [
+    ("wgs", "WGS"),
+    ("masked", "Synthetic array"),
+    ("hdra", "Measured array"),
+]
+
+
 def rice_costs(groups, positions, height, **margins):
     """Plot matching time and traceback for both engines, one column per input.
 
@@ -254,23 +261,13 @@ def rice_costs(groups, positions, height, **margins):
 def rice_matching():
     with (SOURCE / "pinned/derived/rice_matching.csv").open() as stream:
         rows = [r for r in csv.DictReader(stream) if r["analysis"] == "primary"]
-    inputs = [("wgs", "Dense WGS"), ("masked", "Masked WGS"), ("hdra", "Measured HDRA")]
-    groups = [[r for r in rows if r["input"] == kind] for kind, _ in inputs]
-    fig, axes = rice_costs(groups, range(4), 5.2, bottom=0.1, top=0.81)
-    fig.text(0.125, 0.95, "DRAFT", color="#526879", fontsize=9)
-    for col, (group, (_, title)) in enumerate(zip(groups, inputs, strict=True)):
-        ((recombination, mismatch),) = {(r["map"], r["mismatch"]) for r in group}
-        recombination = {"nam": "NAM map"}[recombination]
-        exponent = mismatch.removeprefix("1e")
-        top = axes[0, col]
-        top.set_title(
-            rf"$r$: {recombination},  $\mu$ = $\mathbf{{10^{{{exponent}}}}}$",
-            fontsize=12,
-            weight="bold",
-            loc="left",
-            pad=20,
-        )
-        top.text(0, 1.03, title, transform=top.transAxes, fontsize=9.5, color="#526879")
+    groups = [[r for r in rows if r["input"] == kind] for kind, _ in RICE_INPUTS]
+    # The caption states a single setting, so every row must share it.
+    if {(r["map"], r["mismatch"]) for r in rows} != {("nam", "1e-20")}:
+        raise click.ClickException("Primary rice rows mix HMM parameters")
+    fig, axes = rice_costs(groups, range(4), 5.0, bottom=0.105, top=0.87)
+    for col, (group, (_, title)) in enumerate(zip(groups, RICE_INPUTS, strict=True)):
+        axes[0, col].set_title(title, fontsize=11, loc="left")
         axes[1, col].set_xticks(
             range(4),
             [f"{r['arm']}\nn = {r['completed']}" for r in group],
@@ -288,12 +285,13 @@ def rice_parameters():
         }
     settings = [(m, mu) for m in ("nam", "constant") for mu in ("1e-20", "1e-8")]
     positions = (0, 1, 2.5, 3.5)
-    inputs = [("wgs", "Dense WGS"), ("masked", "Masked WGS"), ("hdra", "Measured HDRA")]
-    groups = [[table[kind, *setting] for setting in settings] for kind, _ in inputs]
+    groups = [
+        [table[kind, *setting] for setting in settings] for kind, _ in RICE_INPUTS
+    ]
     fig, axes = rice_costs(groups, positions, 4.9, bottom=0.165, top=0.86)
     for ax in axes.flat:
         ax.axvline(2, color="#b8c3cc", lw=0.8)
-    for col, (group, (_, title)) in enumerate(zip(groups, inputs, strict=True)):
+    for col, (group, (_, title)) in enumerate(zip(groups, RICE_INPUTS, strict=True)):
         axes[0, col].set_title(title, fontsize=11, loc="left")
         ax = axes[1, col]
         ax.set_xticks(

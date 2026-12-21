@@ -706,3 +706,11 @@ PR 41 now uses the article class defaults for figure and table placement.
 Floats can cross subsection and appendix boundaries. Rebuilt the PDF,
 checked all 15 figure and four table labels, inspected the rendered pages
 and ran all 132 tests. Review files are local under data/pr41-floats-*.
+
+Section 5.1 now presents the rice sample-matching comparison and its 2L
+sensitivity first, followed by sc2ts pruning and Canadian reference-panel
+scaling. Their manuscript figures are now 1 through 4 in that order.
+Earlier handoffs refer to the rice matching experiment by its former
+figure number, 3. Verified the rendered sequence and cross-references,
+checked the committed measurements and ran all 132 tests. The PDF preview
+is linked on PR 41. Review files are local under data/pr41-order*.

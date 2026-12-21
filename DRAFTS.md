@@ -14,7 +14,7 @@ Start with **plot_data/pinned/derived/predictions.csv** for accuracy and cost, *
 |---|---|---|
 | 1 · viterbi | derived/canada_viterbi.csv, six Canadian panels from 10 to 1 million donors | Wall seconds per haplotype and peak MiB, from 100 donors upwards. At 1M the run took 44.09 s per haplotype and peaked at 5,995 MiB. |
 | 2 · matching | budgets/summary.csv, two engines × four budgets × eight mutation levels × ten queries | Median matching seconds and traceback MiB by budget for both engines, with points shaded by added mutations, ranges over the ten queries and fold improvement labelled. All 64 cells attained 10/10 optimal scores. At 20 mutations unpruned median times were 88.46 s for tsinfer and 2.47 s for tsls. |
-| 3 · rice-matching-draft | derived/rice_matching.csv, 684 of 1,000 paired primary queries | Use analysis=primary. Plot mean seconds and traceback MiB per query for both engines with fold improvement labelled. Bars span the minimum and maximum over all completed queries. Label each arm with the number n of query haplotypes rather than completed/planned. The range describes the completed prefix. Plot the nine 2L sensitivities separately. |
+| 3 · rice-matching-draft | derived/rice_matching.csv, 684 of 1,000 paired primary queries | Use analysis=primary. Plot mean seconds and traceback MiB per query for both engines with fold improvement labelled. Bars span the minimum and maximum over all completed queries. Label each arm with its completed/planned paired query count. The range describes the completed prefix. Plot the nine 2L sensitivities separately. |
 | 4 · imputation | imputation/ and derived/predictions.csv | Canada, five panels from 10 to 100k. Plot from 100 upwards: time per haplotype, memory, dosage RMSE and centred r². |
 | 5 · maf | imputation/quality.csv and joint/quality.csv | Compare phased and unphased arrays in the same 100k-donor Canadian panel with identical site classes and carriers. |
 | 6 · rice | rice/ and derived/predictions.csv | Both methods on all four whole arms. Whole-arm dosage RMSE ranges from 0.0671 to 0.0794 for tsls and 0.0653 to 0.0762 for Beagle. |
@@ -26,6 +26,12 @@ Start with **plot_data/pinned/derived/predictions.csv** for accuracy and cost, *
 | 12 · phasing-rank | pinned/quality.csv and pinned/timings.csv | Canadian dense phasing, ranks 2, 4 and 8 at 10, 1k and 10k donors. Switch error with diploid-bootstrap intervals, global Hamming error and elapsed seconds per diploid. |
 | 13 · rice-joint | rice-joint/quality.csv, with paired differences in rice-joint/contrasts.csv and pinned/contrasts.csv | Dosage RMSE for synthetic and measured HDRA inputs. Contrasts are measured minus synthetic, paired by target. Compare both methods on all four whole arms. Table 1 rescores the same measured-array predictions on 41 accessions. |
 | 14 · assays | array_qc.csv | Missingness and discordance in the descriptive 10k-site pilot. Keep separate from prediction accuracy. |
+
+Use `matching-scale` to compare one viral pass under each pruning budget
+with the absolute cost of matching simulated human chromosome 20. Viral
+points are the previously reported medians of eight mutation-group medians.
+The human panels retain both complete scaling curves for 100 query haplotypes.
+The four-arm rice matching plot labels each arm with its completed/planned count.
 
 ## Matching coverage
 

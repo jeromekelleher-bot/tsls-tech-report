@@ -165,7 +165,7 @@ def rice_costs(groups, positions, height, **margins):
     """Plot matching time and traceback for both engines, one column per input.
 
     Points are means over all completed queries, with bars from the cheapest
-    to the most expensive query.
+    to the most expensive query. Axis labels give the number of queries.
     """
     engines = [
         ("tsinfer", "tsinfer 0.5.1", "#a8326e", "s"),
@@ -219,7 +219,7 @@ def rice_costs(groups, positions, height, **margins):
                         y,
                         marker,
                         ms=6,
-                        mfc=colour if r["status"] == "complete" else "white",
+                        mfc=colour,
                         mec=colour,
                         mew=1.5,
                     )
@@ -273,7 +273,7 @@ def rice_matching():
         top.text(0, 1.03, title, transform=top.transAxes, fontsize=9.5, color="#526879")
         axes[1, col].set_xticks(
             range(4),
-            [f"{r['arm']}\n{r['completed']}/{r['planned']}" for r in group],
+            [f"{r['arm']}\nn = {r['completed']}" for r in group],
             fontsize=9,
         )
     return fig
@@ -299,7 +299,7 @@ def rice_parameters():
         ax.set_xticks(
             positions,
             [
-                f"$10^{{{r['mismatch'].removeprefix('1e')}}}$\n{r['completed']}/{r['planned']}"
+                f"$10^{{{r['mismatch'].removeprefix('1e')}}}$\nn = {r['completed']}"
                 for r in group
             ],
             fontsize=8.5,

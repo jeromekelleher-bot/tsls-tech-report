@@ -634,3 +634,34 @@ panels shown in Figure 9 and the rice contrast discussed in Results. The
 41-accession rescore is described with the measured-array result in Table 1.
 The rank sensitivity author note in Section 5.3 remains for the next prose
 pass. Rebuilt the manuscript and ran all 123 tests.
+
+### Results draft and final prediction figures • 21 December
+
+[PR 41](https://github.com/jeromekelleher/tsls-tech-report/pull/41)
+contains the assembled Results draft from upstream main at c04564e.
+The three focused reviews cover the matched Canadian frequency comparison
+([PR 38](https://github.com/jeromekelleher/tsls-tech-report/pull/38)),
+whole-arm rice predictions and tables
+([PR 39](https://github.com/jeromekelleher/tsls-tech-report/pull/39)),
+and the nine Canadian dense-phasing rank configurations
+([PR 40](https://github.com/jeromekelleher/tsls-tech-report/pull/40)).
+The review PRs contain previews. The compiled manuscript and six figure
+previews are on the bot fork's preview-results-21dec branch.
+
+All measurements are inherited. The audit compared the rice figure CSVs
+field by field with the final pinned checkpoint, checked Canadian phased
+and joint site and carrier counts by frequency class, and joined the nine
+phasing accuracy rows to their single batch wall times. The measured-array
+contrasts are within-method, measured minus synthetic. Table 1 instead
+uses paired between-method intervals on measured calls. The 41-accession
+rows rescore existing predictions. The Canadian gap coordinates and the
+29 of 50 count come from the earlier manuscript at c07f7f5. Cohort and
+mask identity follow the pinned runner's ordered-input checks. Individual
+genotypes and predictions were not reanalysed.
+
+Built the paper and figure bundle, inspected the changed figures and tables,
+checked the LaTeX references and log, and ran all 123 tests with the isolated
+historical comparator. The source-row audit, renderings and verification
+logs remain local under data/results-*. No benchmark jobs were launched.
+Figure 3 retains the 684 completed pairs out of 1,000 planned and the 33
+extensions remain held. Next action is author review of the assembled draft.

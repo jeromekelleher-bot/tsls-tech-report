@@ -91,7 +91,7 @@ Markov model whenever each site has a copying state. In the first two
 models, normalised path weights condition on survival through the region.
 
 We matched 100 held-out haplotypes against nested French Canadian
-chromosome 20 genealogies ranging from ten to one million reference
+chromosome 20 genealogies ranging from 100 to one million reference
 haplotypes. For prediction we used the same 50 diploids and compared
 \tsls{} with Beagle. The same principle applies to rice.
 We use 50 accessions with both whole-genome sequence (WGS) and
@@ -171,12 +171,11 @@ variants discovered only in larger panels.
 \plotfile{viterbi}
 \caption{\textbf{Scaling properties of the Viterbi algorithm.}
 We matched the same 100 dense haplotypes (50 diploids) at 123,285
-biallelic sites on simulated French Canadian chromosome 20 to six nested
+biallelic sites on simulated French Canadian chromosome 20 to five nested
 ARGs. The conserving model used the chromosome map, $N_e=10\,000$
 and mismatch probability 0.0005. Each point is one single-threaded batch.
-Seconds per haplotype include input and indexing. Peak resident memory,
-matching time after indexing and changes of copying parent are batch
-totals. Both time axes and the parent-change axis use logarithmic scales.
+Seconds per haplotype include input and indexing, on a logarithmic scale.
+Peak resident memory is for the whole batch.
  All batches ran pinned to distinct cores under concurrent load.}
 \label{fig:viterbi}
 \end{figure}
@@ -1018,7 +1017,8 @@ We use chromosome 20 from the published French Canadian simulation
 50 target diploids disjoint from all donor prefixes. We preserved both
 homologues, their order and the same targets across tasks. Nested
 references have 10, 100, 1,000, 10,000 and 100,000 haplotypes, with
-an additional million-haplotype panel for Viterbi.
+an additional million-haplotype panel for Viterbi. We report results from
+100 haplotypes upwards.
 We retained 123,285 sites from the original marker set segregating
 in the ten-haplotype panel for which every state across the simulation
 belonged to the same biallelic pair. This allows recurrent mutation and

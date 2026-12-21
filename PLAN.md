@@ -822,3 +822,11 @@ the log scale and upper bounds outside the log and linear scales. All 135
 tests passed. Checked references and inspected the rebuilt Results, revised
 plots and supplementary tables. No benchmark jobs were launched. Logs and
 audit files are local in data/pr45-review/. Next action is author review.
+
+Each Results subsection now names its model operations and points readers
+to the relevant definitions in Model and algorithms. Section 5.3 gives
+the conversion from the viral mismatch budget to the Viterbi threshold.
+Verified the formula for all three budgets against the frozen benchmark,
+checked the PDF section destinations and inspected the rendered pages.
+All 135 tests passed. Review files are local in data/results-model-refs/.
+No benchmark jobs were launched. Next action is author review on PR 45.

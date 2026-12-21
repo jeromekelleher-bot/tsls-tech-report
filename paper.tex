@@ -167,10 +167,11 @@ probability (Section~\ref{sec:eval-ancestors}).}
 \end{figure}
 
 To build an ARG, we must repeatedly find the combination of ancestral
-sequences that best explains an observed haplotype. Making this operation
-more efficient therefore has direct implications for the scale at which
-we can reconstruct genealogies. We compared the new matching engine in
-\tsls{} with that of \texttt{tsinfer}~0.5.1 using estimated rice genealogies. For
+sequences that best explains an observed haplotype. We use Viterbi
+matching to find this copying path (Section~\ref{sec:viterbi-model}).
+Making this operation more efficient therefore has direct implications
+for the scale at which we can reconstruct genealogies. We compared the new
+matching engine in \tsls{} with that of \texttt{tsinfer}~0.5.1 using estimated rice genealogies. For
 haplotypes obtained from whole-genome sequence, \tsls{} was about twenty
 times faster and needed roughly an order of magnitude less memory to
 reconstruct the copying path. The gains were even larger for the
@@ -185,7 +186,8 @@ often differ very little from genomes already represented in the ARG.
 We can exploit this by abandoning poorly scoring copying paths early
 in the search, a process known as pruning. The pruning budget sets how
 far a path's score can fall behind the best so far, measured in units of
-the penalty for one mismatch (Corollary~\ref{prop:budget}). This can greatly reduce the
+the penalty for one mismatch. Section~\ref{sec:viterbi-model} defines how
+the budget sets the Viterbi pruning threshold. Pruning can greatly reduce the
 amount of computation required to find a good match.
 
 \begin{figure}
@@ -212,8 +214,8 @@ We therefore expect substantial benefits from incorporating
 this machinery into both \texttt{tsinfer} and \texttt{sc2ts}.
 
 The ability to match against very large genealogies is important in its
-own right. Using simulated human data, we matched 100 haplotypes from
-chromosome~20 against a reference genealogy representing one million
+own right. In the human simulation, we used Viterbi to match 100 haplotypes
+from chromosome~20 against a reference genealogy representing one million
 haplotypes in under 75 minutes, using less than 6\,GiB of peak batch memory
 (Figure~\ref{fig:matching-scale}B,C).
 
@@ -224,9 +226,10 @@ Finding the best copying path is only one of the things we can do with
 the Li and Stephens model. If we want to predict an allele at an
 unobserved site, for example, it is more useful to consider the full
 distribution of possible copying paths. The forward--backward algorithm
-allows us to do this, providing probabilities for the alleles that might
-be present. For a diploid individual, these probabilities allow us to
-estimate the dosage, or expected number of copies, of an allele.
+(Section~\ref{sec:forward-backward}) sums over these paths to give
+probabilities for the alleles that might be present. With phase supplied,
+we add the allele probabilities from the two haplotypes to estimate the
+dosage, or expected number of copies of an allele.
 
 \begin{figure}
 \centering
@@ -258,7 +261,8 @@ In practice, we do not usually know which of an individual's two
 chromosomes carries each of the alleles observed on a genotyping array.
 We must therefore infer the phase of the observed genotypes as well as
 predicting the genotypes at unobserved sites. Our diploid inference
-algorithm allows us to tackle these two problems together. With a
+algorithm (Section~\ref{sec:diploid-model}) estimates relative phase
+between neighbouring heterozygotes and dosage at unobserved sites. With a
 reference containing 100,000 haplotypes, removing the phase information
 from the array genotypes made very little difference to the accuracy of
 imputation for either method (Figures~\ref{fig:human-inference}A,B and~\ref{fig:maf}). This is
@@ -319,7 +323,9 @@ on each whole chromosome arm.}
 We first considered imputation using observations taken directly from
 whole-genome sequence at the positions of genotyping array markers.
 This gives us the sparsity of array data while avoiding disagreements
-between the two genotyping technologies. On these data, Beagle's
+between the two genotyping technologies. With phase supplied at these
+markers, \tsls{} used forward--backward inference on each haplotype
+(Section~\ref{sec:forward-backward}). On these data, Beagle's
 imputed dosages agreed somewhat more closely with the sequence genotypes
 overall (Figures~\ref{fig:rice-inference}A and~\ref{fig:rice}), although \tsls{} performed better in
 some of the rare-variant comparisons (Figure~\ref{fig:rice-maf},
@@ -327,8 +333,10 @@ Table~\ref{tab:maf-rice}). The substantial differences in agreement
 between common and rare variants in rice underline the importance of
 considering allele frequency when assessing imputation performance.
 
-Phasing dense sequence genotypes using the rice ARGs gave broadly
-similar results to Beagle (Figures~\ref{fig:rice-inference}B and~\ref{fig:rice-phasing}). Both methods
+For dense sequence genotypes, we used the diploid algorithm
+(Section~\ref{sec:diploid-model}) to infer phase on the rice ARGs.
+It gave broadly similar results to Beagle
+(Figures~\ref{fig:rice-inference}B and~\ref{fig:rice-phasing}). Both methods
 disagreed with the supplied phase at about a quarter of neighbouring
 heterozygous pairs. It is important to distinguish this comparison from
 the human simulations: the phase of the rice sequence data was itself
@@ -339,10 +347,10 @@ Genotyping arrays provide a particularly interesting test of the
 inference machinery because the observations are both sparse and
 potentially imperfect. For the same rice accessions, we had genotypes
 obtained from whole-genome sequence and from a high-density rice
-genotyping array. This allowed us to compare joint phasing and
-imputation using the sequence genotypes at the array positions with
-inference using the actual array calls, without changing the reference
-ARG, the accessions or the markers under consideration.
+genotyping array. For joint phasing and imputation, \tsls{} used the same
+diploid algorithm with either source of observations. We could thus compare
+predictions from sequence genotypes at the array positions with predictions
+from the actual array calls, holding the reference ARG, accessions and markers fixed.
 
 \begin{figure}
 \centering
@@ -394,8 +402,9 @@ is that we can investigate the consequences of different modelling
 choices. Consider, for example, what happens when the ancestor we
 are copying disappears from the genealogy. The conserving and tree-node
 copying rules handle this differently (Section~\ref{sec:copying-model}),
-and the choice can have an appreciable effect on inference. In the human
-simulations,
+and the choice can have an appreciable effect on inference. We compared
+the two rules in forward--backward imputation from phased markers
+(Section~\ref{sec:forward-backward}). In the human simulations,
 changing the copying model sometimes changed imputation accuracy
 by as much as changing between \tsls{} and Beagle (Figure~\ref{fig:models}).
 In the more limited comparison in rice, the two models gave very similar
@@ -412,9 +421,10 @@ phasing computations considerably more expensive, with little observable
 improvement in local phase accuracy in the
 settings evaluated (Figure~\ref{fig:phasing-rank}).
 
-An important practical observation from the rice matching experiments
-is that having fewer observations does not necessarily make inference
-cheaper. The haplotypes masked to array markers were more expensive
+An important practical observation from Viterbi matching on the rice ARGs
+(Section~\ref{sec:viterbi-model}) is that having fewer observations does
+not necessarily make inference cheaper. The haplotypes masked to array
+markers were more expensive
 to match than their fully observed counterparts. This is consistent
 with the fact that fewer observations provide less information with
 which to rule out competing copying paths. The way we parameterise
@@ -490,6 +500,7 @@ a descendant differs. The algorithms update this representation as the tree
 and observations change.
 
 \subsection{Forward--backward inference}
+\label{sec:forward-backward}
 
 Let $\alpha_j(v)$ be the total prefix weight through $j$ ending at $v$,
 and $\beta_j(v)$ the weight of all continuations after $j$ given $v$.
@@ -526,6 +537,7 @@ donor still connects two transitions. Removing the site requires composing
 those transitions and checking persistence (Proposition~\ref{prop:remove}).
 
 \subsection{Viterbi matching}
+\label{sec:viterbi-model}
 
 Replacing the forward sum by a maximum gives the best prefix score
 $V_0(v)=s(v)e_0(v)$ and
@@ -542,7 +554,15 @@ and~\ref{prop:cost}).
 For a relative pruning threshold $\theta\ge0$, first compute the new scores
 from the retained predecessor scores. Leave every score at least $\theta$
 times the new maximum unchanged. Scores below the cutoff can be set to
-zero, reducing the number of distinct values carried forward. Suppose $A_j\mu_j\le1$ at every site. The
+zero, reducing the number of distinct values carried forward.
+In the \texttt{sc2ts} comparison each pruning budget $b$ is smaller than
+the cost of one switch. With four alleles and constant mismatch probability
+$\mu$, each mismatch multiplies the score by $\mu/(1-3\mu)$ relative to a
+match. The relative threshold for $b$ mismatches is therefore
+$(\mu/(1-3\mu))^b$, multiplied in the implementation by $1-10^{-9}$ to
+allow for rounding.
+
+Suppose $A_j\mu_j\le1$ at every site. The
 ideal prefix weight $I_j=D_0^{-1}\prod_{h=0}^j m_h\prod_{h=1}^j d_h$
 takes the match and persistent-stay factors at every step, even if no
 single path can attain them. A path's weight relative to $I_j$ can only decrease

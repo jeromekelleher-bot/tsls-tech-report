@@ -174,3 +174,6 @@ and the preceding manuscript and plot sources in Git.
 
 Use the author-supplied Results narrative. Keep the detailed measured-array
 comparison and its close-donor rescore in Supplementary Data.
+In each Results subsection, name the operations used and cite the
+subsections of Model and algorithms that define them. Cite numbered
+mathematical statements from the model discussion rather than Results.

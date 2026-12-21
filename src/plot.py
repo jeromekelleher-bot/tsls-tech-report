@@ -30,6 +30,7 @@ TASKS = [
     "phasing",
     "phasing-rank",
     "joint",
+    "matching-scale",
     "matching",
     "rice-matching-draft",
     "rice-parameters",
@@ -380,7 +381,7 @@ def rice_matching():
         axes[0, col].set_title(title, fontsize=11, loc="left")
         axes[1, col].set_xticks(
             range(4),
-            [f"{r['arm']}\nn = {r['completed']}" for r in group],
+            [f"{r['arm']}\n{r['completed']}/{r['planned']}" for r in group],
             fontsize=9,
         )
     return fig
@@ -435,7 +436,53 @@ def rice_parameters():
     return fig
 
 
-def matching():
+def matching_scale():
+    fig, axes = plt.subplots(1, 3, figsize=(8.4, 3.15), layout="constrained")
+    cells = viral_cells()
+    budgets = ("1", "2", "3", "none")
+    ax = axes[0]
+    style(ax, "Seconds / query")
+    for engine, name, colour, marker in (
+        ("tsinfer-0.5.1", "tsinfer 0.5.1", "#a8326e", "s"),
+        ("tsls", "tsls", COLOURS["tsls"], "o"),
+    ):
+        times = []
+        for budget in budgets:
+            medians = [
+                float(row["wall_s_median"])
+                for (e, b, _), row in cells.items()
+                if (e, b) == (engine, budget)
+            ]
+            times.append(np.median(medians))
+        ax.plot(range(4), times, color=colour, marker=marker, label=name)
+    ax.set_title("A   Viral matching", loc="left", fontsize=11)
+    ax.set_xlabel("Mismatch budget")
+    ax.set_xticks(range(4), ["1", "2", "3", "None"])
+    ax.set_yscale("log")
+    ax.set_ylim(1, 200)
+    ax.set_yticks([1, 3, 10, 30, 100], labels=["1", "3", "10", "30", "100"])
+    ax.legend(frameon=False, fontsize=9, loc="center right")
+
+    rows = [
+        dict(row, n=row["donors"], peak_gib=float(row["peak_mib"]) / 1024)
+        for row in load("canada_viterbi", "pinned/derived")
+        if int(row["donors"]) >= 100
+    ]
+    for ax, key, label, title in (
+        (axes[1], "seconds_per_haplotype", "Seconds / haplotype", "B   Human matching"),
+        (axes[2], "peak_gib", "Peak batch RSS (GiB)", "C   Human memory"),
+    ):
+        style(ax, label)
+        line(ax, rows, key, "tsls", COLOURS["tsls"])
+        ax.set_title(title, loc="left", fontsize=11)
+        ax.tick_params(axis="x", labelsize=9)
+    axes[1].set_yscale("log")
+    axes[1].yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:g}"))
+    axes[2].set_ylim(bottom=0)
+    return fig
+
+
+def viral_cells():
     records = load("summary", "budgets")
     table = {(r["engine"], r["budget"], int(r["mutations"])): r for r in records}
     if (
@@ -444,6 +491,11 @@ def matching():
         or any(int(r["paired"]) != 10 or int(r["queries"]) != 10 for r in records)
     ):
         raise click.ClickException("Incomplete sc2ts grid")
+    return table
+
+
+def matching():
+    table = viral_cells()
     levels = (0, 1, 2, 3, 4, 5, 10, 20)
     thresholds = ("1", "2", "3", "none")
     engines = [
@@ -961,6 +1013,8 @@ def main(names):
             fig = rice_matching()
         elif task == "rice-parameters":
             fig = rice_parameters()
+        elif task == "matching-scale":
+            fig = matching_scale()
         elif task == "matching":
             fig = matching()
         elif task == "rice":

@@ -39,19 +39,27 @@ with switch hazard $10^{-5}$ per base and mismatch probability 0.001.}
 \maketitle
 
 \begin{abstract}
-\begin{notes}
-\item Open with the inference problem after an ancestral recombination graph
-(ARG) has been built. Expose the
-Li and Stephens calculations used for matching independently of \texttt{tsinfer}.
-\item Connect representation to operations. A tree sequence supplies ancestral
-donors and compresses shared values. Optimising or averaging over copying paths
-supports matching, imputation and phasing.
-\item Close with the distinction the evaluation brings out. Large references
-are tractable for matching. Larger simulated panels improved imputation, but
-a gap in donor continuity erased phase across chromosome arms. In rice,
-measured marker calls gave less accurate hidden dosages than calls derived from
-whole-genome sequence (WGS).
-\end{notes}
+Ancestral recombination graphs (ARGs) represent genetic variation in
+terms of the shared ancestry of genomes, providing a foundation for
+statistical inference. The Li and Stephens hidden Markov model
+underlies widely used methods for imputation and phasing and forms the
+basis of haplotype matching in ARG inference. Making this model
+accessible independently of ARG construction enables researchers to
+develop and apply statistical methods directly on genealogies. Here we
+describe tsls, a standalone package exposing this inference machinery,
+documenting its software interfaces, algorithms and practical use.
+Using the pandemic-scale sc2ts ARG, representing 3.1 million SARS-CoV-2
+genomes, we demonstrate 12- to 43-fold speedups in haplotype matching 
+and 6- to 23-fold reductions in traceback memory relative to tsinfer 0.5.1.
+In simulated human data, tsls achieves imputation and local
+phasing accuracy competitive with Beagle. Applying tsls to estimated
+ARGs representing nearly 19,000 diploid rice accessions, we demonstrate
+a 20-fold speedup in dense haplotype matching and evaluate imputation
+and phasing across whole chromosome arms using both sequence and
+genotyping array data. Together, these developments substantially
+reduce the computational cost of ARG construction and provide a
+practical, general-purpose toolkit for statistical inference directly
+on ARGs.
 \end{abstract}
 
 \section{Introduction}

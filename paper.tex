@@ -279,6 +279,9 @@ a setting in which the genealogy, genotypes and phase are all known.
 As we increased the size of the reference panel, the accuracy of
 imputation improved considerably, with \tsls{} and Beagle following
 remarkably similar trajectories (Figures~\ref{fig:human-inference}A and~\ref{fig:imputation}).
+With 100,000 donors and phased markers, the difference in dosage RMSE
+(\tsls{} minus Beagle) was $-0.0014$ (paired 95\% interval $-0.0021$ to
+$-0.0008$).
 
 In practice, we do not usually know which of an individual's two
 chromosomes carries each of the alleles observed on a genotyping array.
@@ -390,7 +393,8 @@ haplotypes and hidden sequence genotypes on each whole arm. Lines
 connect each method's dosage RMSE estimates. Bars give 95\%
 diploid-bootstrap intervals for individual estimates. The paired
 increase in RMSE ranged across arms from 0.014 to 0.028 for \tsls{}
-and from 0.007 to 0.013 for Beagle.}
+and from 0.007 to 0.013 for Beagle. On 2L, the paired 95\% interval for
+the increase was 0.0255--0.0308 for \tsls{} and 0.0113--0.0138 for Beagle.}
 \label{fig:rice-joint}
 \end{figure}
 
@@ -847,7 +851,9 @@ We counted a switch when orientation relative to the reference phase
 changed between consecutive sites heterozygous in both the observed and
 reference genotypes. For joint inference we used only typed sites. We assigned each link to the
 frequency class of its later site. For comparisons between
-arrays we used links informative in both. For Hamming error we chose the
+the measured and WGS-derived rice arrays we used only links informative
+under both inputs, leaving 93--237 links per whole arm across the 50
+accessions. For Hamming error we chose the
 global orientation with fewer errors per individual. We obtained 95\%
 intervals from 10,000 resamples of whole diploids and used the same draws for paired
 differences.
@@ -1304,20 +1310,6 @@ Total weight of the genotypes & \texttt{Genealogy.conserving\_sum\_genoWeight} \
 \setcounter{table}{0}
 \renewcommand{\thetable}{S\arabic{table}}
 
-The paired dosage contrasts answer two different questions. With 100,000
-Canadian donors and phased markers, the RMSE difference between programs
-(\tsls{} minus Beagle) was $-0.0014$ (95\% interval $-0.0021$ to
-$-0.0008$). In rice we also compared the two observation sources within
-each program. On 2L, the paired 95\% intervals for the increase in RMSE
-from WGS-derived to measured calls were 0.0255--0.0308 for \tsls{} and
-0.0113--0.0138 for Beagle. The corresponding phase comparison had only
-93--237 heterozygote links per arm that were informative under both inputs
-across all 50 accessions.
-
-Tables~\ref{tab:maf-human} and~\ref{tab:maf-rice} give carrier counts by
-donor allele frequency. Few carriers or informative phasing links in the
-rarest classes limit comparisons between methods.
-
 \begin{table}
 \centering
 \caption{\textbf{Imputation accuracy by allele frequency on simulated
@@ -1326,7 +1318,8 @@ with the same 100,000 reference haplotypes. Minor allele
 frequencies (MAF) refer to the reference panel. Carriers are hidden
 genotypes with at least one minor allele. IQS is the imputation quality
 score. Sensitivity is the percentage of carriers called as carriers and
-ignores false positives.}
+ignores false positives. Only 37 carrier genotypes contribute to sensitivity
+in the rarest frequency class.}
 \label{tab:maf-human}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -1348,7 +1341,8 @@ Arrays & MAF (\%) & Sites & Carriers & \tsls{} & Beagle & \tsls{} & Beagle & \ts
 WGS-derived arrays for 50 accessions at hidden sites across each whole arm. NRC is the percentage of exact genotype matches
 after excluding calls where prediction and truth are both reference
 homozygotes. Links are pairs of successive heterozygotes in the separate dense
-phasing experiment. Other columns are as in Table~\ref{tab:maf-human}.}
+phasing experiment. On each arm, the rarest frequency class contributes the
+fewest informative links. Other columns are as in Table~\ref{tab:maf-human}.}
 \label{tab:maf-rice}
 \footnotesize
 \setlength{\tabcolsep}{3pt}

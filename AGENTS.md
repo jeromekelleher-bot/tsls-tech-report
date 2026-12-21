@@ -169,6 +169,8 @@ intervals. Report the nine Canadian dense-phasing rank settings separately.
 In the LaTeX source, place each figure environment immediately before the
 paragraph that first cites it. Keep supplementary figures and tables in
 Supplementary Data. Number supplementary tables in order of first citation.
+Begin Supplementary Data with the tables. Put interpretation and scoring
+details in Results, Methods or the relevant caption.
 Let the document class place all figures and tables. Use plain
 `\begin{figure}` and `\begin{table}` throughout, without placement options
 or float barriers.

@@ -56,18 +56,18 @@ whole-genome sequence (WGS).
 \section{Introduction}
 
 The Li and Stephens model provides a statistical framework for describing a
-genome as a mosaic of sequences from a reference panel. This idea underlies
-widely used methods for genotype imputation and phasing. Rather than
+genome as a mosaic of sequences from a reference panel~\cite{li}. This idea underlies
+widely used methods for genotype imputation~\cite{impute} and phasing~\cite{phase}. Rather than
 identifying a single best mosaic, we can average over possible copying paths to
 predict unobserved alleles and infer haplotypes.
 
 An ancestral recombination graph (ARG) provides a different representation of a
 reference panel, describing the changing genealogical relationships among
-genomes along a chromosome. In addition to the observed haplotypes, an ARG
+genomes along a chromosome~\cite{lewanski2024era}. In addition to the observed haplotypes, an ARG
 provides sequences ancestral to them, and its representation as a tree sequence
-allows us to exploit shared ancestry in the computation. Matching observed
+allows us to exploit shared ancestry in the computation~\cite{wong2024general,jeffery2026tskit}. Matching observed
 haplotypes to ancestral sequences is a fundamental operation in ARG inference
-using tsinfer and sc2ts.
+using tsinfer~\cite{tsinfer} and sc2ts~\cite{sc2ts}.
 
 Here we describe tsls, a standalone implementation of Li and Stephens inference
 on tree sequences. By separating the inference engine from the process of

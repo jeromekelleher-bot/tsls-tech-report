@@ -856,3 +856,14 @@ marker mask in the production loader and the whole-arm paired summaries.
 The manuscript and plots now use “WGS-derived”. Rebuilt the PDF, inspected
 the revised labels and ran all 135 tests. Review files are local in
 data/wgs-derived/. Next action is author review on PR 45.
+
+### Introduction citations • 21 December 2026
+
+The introduction on `intro` cites the copying model, Beagle imputation and
+phasing, ARG and tree-sequence representations, tsinfer and sc2ts.
+The ARG references come from the tskit paper bibliography. The tskit
+reference uses the published Nature Methods DOI. The PDF resolves all eight
+introduction citations. The test suite reported 128 passed and seven skipped.
+Local review files are in data/intro-citations/. No benchmark jobs are active.
+For author review, the final paragraph's phasing comparison is broader than
+Figure 3 supports for chromosome-wide phase at 100,000 donors.

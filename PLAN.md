@@ -844,3 +844,7 @@ Evaluation methods subsections at first mention, using “(Methods §7.5)”
 for a single reference. Checked all nine Methods destinations in the PDF
 and inspected the rendered Results. All 135 tests passed. Review files
 are local in data/results-methods-refs/. Next action is author review on PR 45.
+
+Checked every occurrence of “data” in the compiled manuscript and corrected
+two instances of plural agreement in Results. The PDF builds cleanly and
+all 135 tests pass. Local review files are in data/singular-data/.

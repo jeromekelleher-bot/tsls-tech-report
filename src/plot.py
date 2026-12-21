@@ -585,15 +585,15 @@ def rice_maf():
 
 
 def simulated_strata():
-    """Return the largest committed simulated panel for each prediction task."""
+    """Compare phased and unphased input on the same Canadian donor panel."""
     return (
         by_maf(load("quality", "imputation"), "100000", "imputation", 123_285),
-        by_maf(load("quality"), "10000", "joint", 123_285),
+        by_maf(load("quality", "joint"), "100000", "joint", 123_285),
     )
 
 
 def maf():
-    titles = ("Phased arrays, 100k donors", "Unphased arrays, 10k donors")
+    titles = ("Phased arrays, 100k donors", "Unphased arrays, 100k donors")
     fig, axes = plt.subplots(1, 2, figsize=(7, 3.1), sharey=True, layout="constrained")
     for ax, title, groups in zip(axes, titles, simulated_strata(), strict=True):
         style(ax, "Centred dosage $r^2$" if ax is axes[0] else "")

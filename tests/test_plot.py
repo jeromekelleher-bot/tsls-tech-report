@@ -99,4 +99,5 @@ class TestCommittedStrata:
     def test_simulated(self):
         for groups in plot.simulated_strata():
             for group in groups.values():
+                assert {r["n"] for r in group} == {"100000"}
                 assert sum(int(r["n_sites"]) for r in group) == 123_285

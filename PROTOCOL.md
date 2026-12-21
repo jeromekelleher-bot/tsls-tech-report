@@ -359,3 +359,14 @@ the 41-accession rescore. Keep the assay QC and copying-rule sensitivity
 at 10,000 and 100,000 sites per arm respectively. Report the nine existing
 Canadian dense-phasing rank measurements with one timed batch per setting.
 This presentation change requires no reruns.
+
+### Results presentation on 21 December
+
+Use the completed paired rice matches in Figure 1, with completed and
+planned counts by arm and input. Figure 2 combines the existing median of
+mutation-group medians for each viral budget with both human scaling curves.
+Keep the mutation groups in the supplement. Figures 3 and 4 compare
+prediction accuracy on the simulated genealogy and the four whole rice
+arms. Figure 5 retains the paired synthetic and measured input comparison.
+Move cost, frequency and sensitivity detail to the supplement. Use only
+the committed measurements, original settings and existing contrasts.

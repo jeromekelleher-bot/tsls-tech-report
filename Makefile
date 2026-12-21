@@ -11,7 +11,7 @@ figures/matching-scale.pdf: plot_data/pinned/derived/canada_viterbi.csv
 figures/matching.pdf: plot_data/budgets/summary.csv
 figures/viterbi.pdf figures/imputation.pdf figures/rice.pdf figures/joint.pdf figures/phasing.pdf: plot_data/timings.csv plot_data/quality.csv
 figures/maf.pdf: plot_data/quality.csv
-TABLES := figures/rice-rows.tex figures/maf-human-rows.tex figures/maf-rice-rows.tex
+TABLES := figures/rice-rows.tex figures/rice-cost-rows.tex figures/maf-human-rows.tex figures/maf-rice-rows.tex
 
 paper.pdf: paper.tex paper.bib $(FIGURES) $(TABLES)
 	latexmk -g -pdf -interaction=nonstopmode -halt-on-error paper.tex
@@ -26,7 +26,7 @@ drafts: figures $(TABLES)
 		imputation.pdf maf.pdf rice.pdf rice-maf.pdf models.pdf phasing.pdf \
 		rice-phasing.pdf joint.pdf phasing-rank.pdf rice-joint.pdf assays.pdf drafts.pdf
 
-$(TABLES) &: src/plot.py $(wildcard plot_data/*.csv plot_data/*/*.csv) pyproject.toml uv.lock
+$(TABLES) &: src/plot.py plot_data/pinned/derived/predictions.csv $(wildcard plot_data/*.csv plot_data/*/*.csv) pyproject.toml uv.lock
 	$(PYTHON) src/plot.py tables
 
 figures/assays.pdf: plot_data/array_qc.csv

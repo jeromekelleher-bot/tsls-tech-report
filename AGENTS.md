@@ -160,3 +160,10 @@ survey and the 100,000-site copying-rule sensitivity at their measured
 intervals. Report the nine Canadian dense-phasing rank settings separately.
 
 Use standard LaTeX float placement for figures and tables throughout the manuscript.
+
+The revised Results has four subsections and five main figures. Lead with
+rice ancestor matching, then single-pass viral pruning and human scaling.
+Evaluate prediction separately on the known human genealogy and estimated
+rice genealogies. Close with copying-rule, rank and matching-cost
+sensitivities. Preserve the detailed figures and tables in the supplement
+and the preceding manuscript and plot sources in Git.

@@ -145,346 +145,173 @@ whole of 2L, replacing synthetic counts by HDRA calls raised \tsls{}
 hidden-dosage RMSE by 0.0282 (Section~\ref{sec:crop}).
 \end{notes}
 
-\begin{samepage}
 \section{Results}
 
-To attach a sample to an inferred genealogy, a matcher must find a path
-through the reference ancestors and retain enough information to trace it
-back. On rice, \tsls{} recovered the same scores as \texttt{tsinfer}~0.5.1
-on all 684 completed pairs. On dense sequence the speedup was sixfold
-in the constant-rate comparison on 2L and about 20-fold with the rice
-genetic map. With that map, measured arrays yielded 36--53-fold speedups,
-and traceback memory fell by a factor of 12--67 across dense, synthetic
-array and measured array queries (Section~\ref{sec:matching-results}).
+We compared matching cost with \texttt{tsinfer}~0.5.1 and used Beagle
+as a reference for the accuracy of imputation and phasing.
 
-Imputation requires averaging over plausible copying paths. Larger Canadian
-panels improved dosage accuracy, at greater computational cost for \tsls{}
-than for Beagle. In rice, pooled accuracy obscured how poorly both methods
-recovered rare alleles on three arms (Section~\ref{sec:imputation-results}).
-For phasing, continuity of the reference mattered even at high donor counts.
-On simulated chromosome~20, \tsls{} phased nearly all neighbouring
-heterozygotes correctly, yet a gap in the genealogy erased the information
-linking the two arms (Section~\ref{sec:diploid-results}). Two further
-comparisons show what determines dosage accuracy when the reference is
-fixed. With 1,000 Canadian donors, changing the copying rule affected error
-about as much as switching methods (Section~\ref{sec:models}). In rice,
-replacing synthetic genotypes with measured calls at the same markers
-increased error against WGS for both methods on every arm, showing the cost
-of missing and discordant calls (Section~\ref{sec:crop}).\par
-\end{samepage}
-
-\subsection{Computational performance of matching}
+\subsection{Efficient matching against large ARGs}
 \label{sec:matching-results}
 
-We compared \tsls{} with the \texttt{tsinfer}~0.5.1 sample matcher by
-giving both engines the same rice haplotypes and reference ancestors
-(Supplementary Figure~\ref{fig:rice-matching}, Section~\ref{sec:eval-ancestors}).
-Their scores agreed on all 684 of the 1,000 planned pairs that both
-engines completed, including all 400 dense WGS queries and 284 of the
-600 array queries. Across arms, the rice genetic map gave speedups of
-20--24-fold for dense WGS and 40--72-fold for synthetic arrays. The
-72-fold estimate on 3R covers 22 matched haplotypes.
-
-Sparse queries cost more to match even though they supplied fewer alleles.
-We compared synthetic arrays with dense WGS for the same haplotypes
-(the first 82, 12, 32 and 22 on 2L, 2R, 3L and 3R). Masking increased
-mean matching time for both engines on every arm. A masked site removes
-the mismatch penalty while leaving the genealogy to traverse, so competing
-paths may persist longer between markers. On 2L, changing the switch
-probability affected both time and traceback memory more than changing the
-mismatch probability (Figure~\ref{fig:rice-parameters}). For dense sequence
-at the same mismatch probability, \tsls{} was six times as fast as
-\texttt{tsinfer} with a constant switch probability of 0.01 and 21 times
-as fast with the NAM map.
+Matching a haplotype to ancestral sequences is a central operation in ARG
+construction. On four rice chromosome arms, \tsls{} obtained the same
+optimal scores as the \texttt{tsinfer}~0.5.1 matcher on all 684 completed
+pairs. On dense whole-genome haplotypes \tsls{} was about 20 times faster.
+The gains were larger for sparse observations, and \tsls{} used less traceback memory for every arm and input. Both
+engines completed all 400 dense queries, but only 284 of the 600 planned
+array queries (Figure~\ref{fig:rice-matching}, Section~\ref{sec:eval-ancestors}).
 
 \begin{figure}
 \centering
-\plotfile[0.55\linewidth]{rice-parameters}
-\caption{\textbf{Matching cost on rice 2L.}
-Within each input, we varied switch probability (NAM map or $r=0.01$)
-and mismatch probability ($\mu=10^{-20}$ or $10^{-8}$). Points and bars
-give the mean and range over $n$ paired queries. Grey labels give the ratio
-of means (\texttt{tsinfer}/\tsls{}). Section~\ref{sec:eval-ancestors}
-explains the query counts.}
-\label{fig:rice-parameters}
+\plotfile{rice-matching-draft}
+\caption{\textbf{Matching rice haplotypes to ancestors on estimated ARGs.}
+Points and bars give mean cost and range over the same queries for both
+engines (NAM map, $\mu=10^{-20}$). Grey labels give the ratio of means
+(\texttt{tsinfer}/\tsls{}). Below each arm are the completed/planned
+paired counts. An incomplete cell describes only its completed prefix.}
+\label{fig:rice-matching}
 \end{figure}
 
-In \texttt{sc2ts}, recent viral samples often have a close match in the
-reference ARG. We asked how much each matcher saved by pruning unlikely
-paths during the search (Figure~\ref{fig:matching}, Section~\ref{sec:eval-viral}).
-For queries with no added mutations, a one-mismatch budget reduced the
-median time for \texttt{tsinfer} 0.5.1 from 128 to 21 seconds and for
-\tsls{} from 2.46 to 1.67 seconds. The stricter threshold also reduced
-traceback memory for \texttt{tsinfer}. The \tsls{} allocation stayed at
-104\,MiB across budgets, below even the strictly pruned historical
-matcher. Both engines attained their unpruned score on every pruned
-query, even when the number of added mutations exceeded the budget.
-Corollary~\ref{prop:budget} guarantees optimality when a path lies within
-budget. Beyond that condition, agreement is an empirical result. We timed
-one pass per query. The daily \texttt{sc2ts} procedure may retry a query
-at a looser threshold.
+Pruning was useful in the viral ARG used by \texttt{sc2ts}, and its
+benefit was complementary to that of the faster engine. In every
+mutation group, unpruned \tsls{} was faster than \texttt{tsinfer} at its
+strictest pruning threshold, comparing medians for the same queries.
+Applying that threshold to \tsls{} reduced its matching time further
+(Figure~\ref{fig:matching-scale}). Every pruned query attained its
+engine's unpruned score (Figure~\ref{fig:matching},
+Section~\ref{sec:eval-viral}). Replacing the matcher should reduce an
+important cost in both \texttt{tsinfer} and \texttt{sc2ts}. The timings
+cover one pass per query. The saving in a complete \texttt{sc2ts} run also
+depends on retries at looser thresholds and on time spent outside matching.
+
+Against a reference of one million human haplotypes, \tsls{} matched
+100 dense haplotypes along simulated chromosome~20 using about 6\,GiB
+of peak batch memory. The batch took 73.5 minutes including input and indexing
+(Figure~\ref{fig:matching-scale}, Section~\ref{sec:eval-viterbi}).
 
 \begin{figure}
 \centering
-\plotfile{matching}
-\caption{\textbf{Pruning in single-pass viral matching} ($k=4$, $\mu=0.0125$).
-Small points and bars show the median and range for ten queries per added
-mutation count. Large points are medians of those medians. Grey labels give
-their ratio (\texttt{tsinfer}/\tsls{}).}
-\label{fig:matching}
+\plotfile{matching-scale}
+\caption{\textbf{Matching performance and scalability.} A, time for one
+viral matching pass at each pruning budget. Each point is the median of
+eight mutation-group medians (ten queries each). The groups have equal
+weight by design. B and C, \tsls{} elapsed time per haplotype and peak
+resident memory for one batch of 100 haplotypes at the same 123,285 human
+sites. Batch time includes input and indexing.}
+\label{fig:matching-scale}
 \end{figure}
 
-Finally, we used simulated Canadian chromosome~20 to measure how
-\tsls{} matching scales with reference sample size. We increased the
-panel from 100 to one million donor haplotypes while holding the 100
-query haplotypes and all 123,285 sites fixed (Figure~\ref{fig:viterbi},
-Section~\ref{sec:eval-viterbi}). Elapsed time and peak memory rose at
-each step. The final tenfold increase in donors took 4.3 times as long.
-Against one million donors, the batch took 73.5 minutes and peaked at
-5.85\,GiB.
+\subsection{Competitive statistical inference on ARGs}
+\label{sec:human-results}
+
+Averaging over copying paths gives a posterior probability for an allele
+hidden between array markers. On the simulated human chromosome, both
+the genealogy and the withheld genotypes were known, so we could measure
+how much the reference informed these predictions. As the donor panel
+grew, hidden-dosage error fell for \tsls{} and Beagle along broadly similar
+curves (Figure~\ref{fig:human-inference}, Section~\ref{sec:eval-phased}).
+Common variants dominate the pooled comparison. Only 37 hidden genotypes
+carried the minor allele in the rarest frequency class of the largest
+panel (Figure~\ref{fig:maf}, Table~\ref{tab:maf-human}).
 
 \begin{figure}
 \centering
-\plotfile{viterbi}
-\caption{\textbf{Viterbi scaling on simulated Canadian chromosome~20.}
-Each point represents one batch of 100 haplotypes at the same 123,285 sites.
-Time per haplotype includes input and indexing. Memory is the batch peak.}
-\label{fig:viterbi}
+\plotfile{human-inference}
+\caption{\textbf{Statistical inference on a known human genealogy.}
+The same 50 diploids and 123,285 sites were used at each reference size.
+A and B, dosage RMSE at 98,480 hidden sites with phase supplied or withheld
+at the same 24,805 markers. C and D, dense phasing scored against simulated
+haplotypes. Switch error counts changes in orientation between adjacent
+heterozygotes. Hamming error counts misoriented heterozygotes after one
+orientation choice per diploid. Both phase panels use the same logarithmic
+scale. Bands give 95\% diploid-bootstrap intervals for dosage RMSE and
+switch error.}
+\label{fig:human-inference}
 \end{figure}
 
-\subsection{Posterior inference for imputation}
-\label{sec:imputation-results}
+Withholding marker phase had little effect on dosage prediction
+at 100,000 reference haplotypes. Root mean squared error (RMSE) was about
+0.03 for both methods whether the array supplied two phased haplotypes or
+unphased allele counts. In the latter case the rank-four diploid
+approximation in \tsls{} allowed phase and dosage to be inferred jointly
+on the reference ARG (Section~\ref{sec:eval-diploid}).
 
-We first supplied the phase at each array marker and asked how accurately
-we could recover hidden diploid dosage as the Canadian reference grew
-(Figure~\ref{fig:imputation}, Section~\ref{sec:eval-phased}). From 100 to
-100,000 donors, dosage RMSE fell from 0.161 to 0.030 for \tsls{} and
-from 0.181 to 0.032 for Beagle. At 100,000 donors the paired RMSE difference
-(\tsls{} minus Beagle) was $-0.0014$ (95\% interval $-0.0021$ to
-$-0.0008$). The two methods took 103 and 6.6 seconds per haplotype,
-respectively.
+Dense genotypes revealed a distinction between local and chromosome-wide
+phase. With 100,000 donors, both methods made fewer than one switch error
+per 10,000 adjacent heterozygote pairs, yet \tsls{} assigned 26\% of
+heterozygotes to the wrong haplotype after choosing the better global
+orientation (Figure~\ref{fig:human-inference}). The genealogy has no edges
+between 25.6 and 29.4\,Mb. Under the conserving model both copying parents
+are redrawn across this centromeric gap, leaving either orientation of the
+second arm equally likely. In 29 of 50 targets the inferred orientation
+changed across the gap. One such switch can reverse an entire arm. Beagle
+retained donor haplotype labels across the gap and had much lower global
+Hamming error.
 
-\begin{figure}
-\centering
-\plotfile{imputation}
-\caption{\textbf{Phased imputation on simulated Canadian chromosome~20.}
-Both methods used the same 50 diploids and 24,805 array markers. Lower panels
-show dosage accuracy at 98,480 hidden sites. Shading gives 95\%
-diploid-bootstrap intervals.}
-\label{fig:imputation}
-\end{figure}
+Beagle was substantially faster on the large panel. At 100,000 donors,
+phased posterior imputation in \tsls{} took 103 seconds per haplotype and
+2.8\,GiB of peak batch memory. Inferring dosage and phase together on the same ARG took
+7.5 minutes per diploid and 5.0\,GiB
+(Figures~\ref{fig:imputation}, \ref{fig:phasing} and~\ref{fig:joint}).
 
-The pooled correlation gives most weight to common variants in this simulation. With
-100,000 donors, only 37 hidden target genotypes carried a minor allele
-in the rarest frequency class (below 0.1\%), compared with 1.86 million
-in the class at or above 5\% (Table~\ref{tab:maf-human},
-Section~\ref{sec:eval-metrics}). Withholding marker phase on the same
-panel changed centred $r^2$ by less than 0.002 in every class for either
-method (Figure~\ref{fig:maf}). For the rarest variants the apparent
-difference between methods rests on those few carriers.
-
-\begin{figure}
-\centering
-\plotfile[0.44\linewidth]{maf}
-\caption{\textbf{Canadian dosage accuracy by donor allele frequency.}
-Both panels use the same 100,000 donors, 50 diploids and hidden sites. Marker
-phase is supplied on the left and inferred on the right. Vertical lines give
-95\% diploid-bootstrap intervals.}
-\label{fig:maf}
-\end{figure}
-
-On all four whole rice arms Beagle agreed more closely with the supplied
-WGS dosages overall (Figure~\ref{fig:rice}). Phased imputation took
-257--466 seconds per haplotype for \tsls{} and 1.7--3.1 for Beagle.
-The frequency breakdown gives
-a different ordering on three arms. Below 0.1\% donor frequency, centred
-$r^2$ on 2L, 2R and 3L was 0.211--0.275 for \tsls{} and 0.128--0.167 for
-Beagle. On 3R the same class contained many more carriers, and both methods
-achieved $r^2$ above 0.70 (Figure~\ref{fig:rice-maf},
-Table~\ref{tab:maf-rice}). Pooled error thus gives little indication of
-how well either method recovers rare alleles on a particular arm.
-
-\begin{figure}
-\centering
-\plotfile{rice}
-\caption{\textbf{Imputation from phased synthetic rice arrays.}
-Bars show cost for 50 accessions per whole arm. Points show hidden-dosage
-agreement with WGS, with 95\% diploid-bootstrap intervals.}
-\label{fig:rice}
-\end{figure}
-\begin{figure}
-\centering
-\plotfile[0.66\linewidth]{rice-maf}
-\caption{\textbf{Rice accuracy by donor allele frequency across four whole arms.}
-Top, hidden-dosage agreement with WGS after phased imputation. Bottom,
-switch disagreement with WGS after dense phasing, binned by the later
-heterozygote. Lines give 95\% diploid-bootstrap intervals.
-Table~\ref{tab:maf-rice} gives carrier and link counts.}
-\label{fig:rice-maf}
-\end{figure}
-
-\subsection{Diploid inference for phasing and imputation}
-\label{sec:diploid-results}
-
-We removed phase labels from the dense Canadian genotypes and compared
-phase at adjacent heterozygotes with phase across the whole chromosome
-(Figure~\ref{fig:phasing}, Section~\ref{sec:eval-diploid}). With
-100,000 donors the switch errors were 0.004\% for rank-four \tsls{} and
-0.002\% for Beagle. Yet after choosing the better orientation of each
-individual's two inferred haplotypes, 26.3\% of heterozygotes were
-incorrectly phased by \tsls{}, compared with 3.4\% by Beagle. Dense
-phasing took 576 seconds per diploid for \tsls{} and 57 for Beagle.
-
-The chromosome~20 genealogy has no edges between 25.6 and 29.4\,Mb.
-Even the sampled donors lose continuity at this centromeric gap. The
-conserving model redraws both parents independently, giving equal weight
-to the two orientations of the second arm at any rank. Beagle receives
-donor haplotypes that continue across the gap. With 100,000 donors,
-29 of the 50 targets changed orientation across the gap in dense \tsls{}
-phasing. An individual with just this one switch has almost every
-neighbouring pair correct while a whole arm is reversed.
-
-When we withheld phase at the array markers, joint inference at 100,000
-donors gave hidden-dosage RMSE of 0.0311 for \tsls{} and 0.0327 for
-Beagle (Figure~\ref{fig:joint}). Global phase error at typed heterozygotes
-was 26.8\% and 3.9\%, respectively. The batches took 452 seconds per
-diploid for \tsls{} and 20 for Beagle.
-
-\begin{figure}
-\centering
-\plotfile{phasing}
-\caption{\textbf{Dense phasing on simulated Canadian chromosome~20.}
-Switch error scores adjacent heterozygotes. Hamming error uses the better
-chromosome-wide orientation for each diploid. Shading gives 95\%
-diploid-bootstrap intervals for switch error.}
-\label{fig:phasing}
-\end{figure}
-% Reserve the existing number for the model-sensitivity figure.
-\edef\beforeModelFigure{\arabic{figure}}
-\stepcounter{figure}
-
-In rice we compared dense phasing with the supplied SHAPEIT5 phase.
-Switch disagreement with WGS was slightly lower for \tsls{} on every
-arm, ranging from 24--25\% of adjacent heterozygote links for \tsls{}
-and 25--26\% for Beagle (Figure~\ref{fig:rice-phasing}). Links ending
-at a rare heterozygote had higher disagreement for both methods
-(Figure~\ref{fig:rice-maf}). Dense phasing of a whole arm took
-1,180--1,769 seconds per diploid for \tsls{} and 38--63 for Beagle.
-
-\begin{figure}
-\centering
-\plotfile{rice-phasing}
-\caption{\textbf{Dense phasing on four whole rice arms.}
-Local and global phase disagreement are relative to the supplied SHAPEIT5
-phase for 50 accessions. Vertical lines give 95\% diploid-bootstrap
-intervals for switch disagreement.}
-\label{fig:rice-phasing}
-\end{figure}
-
-We varied the rank at fixed donor count to ask how much phase accuracy
-the extra computation bought (Figure~\ref{fig:phasing-rank},
-Section~\ref{sec:eval-diploid}). Raising the rank from two to eight took
-5.5 to 7.9 times as long per diploid across the three panels. Within
-each panel the switch error estimates at all three ranks lay inside one
-another's diploid-bootstrap intervals. Global Hamming error varied by up
-to 2.9 percentage points within a panel, with no consistent direction
-across panels. This variation is consistent with the ambiguity at the
-centromere. We have one batch per setting and no interval for Hamming error.
-
-In the separate joint-inference comparison, increasing rank from two to
-eight at 10,000 donors reduced hidden-dosage RMSE from 0.05870 to 0.05829.
-Switch error at typed heterozygotes was 0.133\%, 0.128\% and 0.130\% at
-ranks two, four and eight, respectively. These estimates lay inside one
-another's bootstrap intervals. The small dosage gain was accompanied by
-little change in local phase agreement.
-
-\begin{figure}
-\centering
-\plotfile{joint}
-\caption{\textbf{Joint inference from unphased Canadian arrays.}
-Both methods used unphased counts at 24,805 markers in 50 diploids.
-Lower panels show accuracy at 98,480 hidden sites. Shading gives 95\%
-diploid-bootstrap intervals.}
-\label{fig:joint}
-\end{figure}
-\begin{figure}
-\centering
-\plotfile{phasing-rank}
-\caption{\textbf{Rank sensitivity of Canadian dense phasing.}
-Each line follows one donor panel across ranks. Shading gives 95\%
-diploid-bootstrap intervals for switch error. Time per diploid is elapsed
-time for one batch divided by 50.}
-\label{fig:phasing-rank}
-\end{figure}
-
-\subsection{Sensitivity to the statistical model}
-\label{sec:models}
-
-We held each Canadian genealogy and phased array fixed while changing
-the copying rule or switch rate (Figure~\ref{fig:models},
-Section~\ref{sec:eval-models}). When a parent disappears, the conserving
-rule redistributes its weight over the new donors. The tree-node rule
-applies the ordinary switch penalty to that departure. At the nominal
-rate with 1,000 donors, changing from conserving to tree-node transitions
-raised dosage RMSE from 0.1101 to 0.1144, about the same increase as
-changing from conserving \tsls{} to Beagle. On the dense queries the
-tree-node paths changed parent less often and incurred more mismatches.
-
-On the 1,000- and 10,000-donor panels shown, RMSE fell at every increase in switch hazard
-from one tenth to ten times the nominal rate, and the gap between copying
-rules narrowed. The horizontal axis gives mean switch-to-stay odds per
-alternative parent, so the odds depend on how many parents share the
-switch weight. The all-node marker gives that reference value for the
-nominal map. We kept the prespecified rates in the primary comparisons
-because these evaluation targets provide no independent data for choosing a rate.
-
-For rice we varied only the copying rule, at the original rate on the
-first 100,000 retained sites of each arm. Switching to conserving
-transitions reduced RMSE by at most 0.00017 across the four paired
-windows. The copying rule made little difference to phased imputation
-in these intervals at this rate.
-
-% Present the reserved figure with its interpretation and then resume numbering.
-\edef\afterDiploidFigures{\arabic{figure}}
-\setcounter{figure}{\beforeModelFigure}
-\begin{figure}
-\centering
-\plotfile{models}
-\caption{\textbf{Copying rules and switch rates in Canadian phased imputation.}
-Dashed lines mark nominal switch odds and dotted lines the corresponding
-all-node reference odds. Shading gives 95\% diploid-bootstrap intervals
-for each curve. Vertical scales differ between donor panels.}
-\label{fig:models}
-\end{figure}
-\setcounter{figure}{\afterDiploidFigures}
-
-\subsection{Inference from measured crop genotypes}
+\subsection{Statistical inference with estimated crop ARGs}
 \label{sec:crop}
 
-We replaced synthetic marker counts with measured HDRA calls while
-keeping the rice accessions, markers and donor panels fixed
-(Section~\ref{sec:eval-hdra}). In the descriptive survey of the first
-10,000 sites per arm, some markers lacked a call and some called
-genotypes disagreed with WGS (Figure~\ref{fig:assays}). The whole-arm
-comparison measures their combined effect on dosage at unassayed sites.
+In rice the reference genealogies were estimated from 18,935 diploid
+accessions. They supported both imputation and phasing across four whole
+chromosome arms in 50 held-out accessions (Figure~\ref{fig:rice-inference},
+Sections~\ref{sec:data} and~\ref{sec:eval-phased}).
 
-Measured calls raised RMSE on every arm for both methods
-(Figure~\ref{fig:rice-joint}). The paired increases were 0.0142--0.0282
-for \tsls{} and 0.0071--0.0126 for Beagle. On 2L, where the effect
-was largest, the paired 95\% intervals were 0.0255--0.0308 for \tsls{}
-and 0.0113--0.0138 for Beagle. Each arm provided only 93--237 shared
-heterozygote links across the cohort, too few for a reliable comparison
-of phase between inputs. Across both array inputs, joint inference took
-about 1,000--1,800 seconds per diploid for \tsls{} and 4.8--9.8 for
-Beagle. Peak resident memory for \tsls{} reached 16\,GiB on 2R.
+\begin{figure}
+\centering
+\plotfile{rice-inference}
+\caption{\textbf{Statistical inference on estimated rice genealogies.}
+A, hidden-dosage RMSE against WGS after imputation from phased synthetic
+arrays. B, switch disagreement with the supplied SHAPEIT5 phase after
+phasing dense WGS genotypes. Points and lines give estimates and 95\%
+diploid-bootstrap intervals for the same 50 accessions across each whole
+arm.}
+\label{fig:rice-inference}
+\end{figure}
 
-After excluding the nine accessions with close donor matches, we
-rescored the same predictions. Both methods had higher measured-array
-RMSE on every arm among the remaining 41 accessions, consistent with close
-donor matches making prediction easier. Beagle retained the lower error on
-all four arms (Table~\ref{tab:rice}). Here lower RMSE means closer
-agreement with the supplied WGS dosages. The
-complete WGS genotypes may include calls filled by prior imputation.
+Beagle had lower pooled dosage RMSE
+on every arm when imputing from phased synthetic arrays (Figure~\ref{fig:rice}).
+For the rarest alleles, however, dosage correlation was higher for
+\tsls{} on three arms, although both methods recovered those alleles
+poorly (Figure~\ref{fig:rice-maf}, Table~\ref{tab:maf-rice}). In dense
+phasing both methods disagreed with WGS at about a quarter of adjacent
+heterozygote pairs. Here the comparison is with phase inferred by
+SHAPEIT5 (Figure~\ref{fig:rice-phasing}).
+
+Replacing synthetic array genotypes with measured HDRA calls changed the
+observations while holding the accessions, markers, reference and scoring
+sites fixed (Section~\ref{sec:eval-hdra}). Both methods lost accuracy
+on every arm. Beagle was more robust to the change of assay, with a
+consistently smaller increase in hidden-dosage RMSE (Figure~\ref{fig:rice-joint}). Missing
+calls remove information and discordant calls can favour a different
+copying path. Both occurred in the 10,000-site assay survey
+(Figure~\ref{fig:assays}). Their separate contributions to the loss of
+agreement are uncertain, particularly as some WGS evaluation genotypes
+may themselves have been imputed.
+Excluding nine accessions with close donor matches raised
+measured-array RMSE for both methods (Table~\ref{tab:rice}).
+
+\begin{figure}
+\centering
+\plotfile{rice-joint}
+\caption{\textbf{Inference from synthetic and measured rice arrays.}
+On each whole arm both inputs use the same 50 accessions, array markers,
+37,870 reference haplotypes and hidden WGS dosages. Bars give RMSE after
+joint inference from unphased calls, with 95\% diploid-bootstrap intervals.
+The paired increase from synthetic to measured calls ranged across arms
+from 0.014 to 0.028 for \tsls{} and from 0.007 to 0.013 for Beagle.}
+\label{fig:rice-joint}
+\end{figure}
+
+Whole-arm joint inference with \tsls{} took about 17--30 minutes per
+diploid across synthetic and measured arrays, with batch memory peaking
+at 16\,GiB. Beagle processed the same inputs in under ten seconds per
+diploid (Table~\ref{tab:rice-cost}).
 
 \begin{table}
 \centering
@@ -508,23 +335,35 @@ Input & Arm & $n$ & \tsls{} & Beagle & \tsls{} & Beagle & RMSE contrast \\
 \end{tabular}%
 }{\placeholder{40mm}{Run make to generate this table}{rice-rows.tex}}
 \end{table}
-\begin{figure}
-\centering
-\plotfile[0.45\linewidth]{rice-joint}
-\caption{\textbf{Joint inference from synthetic and measured rice arrays.}
-Both inputs use the same 50 accessions and markers on each whole arm. Bars
-show hidden-dosage RMSE against WGS. Vertical lines give 95\%
-diploid-bootstrap intervals for each bar.}
-\label{fig:rice-joint}
-\end{figure}
-\begin{figure}
-\centering
-\plotfile[0.37\linewidth]{assays}
-\caption{\textbf{Rice array call quality in the first 10,000 sites per arm.}
-Missingness uses all expected calls across 50 accessions. Discordance
-with WGS uses called genotypes.}
-\label{fig:assays}
-\end{figure}
+
+\subsection{Statistical and computational trade-offs}
+\label{sec:models}
+
+The copying model could matter as much as the choice of program. At
+1,000 human donors, changing how \tsls{} redistributed the weight of a
+departing donor shifted dosage RMSE by about as much as the difference
+between \tsls{} and Beagle. Increasing the switch hazard narrowed the gap
+between copying rules. The program comparison therefore cannot isolate a
+statistical benefit of using an ARG (Figure~\ref{fig:models},
+Section~\ref{sec:eval-models}). In rice, changing the copying rule at the
+prespecified rate had little effect on phased imputation in the four
+100,000-site windows.
+
+Increasing diploid rank from two to eight made dense human phasing
+roughly six to eight times as expensive in elapsed time, with little
+change in local phase accuracy. Joint inference likewise showed only a
+small dosage gain at 10,000 donors (Figure~\ref{fig:phasing-rank},
+Section~\ref{sec:eval-diploid}). A higher rank retains more candidate phase histories, but cannot
+restore donor continuity across the centromere.
+
+For rice matching, fewer observations did not mean cheaper queries.
+Masking the same WGS haplotypes to array markers increased matching time
+on every arm for both engines. Between markers, competing paths can persist
+without a mismatch penalty. On 2L, changing from the NAM map to a constant
+switch probability had a larger effect on matching time and traceback
+memory than changing the mismatch probability (Figure~\ref{fig:rice-parameters}).
+Resource estimates for these arms therefore need to reflect both marker
+density and the switch model.
 
 \section{Model and algorithms}
 
@@ -782,7 +621,7 @@ identify which calls, if any, came from prior imputation.
 
 We matched the same 100 dense target haplotypes with \tsls{} as we
 increased the reference from 100 to one million haplotypes in tenfold
-steps (Figure~\ref{fig:viterbi}). We used the conserving model with the
+steps (Figure~\ref{fig:matching-scale}). We used the conserving model with the
 chromosome map at every panel size. For the primary Canadian analyses
 we set $r_j=1-\exp(-4N_e d_j/H)$, where $d_j$ is map distance in Morgans
 and $H$ is the donor haplotype count, with $N_e=10{,}000$ and mismatch
@@ -803,7 +642,7 @@ one switch cost about as much as four mismatches.
 We ran one pass at each of three pruning budgets (one, two or three
 mismatches) and one without pruning. We compared time and traceback
 memory within each mutation group and compared each pruned score with
-the unpruned score from the same engine (Figure~\ref{fig:matching}).
+the unpruned score from the same engine (Figures~\ref{fig:matching-scale} and~\ref{fig:matching}).
 Under Corollary~\ref{prop:budget}, pruning preserves the optimum if an
 active path falls within budget. The daily \texttt{sc2ts} workflow may
 try several budgets per query and joins adjacent segments with the same
@@ -813,7 +652,7 @@ parent. Joining can hide a switch if that parent disappears between sites.
 \label{sec:eval-ancestors}
 
 We matched each rice query to the same ancestors with \tsls{} and
-\texttt{tsinfer}~0.5.1 (Supplementary Figure~\ref{fig:rice-matching}). On each arm we
+\texttt{tsinfer}~0.5.1 (Figure~\ref{fig:rice-matching}). On each arm we
 originally planned 100 queries each for WGS and the synthetic array.
 We used both haplotypes from each of 50 accessions, first in full and
 then masked to HDRA markers. Measured HDRA supplied one partial haplotype per accession
@@ -835,8 +674,8 @@ or constant $r=0.01$ with $\mu\in\{10^{-20},10^{-8}\}$
 We gave \tsls{} and Beagle~5.5 the same phased donors and target alleles
 at array markers, then compared predicted diploid dosages with the hidden
 genotypes \cite{impute,phase}. We varied donor panel size in Canada
-(Figure~\ref{fig:imputation}) and evaluated all retained sites
-on each rice arm (Figure~\ref{fig:rice}). For \tsls{} we used the Canadian settings in
+(Figure~\ref{fig:human-inference}) and evaluated all retained sites
+on each rice arm (Figure~\ref{fig:rice-inference}). For \tsls{} we used the Canadian settings in
 Section~\ref{sec:eval-viterbi}. For rice prediction we used tree-node
 transitions with $r_j=1-\exp(-10^{-5}\Delta_j)$ for distance $\Delta_j$
 in bases and mismatch probability 0.001. For Beagle we used the
@@ -850,14 +689,14 @@ Beagle analysed targets jointly and \tsls{} analysed them individually.
 \label{sec:eval-diploid}
 
 For dense phasing we removed phase labels at every site and compared the
-inferred phase with the original haplotypes (Figures~\ref{fig:phasing}
-and~\ref{fig:rice-phasing}). On chromosome~20 we also counted targets
+inferred phase with the original haplotypes (Figures~\ref{fig:human-inference}
+and~\ref{fig:rice-inference}). On chromosome~20 we also counted targets
 whose inferred orientation changed relative to truth across the centromeric
 gap. For joint inference we supplied unphased counts only at array markers
 and assessed hidden dosage and phase at typed heterozygotes
-(Figure~\ref{fig:joint}). We used rank four for both \tsls{} tasks and
+(Figure~\ref{fig:human-inference}). We used rank four for both \tsls{} tasks and
 repeated dense phasing and joint inference at ranks two and eight on the
-Canadian panels of 10, 1,000 and 10,000 donors (Figure~\ref{fig:phasing-rank} and Section~\ref{sec:diploid-results}).
+Canadian panels of 10, 1,000 and 10,000 donors (Figure~\ref{fig:phasing-rank} and Section~\ref{sec:models}).
 
 \subsection{Copying-model and switch-rate sensitivity}
 \label{sec:eval-models}
@@ -1408,19 +1247,172 @@ Arm & MAF (\%) & Sites & Carriers & \tsls{} & Beagle & \tsls{} & Beagle & \tsls{
 \section*{Supplementary Data}
 \setcounter{figure}{0}
 \renewcommand{\thefigure}{S\arabic{figure}}
+\setcounter{table}{0}
+\renewcommand{\thetable}{S\arabic{table}}
 
-Figure~\ref{fig:rice-matching} gives the four-arm comparison underlying
-Section~\ref{sec:matching-results}. Each arm contributed 100 dense WGS
-queries. The paired array comparisons cover 12--82 synthetic and 12--50
-measured queries per arm.
+The paired dosage contrasts answer two different questions. With 100,000
+Canadian donors and phased markers, the RMSE difference between programs
+(\tsls{} minus Beagle) was $-0.0014$ (95\% interval $-0.0021$ to
+$-0.0008$). In rice we also compared the two observation sources within
+each program. On 2L, the paired 95\% intervals for the increase in RMSE
+from synthetic to measured calls were 0.0255--0.0308 for \tsls{} and
+0.0113--0.0138 for Beagle. The corresponding phase comparison had only
+93--237 heterozygote links per arm that were informative under both inputs
+across all 50 accessions.
+
+\begin{table}
+\centering
+\caption{\textbf{Cost of prediction on whole rice arms.}
+For each batch of 50 diploids, $t$ is elapsed seconds per haplotype for
+phased imputation and per diploid otherwise. $M$ is peak batch RSS in GiB.
+Each standalone Beagle task includes donor export.}
+\label{tab:rice-cost}
+\small
+\IfFileExists{figures/rice-cost-rows.tex}{%
+\begin{tabular}{llrrrrrrrr}
+\toprule
+& & \multicolumn{2}{c}{Phased array} & \multicolumn{2}{c}{Dense phasing}
+& \multicolumn{2}{c}{Joint, synthetic} & \multicolumn{2}{c}{Joint, HDRA} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}
+Arm & Method & $t$ & $M$ & $t$ & $M$ & $t$ & $M$ & $t$ & $M$ \\
+\midrule
+\input{figures/rice-cost-rows.tex}
+\end{tabular}%
+}{\placeholder{40mm}{Run make to generate this table}{rice-cost-rows.tex}}
+\end{table}
 
 \begin{figure}
 \centering
-\plotfile[0.67\linewidth]{rice-matching-draft}
-\caption{\textbf{Matching rice haplotypes to ancestors} (NAM map, $\mu=10^{-20}$).
-Points and bars show the mean and range over queries completed by both
-engines. Counts below each arm give completed/planned pairs. Grey labels give the ratio of means (\texttt{tsinfer}/\tsls{}).
-Section~\ref{sec:eval-ancestors} explains the query counts.}
-\label{fig:rice-matching}
+\plotfile[0.55\linewidth]{rice-parameters}
+\caption{\textbf{Matching cost on rice 2L.}
+Within each input, we varied switch probability (NAM map or $r=0.01$)
+and mismatch probability ($\mu=10^{-20}$ or $10^{-8}$). Points and bars
+give the mean and range over $n$ paired queries. Grey labels give the ratio
+of means (\texttt{tsinfer}/\tsls{}). Section~\ref{sec:eval-ancestors}
+explains the query counts. On dense 2L at $\mu=10^{-20}$ the speed ratio was 6 with a constant
+switch probability and 21 with the NAM map.}
+\label{fig:rice-parameters}
 \end{figure}
+
+\begin{figure}
+\centering
+\plotfile{matching}
+\caption{\textbf{Pruning in single-pass viral matching} ($k=4$, $\mu=0.0125$).
+Small points and bars show the median and range for ten queries per added
+mutation count. Large points are medians of those medians. Grey labels give
+their ratio (\texttt{tsinfer}/\tsls{}). For queries with no added mutations, the strictest budget reduced
+median time from 128 to 21 seconds for \texttt{tsinfer} and from 2.46 to
+1.67 seconds for \tsls{}. Traceback allocation for \tsls{} was 104\,MiB
+at every budget.}
+\label{fig:matching}
+\end{figure}
+
+\begin{figure}
+\centering
+\plotfile{imputation}
+\caption{\textbf{Phased imputation on simulated Canadian chromosome~20.}
+Both methods used the same 50 diploids and 24,805 array markers. Lower panels
+show dosage accuracy at 98,480 hidden sites. Shading gives 95\%
+diploid-bootstrap intervals.}
+\label{fig:imputation}
+\end{figure}
+
+\begin{figure}
+\centering
+\plotfile[0.44\linewidth]{maf}
+\caption{\textbf{Canadian dosage accuracy by donor allele frequency.}
+Both panels use the same 100,000 donors, 50 diploids and hidden sites. Marker
+phase is supplied on the left and inferred on the right. Vertical lines give
+95\% diploid-bootstrap intervals. Withholding marker phase changed centred $r^2$ by less than 0.002
+in every class for each method.}
+\label{fig:maf}
+\end{figure}
+
+\begin{figure}
+\centering
+\plotfile{phasing}
+\caption{\textbf{Dense phasing on simulated Canadian chromosome~20.}
+Switch error scores adjacent heterozygotes. Hamming error uses the better
+chromosome-wide orientation for each diploid. Shading gives 95\%
+diploid-bootstrap intervals for switch error.}
+\label{fig:phasing}
+\end{figure}
+
+\begin{figure}
+\centering
+\plotfile{joint}
+\caption{\textbf{Joint inference from unphased Canadian arrays.}
+Both methods used unphased counts at 24,805 markers in 50 diploids.
+Lower panels show accuracy at 98,480 hidden sites. Shading gives 95\%
+diploid-bootstrap intervals. At 100,000 donors, global Hamming error at typed heterozygotes was
+26.8\% for \tsls{} and 3.9\% for Beagle.}
+\label{fig:joint}
+\end{figure}
+
+\begin{figure}
+\centering
+\plotfile{rice}
+\caption{\textbf{Imputation from phased synthetic rice arrays.}
+Bars show cost for 50 accessions per whole arm. Points show hidden-dosage
+agreement with WGS, with 95\% diploid-bootstrap intervals.}
+\label{fig:rice}
+\end{figure}
+
+\begin{figure}
+\centering
+\plotfile[0.66\linewidth]{rice-maf}
+\caption{\textbf{Rice accuracy by donor allele frequency across four whole arms.}
+Top, hidden-dosage agreement with WGS after phased imputation. Bottom,
+switch disagreement with WGS after dense phasing, binned by the later
+heterozygote. Lines give 95\% diploid-bootstrap intervals.
+Table~\ref{tab:maf-rice} gives carrier and link counts.}
+\label{fig:rice-maf}
+\end{figure}
+
+\begin{figure}
+\centering
+\plotfile{rice-phasing}
+\caption{\textbf{Dense phasing on four whole rice arms.}
+Local and global phase disagreement are relative to the supplied SHAPEIT5
+phase for 50 accessions. Vertical lines give 95\% diploid-bootstrap
+intervals for switch disagreement.}
+\label{fig:rice-phasing}
+\end{figure}
+
+\begin{figure}
+\centering
+\plotfile[0.37\linewidth]{assays}
+\caption{\textbf{Rice array call quality in the first 10,000 sites per arm.}
+Missingness uses all expected calls across 50 accessions. Discordance
+with WGS uses called genotypes.}
+\label{fig:assays}
+\end{figure}
+
+\begin{figure}
+\centering
+\plotfile{models}
+\caption{\textbf{Copying rules and switch rates in Canadian phased imputation.}
+Dashed lines mark nominal switch odds and dotted lines the corresponding
+all-node reference odds. Shading gives 95\% diploid-bootstrap intervals
+for each curve. Vertical scales differ between donor panels. At 1,000 donors the nominal RMSE was 0.1101 for conserving and
+0.1144 for tree-node transitions. Dense tree-node paths changed parent
+less often and had more mismatches. In the separate rice comparison,
+conserving transitions lowered RMSE by at most 0.00017 at the nominal rate
+on the 100,000-site prefixes.}
+\label{fig:models}
+\end{figure}
+
+\begin{figure}
+\centering
+\plotfile{phasing-rank}
+\caption{\textbf{Rank sensitivity of Canadian dense phasing.}
+Each line follows one donor panel across ranks. Shading gives 95\%
+diploid-bootstrap intervals for switch error. Time per diploid is elapsed
+time for one batch divided by 50. Global Hamming error varied by up to 2.9 percentage points within a
+panel. In the separate 10,000-donor joint comparison RMSE fell from 0.05870
+to 0.05829 between ranks two and eight. Switch error at typed heterozygotes
+was 0.133\%, 0.128\% and 0.130\% at ranks two, four and eight.}
+\label{fig:phasing-rank}
+\end{figure}
+
 \end{document}

@@ -734,3 +734,38 @@ before Discussion. Verified all four model subsections against the previous
 draft and checked the section transitions and cross-references in the PDF.
 All 132 tests passed. The build log and review pages are local under
 data/pr41-model-move*. Next action is author review on PR 41.
+
+### Results revision from upstream 2a3956c • 21 December
+
+| Subsection | Proposition and supporting observations |
+| --- | --- |
+| Efficient matching against large ARGs | Rice paired scores, time and traceback at the fixed NAM setting establish the engine improvement. Viral budget-specific medians distinguish engine performance from pruning. Canadian batch time and RSS establish absolute scale. |
+| Competitive statistical inference on ARGs | Compare phased and unphased dosage on the same Canadian masks. Contrast local switches with whole-chromosome Hamming error and the archived gap counts. Use batch resources at 100,000 donors to quantify feasibility. |
+| Statistical inference with estimated crop ARGs | Whole-arm predictions, MAF strata and WGS phase provenance qualify the comparison. The paired HDRA contrast isolates the change of observation source. The 41-accession rescore checks the role of close donors. |
+| Statistical and computational trade-offs | Use the fixed-model contrasts, rank timings and separate 2L matching sensitivities to explain which settings changed accuracy or cost in the evaluated workloads. |
+
+The preceding manuscript, original plotting implementation and all original
+tables are available together at upstream commit 2a3956c.
+
+The assembled Results has five main figures, twelve supplementary figures
+and a supplementary whole-arm rice cost table. Both original human
+matching curves appear in the main composite. The full viral comparison
+remains in the supplement. The measured-array figure retains the original
+bars and intervals, with the within-method increases in its caption.
+
+The integration branch is `results-narrative`. The figure branches are in
+[draft PR 42](https://github.com/jeromekelleher/tsls-tech-report/pull/42),
+[draft PR 43](https://github.com/jeromekelleher/tsls-tech-report/pull/43)
+and [draft PR 44](https://github.com/jeromekelleher/tsls-tech-report/pull/44).
+The [compiled report](https://github.com/jeromekelleher-bot/tsls-tech-report/blob/3cf1f5eb479bbb1bf29c9cb12333ab135273eecb/paper.pdf)
+and all five previews are on the bot fork.
+
+Checked the main plotted estimates against the original scoring and timing
+rows and the masking comparison against matched batch offsets on each
+arm. The 29-of-50 centromeric count is the earlier saved-phase aggregate.
+All costs are existing measurements and all figure builds use committed
+CSVs. No individual predictions were rescored. The 33 held rice matching
+extensions remain held. No benchmark jobs were active or launched. All
+132 tests passed with the historical comparator. Reviewed the PDF pages,
+units, captions and references. Audit logs and renderings are VM-only
+under data/narrative-*. Next action is author review of the integrated PR.

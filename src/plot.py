@@ -58,6 +58,17 @@ def style(ax, ylabel):
     ax.set_ylabel(ylabel)
 
 
+def set_checked_ylim(ax, lower, upper):
+    """Keep the publication scale only if it includes all plotted data and intervals."""
+    data_low, data_high = ax.dataLim.intervaly
+    if not lower <= data_low <= data_high <= upper:
+        raise ValueError(
+            f"{ax.get_ylabel()} data range [{data_low:g}, {data_high:g}] "
+            f"falls outside the plot limits [{lower:g}, {upper:g}]"
+        )
+    ax.set_ylim(lower, upper)
+
+
 def line(ax, rows, key, label, colour, marker="o"):
     rows = sorted(rows, key=lambda r: int(r["n"]))
     x = [int(r["n"]) for r in rows]
@@ -243,8 +254,8 @@ def human_inference():
     axes[0, 0].set_ylim(bottom=0)
     axes[1, 0].set_yscale("log")
     axes[1, 0].set_yticks([0.001, 0.01, 0.1, 1], labels=["0.001", "0.01", "0.1", "1"])
-    axes[1, 0].set_ylim(0.0003, 1)
-    axes[1, 1].set_ylim(0, 50)
+    set_checked_ylim(axes[1, 0], 0.0003, 1)
+    set_checked_ylim(axes[1, 1], 0, 50)
     for ax in axes[0]:
         ax.set_xlabel("")
         ax.tick_params(labelbottom=True)
@@ -324,8 +335,8 @@ def phasing_rank():
 
 
 RICE_INPUTS = [
-    ("wgs", "WGS"),
-    ("masked", "Synthetic array"),
+    ("wgs", "Whole-genome sequence"),
+    ("masked", "Sequence-derived array"),
     ("hdra", "Measured array"),
 ]
 
@@ -431,8 +442,7 @@ def rice_matching():
         groups, range(4), 4.4, ratio_digits=0, left=0.15, bottom=0.13, top=0.84
     )
     fig.set_figwidth(8)
-    titles = ("Whole-genome sequence", "Sequence at array markers", "Measured array")
-    for col, (group, title) in enumerate(zip(groups, titles, strict=True)):
+    for col, (group, (_, title)) in enumerate(zip(groups, RICE_INPUTS, strict=True)):
         axes[0, col].set_title(title, fontsize=11, loc="left")
         ax = axes[1, col]
         ax.set_xlim(-0.48, 3.48)
@@ -704,7 +714,7 @@ def rice_inference():
                 markerfacecolor="white" if i else colour,
                 label="Beagle" if i else "tsls",
             )
-        ax.set_ylim(0, 0.10 if key == "rmse" else 35)
+        set_checked_ylim(ax, 0, 0.10 if key == "rmse" else 35)
         ax.set_xticks(range(4), [a[3] + a[5].upper() for a in RICE_ARMS])
         ax.set_xlim(-0.5, 3.5)
         ax.set_xlabel("Chromosome arm")
@@ -964,9 +974,11 @@ def rice_joint():
                 markerfacecolor="white" if i else colour,
                 label="Beagle" if i else "tsls",
             )
-        ax.set_xticks(range(2), ["Sequence-\nderived", "Measured\narray"], fontsize=10)
+        ax.set_xticks(
+            range(2), ["Sequence-\nderived array", "Measured\narray"], fontsize=10
+        )
         ax.set_xlim(-0.3, 1.3)
-        ax.set_ylim(0, 0.12)
+        set_checked_ylim(ax, 0, 0.12)
     fig.legend(
         *axes[0].get_legend_handles_labels(),
         loc="outside upper center",

@@ -48,7 +48,7 @@ supports matching, imputation and phasing.
 \item Close with the distinction the evaluation brings out. Large references
 are tractable for matching. Larger simulated panels improved imputation, but
 a gap in donor continuity erased phase across chromosome arms. In rice,
-measured marker calls gave less accurate hidden dosages than synthetic calls.
+measured marker calls gave less accurate hidden dosages than sequence-derived calls.
 \end{notes}
 \end{abstract}
 
@@ -139,9 +139,9 @@ sites. Set the rice prediction model and distance-based rates
 (Section~\ref{sec:eval}). Use the diploid example above on the measured counts.
 Read an observed heterozygote from the phased rows and an unassayed site from
 the dosage vector. Use the same accession's whole-genome sequence (WGS) at the same markers for the
-synthetic comparison. Carry assay concordance, donor frequency and phase
+sequence-derived comparison. Carry assay concordance, donor frequency and phase
 provenance into the interpretation. Across the 50 paired accessions on the
-whole of 2L, replacing synthetic counts by HDRA calls raised \tsls{}
+whole of 2L, replacing sequence-derived counts by HDRA calls raised \tsls{}
 hidden-dosage RMSE by 0.0282 (Section~\ref{sec:crop}).
 \end{notes}
 
@@ -154,8 +154,8 @@ hidden-dosage RMSE by 0.0282 (Section~\ref{sec:crop}).
 \centering
 \plotfile{rice-matching-draft}
 \caption{\textbf{Matching rice haplotypes to ancestors on estimated ARGs.}
-Columns show whole-genome sequence, the same sequence haplotypes masked
-to array markers, and measured array observations. Points are means and
+Columns show whole-genome sequence, a sequence-derived array made by
+masking the same haplotypes to array markers, and measured array observations. Points are means and
 bars span the range across paired queries. Labels give mean cost for
 \texttt{tsinfer}~0.5.1 divided by mean cost for \tsls{}. Counts beneath each
 arm give completed/planned pairs. Incomplete comparisons use only the
@@ -183,7 +183,9 @@ incrementally builds an ARG for SARS-CoV-2 as new genome sequences become
 available \cite{sc2ts}. New sequences
 often differ very little from genomes already represented in the ARG.
 We can exploit this by abandoning poorly scoring copying paths early
-in the search, a process known as pruning. This can greatly reduce the
+in the search, a process known as pruning. The pruning budget sets how
+far a path's score can fall behind the best so far, measured in units of
+the penalty for one mismatch (Corollary~\ref{prop:budget}). This can greatly reduce the
 amount of computation required to find a good match.
 
 \begin{figure}
@@ -212,7 +214,7 @@ this machinery into both \texttt{tsinfer} and \texttt{sc2ts}.
 The ability to match against very large genealogies is important in its
 own right. Using simulated human data, we matched 100 haplotypes from
 chromosome~20 against a reference genealogy representing one million
-haplotypes in about 75 minutes, using less than 6\,GiB of peak batch memory
+haplotypes in under 75 minutes, using less than 6\,GiB of peak batch memory
 (Figure~\ref{fig:matching-scale}B,C).
 
 \subsection{Imputation and phasing on a known genealogy}
@@ -250,7 +252,7 @@ comparison \cite{impute,phase}. The simulated human data provide
 a setting in which the genealogy, genotypes and phase are all known.
 As we increased the size of the reference panel, the accuracy of
 imputation improved considerably, with \tsls{} and Beagle following
-remarkably similar trajectories (Figure~\ref{fig:human-inference}A).
+remarkably similar trajectories (Figures~\ref{fig:human-inference}A and~\ref{fig:imputation}).
 
 In practice, we do not usually know which of an individual's two
 chromosomes carries each of the alleles observed on a genotyping array.
@@ -259,7 +261,7 @@ predicting the genotypes at unobserved sites. Our diploid inference
 algorithm allows us to tackle these two problems together. With a
 reference containing 100,000 haplotypes, removing the phase information
 from the array genotypes made very little difference to the accuracy of
-imputation for either method (Figure~\ref{fig:human-inference}A,B). This is
+imputation for either method (Figures~\ref{fig:human-inference}A,B and~\ref{fig:maf}). This is
 encouraging, given the approximation needed to make diploid inference
 tractable in \tsls{}.
 
@@ -267,14 +269,18 @@ The phasing experiments also illustrate an interesting feature of
 inference on an ARG. With 100,000 reference haplotypes in the human
 simulation, both methods were extremely accurate at determining the
 relative phase of neighbouring heterozygous sites, making fewer than
-one switch error per 10,000 pairs. Yet \tsls{} was much less successful
-than Beagle at reconstructing the two haplotypes across the chromosome
-as a whole (Figure~\ref{fig:human-inference}C,D).
+one switch error per 10,000 pairs. Yet at that reference size \tsls{} was
+much less successful than Beagle at reconstructing the two haplotypes
+across the chromosome as a whole (Figure~\ref{fig:human-inference}C,D).
+The methods had similar chromosome-wide errors at 100 and 1,000 reference haplotypes,
+but from 10,000 to 100,000 haplotypes the error for \tsls{} stayed near
+a quarter while Beagle's continued to fall.
 This apparent contradiction arises from a gap in the reference genealogy
 around the centromere. None of the copying states persists across the gap,
 so there is no information in the copying model used here to connect the
 phase on one chromosome arm to that on the other. We may thus reconstruct
-both arms almost perfectly but join them in the wrong orientation. Beagle
+both arms almost perfectly but join them in the wrong orientation
+(Figure~\ref{fig:phasing}). Beagle
 does not have this problem because it works with reference haplotypes
 that retain their identity across the gap.
 
@@ -283,9 +289,9 @@ inference directly on an ARG without having to reduce it to a
 conventional haplotype panel. The computations are considerably more
 expensive than those of Beagle, but are feasible on large genealogies:
 joint phasing and imputation using the 100,000-haplotype reference
-averaged about seven and a half minutes per diploid, with peak memory
-usage of about 5\,GiB for the batch
-(Figures~\ref{fig:imputation}, \ref{fig:phasing} and~\ref{fig:joint}).
+averaged about seven and a half minutes per diploid for \tsls{} and
+20 seconds for Beagle. Peak memory for the \tsls{} batch was about
+5\,GiB (Figure~\ref{fig:joint}).
 
 \subsection{Inference with estimated crop genealogies}
 \label{sec:crop}
@@ -315,14 +321,14 @@ whole-genome sequence at the positions of genotyping array markers.
 This gives us the sparsity of array data while avoiding disagreements
 between the two genotyping technologies. On these data, Beagle's
 imputed dosages agreed somewhat more closely with the sequence genotypes
-overall (Figure~\ref{fig:rice-inference}A), although \tsls{} performed better in
+overall (Figures~\ref{fig:rice-inference}A and~\ref{fig:rice}), although \tsls{} performed better in
 some of the rare-variant comparisons (Figure~\ref{fig:rice-maf},
 Table~\ref{tab:maf-rice}). The substantial differences in agreement
 between common and rare variants in rice underline the importance of
 considering allele frequency when assessing imputation performance.
 
 Phasing dense sequence genotypes using the rice ARGs gave broadly
-similar results to Beagle (Figure~\ref{fig:rice-inference}B). Both methods
+similar results to Beagle (Figures~\ref{fig:rice-inference}B and~\ref{fig:rice-phasing}). Both methods
 disagreed with the supplied phase at about a quarter of neighbouring
 heterozygous pairs. It is important to distinguish this comparison from
 the human simulations: the phase of the rice sequence data was itself
@@ -363,15 +369,18 @@ misleading copying path. Our comparison captures the combined effect of
 these problems, rather than their individual contributions (Figure~\ref{fig:assays}).
 
 Beagle was clearly more robust to the change in observations in these
-experiments. However, the sequence genotypes against which we evaluate
-the predictions may themselves include previously imputed calls,
+experiments. Excluding accessions with close donor matches raised the
+measured-array dosage error for both methods on every arm, with Beagle
+still giving the lower error (Table~\ref{tab:rice}). However, the
+sequence genotypes against which we evaluate the predictions may themselves
+include previously imputed calls,
 which complicates the interpretation of differences between methods.
 The comparison nevertheless illustrates the importance of evaluating
 inference using the observations that will actually be available in
 an applied-genomics workflow.
 
 There is also a substantial difference in computational cost. Joint
-phasing and imputation using the rice ARGs averaged tens of minutes
+phasing and imputation using the rice ARGs averaged about 17--30 minutes
 per accession for a whole chromosome arm, rather than the seconds
 required by Beagle (Table~\ref{tab:rice-cost}). The value of \tsls{} here is the
 ability to perform these operations directly within the same
@@ -383,21 +392,24 @@ genealogical representation used for other ARG-based analyses.
 One of the advantages of exposing the underlying inference machinery
 is that we can investigate the consequences of different modelling
 choices. Consider, for example, what happens when the ancestor we
-are copying disappears from the genealogy. There is more than one
-reasonable way to handle this situation, and the choice can have
-an appreciable effect on inference. In the human simulations,
+are copying disappears from the genealogy. The conserving and tree-node
+copying rules handle this differently (Section~\ref{sec:copying-model}),
+and the choice can have an appreciable effect on inference. In the human
+simulations,
 changing the copying model sometimes changed imputation accuracy
 by as much as changing between \tsls{} and Beagle (Figure~\ref{fig:models}).
 In the more limited comparison in rice, the two models gave very similar
-agreement with sequence genotypes at the rate we tested. Differences between
-inference programs therefore cannot be interpreted simply as the
+agreement with sequence genotypes on the first 100,000 sites of each arm
+at the rate we tested. Differences between inference programs therefore
+cannot be interpreted simply as the
 statistical benefit of using a genealogy.
 
 The diploid algorithm also introduces an explicit trade-off between
 computation and the accuracy with which we represent the distribution
-of possible phase assignments. Increasing the number of alternatives
-retained made the human phasing computations considerably more expensive,
-with little observable improvement in local phase accuracy in the
+of possible phase assignments. The rank sets how many alternatives we
+retain (Section~\ref{sec:diploid-model}). Increasing it made the human
+phasing computations considerably more expensive, with little observable
+improvement in local phase accuracy in the
 settings evaluated (Figure~\ref{fig:phasing-rank}).
 
 An important practical observation from the rice matching experiments
@@ -414,6 +426,7 @@ the rice data.
 \section{Model and algorithms}
 
 \subsection{Li and Stephens inference on tree sequences}
+\label{sec:copying-model}
 
 For observations at sites $0,\ldots,L$, the weight of a complete copying
 path $z=(z_0,\ldots,z_L)$ is
@@ -624,7 +637,7 @@ representation as well as the statistical model.
 settings when estimating matching resources. Dense WGS timing understates
 the cost seen with sparse calls. Report the map and mismatch probability.
 In the 2L replay the recombination setting mattered more. For phased
-synthetic-array imputation the two copying models gave similar dosage RMSE
+imputation from sequence-derived arrays the two copying models gave similar dosage RMSE
 in the 100,000-site windows at the tested rate.
 \item \emph{Reading a rice prediction.} Check call completeness and
 concordance where both assays observe a marker. Use donor-frequency classes
@@ -655,7 +668,7 @@ Rice Array (HDRA) genotypes \cite{hdra,pairs}. We excluded these and
 50 further accessions used during method development before inferring the
 reference genealogies, leaving 18,935 diploid donors. Within the intervals
 covered by each genealogy we retained biallelic WGS SNPs with a unique
-position and a known ancestral allele. We constructed synthetic arrays by taking
+position and a known ancestral allele. We constructed sequence-derived arrays by taking
 each target's WGS alleles at markers aligned to HDRA by position and
 alleles. The simulation gives known phase. In rice we assessed agreement
 with the supplied WGS genotypes and their SHAPEIT5 phase \cite{shapeit}.
@@ -699,7 +712,7 @@ parent. Joining can hide a switch if that parent disappears between sites.
 
 We matched each rice query to the same ancestors with \tsls{} and
 \texttt{tsinfer}~0.5.1 (Figure~\ref{fig:rice-matching}). On each arm we
-originally planned 100 queries each for WGS and the synthetic array.
+originally planned 100 queries each for WGS and the sequence-derived array.
 We used both haplotypes from each of 50 accessions, first in full and
 then masked to HDRA markers. Measured HDRA supplied one partial haplotype per accession
 from its homozygous calls, giving 50 planned queries per arm.
@@ -739,8 +752,8 @@ inferred phase with the original haplotypes (Figures~\ref{fig:human-inference}
 and~\ref{fig:rice-inference}). On chromosome~20 we also counted targets
 whose inferred orientation changed relative to truth across the centromeric
 gap. For joint inference we supplied unphased counts only at array markers
-and assessed hidden dosage and phase at typed heterozygotes
-(Figure~\ref{fig:human-inference}). We used rank four for both \tsls{} tasks and
+and assessed dosage at hidden sites (Figure~\ref{fig:human-inference}B)
+and phase at typed heterozygotes (Figure~\ref{fig:joint}). We used rank four for both \tsls{} tasks and
 repeated dense phasing and joint inference at ranks two and eight on the
 Canadian panels of 10, 1,000 and 10,000 donors (Figure~\ref{fig:phasing-rank} and Section~\ref{sec:models}).
 
@@ -763,7 +776,7 @@ retained sites of each arm.
 In the first 10,000 sites of each arm we measured HDRA missingness across
 all expected calls and disagreement with WGS among called genotypes
 (Figure~\ref{fig:assays}). For joint inference we used all retained sites
-on each arm. Within each method we replaced synthetic counts with measured
+on each arm. Within each method we replaced sequence-derived counts with measured
 HDRA calls for the same targets and markers (Figure~\ref{fig:rice-joint}).
 We scored measured-array predictions for all 50 accessions and rescored
 them for the 41 remaining after we excluded targets whose dosages differed
@@ -1266,7 +1279,7 @@ Arrays & MAF (\%) & Sites & Carriers & \tsls{} & Beagle & \tsls{} & Beagle & \ts
 \begin{table}
 \centering
 \caption{\textbf{Rice accuracy by allele frequency.} Imputation from phased
-synthetic arrays for 50 accessions at hidden sites across each whole arm. NRC is the percentage of exact genotype matches
+sequence-derived arrays for 50 accessions at hidden sites across each whole arm. NRC is the percentage of exact genotype matches
 after excluding calls where prediction and truth are both reference
 homozygotes. Links are pairs of successive heterozygotes in the separate dense
 phasing experiment. Other columns are as in Table~\ref{tab:maf-human}.}
@@ -1301,7 +1314,7 @@ Canadian donors and phased markers, the RMSE difference between programs
 (\tsls{} minus Beagle) was $-0.0014$ (95\% interval $-0.0021$ to
 $-0.0008$). In rice we also compared the two observation sources within
 each program. On 2L, the paired 95\% intervals for the increase in RMSE
-from synthetic to measured calls were 0.0255--0.0308 for \tsls{} and
+from sequence-derived to measured calls were 0.0255--0.0308 for \tsls{} and
 0.0113--0.0138 for Beagle. The corresponding phase comparison had only
 93--237 heterozygote links per arm that were informative under both inputs
 across all 50 accessions.
@@ -1311,7 +1324,8 @@ across all 50 accessions.
 \caption{\textbf{Cost of prediction on whole rice arms.}
 For each batch of 50 diploids, $t$ is elapsed time in seconds divided by
 the number of haplotypes for phased imputation and by the number of diploids
-otherwise. $M$ is peak batch resident set size in GiB.
+otherwise. The last two column groups report joint inference. $M$ is peak
+batch resident set size in GiB.
 Each standalone Beagle task includes donor export.}
 \label{tab:rice-cost}
 \small
@@ -1319,7 +1333,7 @@ Each standalone Beagle task includes donor export.}
 \begin{tabular}{llrrrrrrrr}
 \toprule
 & & \multicolumn{2}{c}{Phased array} & \multicolumn{2}{c}{Dense phasing}
-& \multicolumn{2}{c}{Joint, synthetic} & \multicolumn{2}{c}{Joint, HDRA} \\
+& \multicolumn{2}{c}{Sequence-derived array} & \multicolumn{2}{c}{Measured array} \\
 \cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}
 Arm & Method & $t$ & $M$ & $t$ & $M$ & $t$ & $M$ & $t$ & $M$ \\
 \midrule
@@ -1350,19 +1364,6 @@ Input & Arm & $n$ & \tsls{} & Beagle & \tsls{} & Beagle & RMSE contrast \\
 \end{tabular}%
 }{\placeholder{40mm}{Run make to generate this table}{rice-rows.tex}}
 \end{table}
-
-\begin{figure}
-\centering
-\plotfile[0.55\linewidth]{rice-parameters}
-\caption{\textbf{Matching cost on rice 2L.}
-Within each input, we varied switch probability (NAM map or $r=0.01$)
-and mismatch probability ($\mu=10^{-20}$ or $10^{-8}$). Points and bars
-give the mean and range over $n$ paired queries. Grey labels give the ratio
-of means (\texttt{tsinfer}/\tsls{}). Section~\ref{sec:eval-ancestors}
-explains the query counts. On dense 2L at $\mu=10^{-20}$ the speed ratio was 6 with a constant
-switch probability and 21 with the NAM map.}
-\label{fig:rice-parameters}
-\end{figure}
 
 \begin{figure}
 \centering
@@ -1425,7 +1426,7 @@ diploid-bootstrap intervals. At 100,000 donors, global Hamming error at typed he
 \begin{figure}
 \centering
 \plotfile{rice}
-\caption{\textbf{Imputation from phased synthetic rice arrays.}
+\caption{\textbf{Imputation from phased sequence-derived rice arrays.}
 Bars show cost for 50 accessions per whole arm. Points show hidden-dosage
 agreement with WGS, with 95\% diploid-bootstrap intervals.}
 \label{fig:rice}
@@ -1486,6 +1487,19 @@ panel. In the separate 10,000-donor joint comparison RMSE fell from 0.05870
 to 0.05829 between ranks two and eight. Switch error at typed heterozygotes
 was 0.133\%, 0.128\% and 0.130\% at ranks two, four and eight.}
 \label{fig:phasing-rank}
+\end{figure}
+
+\begin{figure}
+\centering
+\plotfile[0.55\linewidth]{rice-parameters}
+\caption{\textbf{Matching cost on rice 2L.}
+Within each input, we varied switch probability (NAM map or $r=0.01$)
+and mismatch probability ($\mu=10^{-20}$ or $10^{-8}$). Points and bars
+give the mean and range over $n$ paired queries. Grey labels give the ratio
+of means (\texttt{tsinfer}/\tsls{}). Section~\ref{sec:eval-ancestors}
+explains the query counts. On dense 2L at $\mu=10^{-20}$ the speed ratio was 6 with a constant
+switch probability and 21 with the NAM map.}
+\label{fig:rice-parameters}
 \end{figure}
 
 \end{document}

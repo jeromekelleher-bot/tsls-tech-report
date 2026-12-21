@@ -806,3 +806,19 @@ Figures 1 and 2 and the separate Supplementary Data section. With default
 float placement LaTeX puts Figure 1 above the Results heading on page 3.
 Checked the rendered pages and cross-references. All 132 tests passed.
 Local build and review files are in data/figure-source-order/.
+
+### PR 45 review
+
+The figure-order checkpoint is 7deb4ff. The review revision cites all
+twelve supplementary figures in first-mention order and links the rice
+close-donor rescore to Results. The manuscript defines the pruning budget,
+names the copying rules and rank, and uses “sequence-derived array”
+throughout the rice comparisons. Verified the added timing, phase and
+sensitivity statements against the committed measurements.
+
+The prediction plots now check that their fixed scales contain each
+estimate and interval. Three regression cases cover a zero lower bound on
+the log scale and upper bounds outside the log and linear scales. All 135
+tests passed. Checked references and inspected the rebuilt Results, revised
+plots and supplementary tables. No benchmark jobs were launched. Logs and
+audit files are local in data/pr45-review/. Next action is author review.

@@ -1,14 +1,12 @@
 # tsls technical report
 
-The [work plan](PLAN.md) tracks progress on this report about
-[tsls](https://github.com/tskit-dev/tsls). See the [protocol](PROTOCOL.md)
-for experimental choices and [issue log](ISSUES.md) for missing information.
+This repository contains the manuscript, figures, aggregate measurements and
+model proofs for the technical report on [tsls](https://github.com/tskit-dev/tsls).
 
 ## Read and build
 
-[paper.tex](paper.tex) is the design-report outline for the next writing pass.
-The [preceding manuscript](https://github.com/jeromekelleher/tsls-tech-report/blob/c07f7f5d30bb70ec7071fba91318172eae8ba101/paper.tex)
-contains the full experimental descriptions.
+[paper.tex](paper.tex) is the manuscript. Its Evaluation methods section
+describes the data, experimental comparisons and scoring.
 
 For text edits, run `latexmk -pdf paper.tex` with TeX Live (including
 latex-extra). This works from a fresh checkout. Missing generated figures
@@ -55,7 +53,7 @@ about tsls or any other software.
 Use Linux with Python 3.12, a C compiler, GNU time and Java 21.
 Run `uv sync --locked --extra legacy`. Run experiments from the repository
 root. All inputs and raw outputs live under the ignored data/ directory.
-The benchmark versions and evaluation protocol are fixed in PROTOCOL.md.
+The Python dependencies and benchmark revision are pinned in uv.lock.
 
 The starting point for the Canadian panels is the
 [archived simulated chromosome](https://zenodo.org/records/7702392).
@@ -72,24 +70,30 @@ uv run --locked python src/prepare.py --root data/source --output data/canadian
 
 With prepared panels, `make check-canadian` validates the site order,
 mask, sample counts and first ten genotypes across panels. See
-[RICE.md](RICE.md) for separate conversion and inference commands.
-For [historical matching](VITERBI.md) place both supplied sc2ts files in
+[the archived rice preparation instructions][rice] for conversion and inference commands.
+For [historical matching][matching] place both supplied sc2ts files in
 data/sc2ts/. For imputation and phasing obtain
 [Beagle 5.5](https://faculty.washington.edu/browning/beagle/beagle.html)
 build 27Feb25.75f as data/beagle/beagle.jar. The adapter verifies its digest.
 
 ## One design per cohort
 
-Read [PROTOCOL.md](PROTOCOL.md) before scheduling. For new Canadian
-inputs finish [target and million-panel extraction](CANADIAN.md).
+For new Canadian inputs finish [target and million-panel extraction][canada].
 The small preparation files validate extraction only. Use all 50
 diploids for every application. In rice use the 50 paired accessions
 for both WGS-derived observations and measured arrays. Keep both
 excluded sets for the donor-frequency calculation.
 
-Follow [EXPANDED.md](EXPANDED.md) for staging, resuming and scoring.
-Install the [historical release](VITERBI.md) separately, then inspect
-the production schedule with the following command.
+The [archived runner instructions][runners] cover staging, resuming and
+scoring. For comparisons with the released tsinfer matcher, install it
+separately from the project environment. From the repository root, run
+
+```sh
+uv pip install --no-deps --target data/tsinfer051 tsinfer==0.5.1
+export PYTHONPATH="$PWD/data/tsinfer051"
+```
+
+Inspect the production schedule with
 
 ```sh
 uv run --locked --extra legacy python src/schedule.py --dry-run
@@ -118,3 +122,20 @@ We validated all five panel sizes from 10 through 100,000 against the
 [PR 49 tables](https://github.com/jeromekelleher-bot/tsls/blob/43acc70040bc8c944a8ab10a82a81015d7444c6f/verification/chr20/summary.csv).
 Haplotype and dosage RMSE and site-centred squared correlation agreed
 to within 1e-10 for both methods on the two overlapping tasks.
+
+The [pinned checkpoint tables](plot_data/pinned/) include partial batches.
+Each engine row in a matching batch describes the same queries, so count
+paired queries once. The [archived column guide][columns] gives units,
+denominators and timing conventions.
+
+The [cancelled sc2ts experiment](plot_data/sc2ts/) contains 246 paired
+comparisons from 28 completed batches. Its [provenance and file guide][archive]
+documents the archive. The manuscript's replacement experiment uses
+[separate results](plot_data/budgets/).
+
+[rice]: https://github.com/jeromekelleher-bot/tsls-tech-report/blob/074fa59a8138f4fb56e27354007a75dc22ff0ca0/RICE.md
+[matching]: https://github.com/jeromekelleher-bot/tsls-tech-report/blob/074fa59a8138f4fb56e27354007a75dc22ff0ca0/VITERBI.md
+[canada]: https://github.com/jeromekelleher-bot/tsls-tech-report/blob/074fa59a8138f4fb56e27354007a75dc22ff0ca0/CANADIAN.md
+[runners]: https://github.com/jeromekelleher-bot/tsls-tech-report/blob/074fa59a8138f4fb56e27354007a75dc22ff0ca0/EXPANDED.md
+[columns]: https://github.com/jeromekelleher-bot/tsls-tech-report/blob/074fa59a8138f4fb56e27354007a75dc22ff0ca0/plot_data/pinned/README.md
+[archive]: https://github.com/jeromekelleher-bot/tsls-tech-report/blob/074fa59a8138f4fb56e27354007a75dc22ff0ca0/plot_data/sc2ts/README.md

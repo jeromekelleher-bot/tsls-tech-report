@@ -215,7 +215,9 @@ def encode(states):
 def restore(ts, viral):
     """Build the 0.5.1 matcher reference in site coordinates."""
     if _tsinfer is None or importlib.metadata.version("tsinfer") != "0.5.1":
-        raise click.ClickException("Set PYTHONPATH as described in VITERBI.md")
+        raise click.ClickException(
+            "Set PYTHONPATH to the tsinfer 0.5.1 installation (see README.md)"
+        )
     ancestral = np.zeros(ts.num_sites, dtype=np.int8)
     derived = np.ones(ts.num_mutations, dtype=np.int8)
     if viral:

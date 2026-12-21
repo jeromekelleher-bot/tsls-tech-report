@@ -3,8 +3,8 @@
 ## Question
 
 For the design report, lead with the inference problem on an existing ARG,
-the package interface and the shared model. Introduce each workflow before
-using the following empirical questions to assess it.
+the package interface and the inference workflows. Present the empirical
+results next, followed by the shared model and algorithms.
 
 How do time, memory and prediction quality change with reference size,
 and what happens on inferred genealogies with measured array data?
@@ -728,3 +728,9 @@ Figure 1 and defines its own points, ranges and ratios. Section 5.1 gives
 the cross-arm speedup ranges and the denominator for 3R. Rebuilt the
 paper, checked the supplementary pages and references, and ran all 132
 tests. The PDF is on PR 41. Review files are local under data/pr41-supplement*.
+
+Results is now Section 4. Model and algorithms follows as Section 5,
+before Discussion. Verified all four model subsections against the previous
+draft and checked the section transitions and cross-references in the PDF.
+All 132 tests passed. The build log and review pages are local under
+data/pr41-model-move*. Next action is author review on PR 41.

@@ -2,11 +2,7 @@
 \usepackage[margin=28mm]{geometry}
 \usepackage{amsmath,amssymb,graphicx,booktabs}
 \usepackage[font=small,labelfont=bf]{caption}
-\renewcommand{\topfraction}{0.88}
-\renewcommand{\bottomfraction}{0.75}
-\renewcommand{\textfraction}{0.10}
-\renewcommand{\floatpagefraction}{0.68}
-\usepackage{xcolor,placeins}
+\usepackage{xcolor}
 \usepackage[hidelinks]{hyperref}
 
 % Keep captions and labels in the manuscript while figures are in preparation.
@@ -384,7 +380,7 @@ each step. The final tenfold increase in donors took 4.3 times as long.
 Against one million donors, the batch took 73.5 minutes and peaked at
 5.85\,GiB. This comparison holds site count fixed throughout.
 
-\begin{figure}[htbp]
+\begin{figure}
 \centering
 \plotfile{viterbi}
 \caption{\textbf{Scaling properties of the Viterbi algorithm.}
@@ -412,7 +408,7 @@ budget. Beyond that condition, agreement is an empirical result. We timed
 one pass per query. The daily \texttt{sc2ts} procedure may retry a query
 at a looser threshold.
 
-\begin{figure}[htbp]
+\begin{figure}
 \centering
 \plotfile{matching}
 \caption{\textbf{Pruning in single-pass viral matching.}
@@ -447,7 +443,7 @@ the gain. On dense 2L sequence the speedup was sixfold at the constant
 probability of 0.01 and 21-fold with the NAM map at the same mismatch
 probability.
 
-\begin{figure}[htbp]
+\begin{figure}
 \centering
 \plotfile[0.67\linewidth]{rice-matching-draft}
 \caption{\textbf{Matching rice samples to ancestors.}
@@ -468,7 +464,7 @@ queries because \texttt{tsinfer} 0.5.1 was slow and memory hungry, and their
 ranges describe only those completed queries.}
 \label{fig:rice-matching}
 \end{figure}
-\begin{figure}[htbp]
+\begin{figure}
 \centering
 \plotfile[0.55\linewidth]{rice-parameters}
 \caption{\textbf{Effect of the HMM parameters on matching cost for rice 2L.}
@@ -482,7 +478,6 @@ as in Figure~\ref{fig:rice-matching}. Grey labels divide \texttt{tsinfer} by
 Figure~\ref{fig:rice-matching}, each range describes the indicated queries.}
 \label{fig:rice-parameters}
 \end{figure}
-\FloatBarrier
 
 \subsection{Posterior inference for imputation}
 \label{sec:imputation-results}
@@ -496,7 +491,7 @@ from 0.181 to 0.032 for Beagle. At 100,000 donors the paired RMSE difference
 $-0.0008$). The two methods took 103 and 6.6 seconds per haplotype,
 respectively.
 
-\begin{figure}[htbp]
+\begin{figure}
 \centering
 \plotfile{imputation}
 \caption{\textbf{Imputation from phased simulated arrays.}
@@ -520,7 +515,7 @@ panel changed centred $r^2$ by less than 0.002 in every class for either
 method (Figure~\ref{fig:maf}). For the rarest variants the apparent
 difference between methods rests on those few carriers.
 
-\begin{figure}[htbp]
+\begin{figure}
 \centering
 \plotfile[0.44\linewidth]{maf}
 \caption{\textbf{Imputation accuracy by allele frequency on simulated
@@ -545,7 +540,7 @@ achieved $r^2$ above 0.70 (Figure~\ref{fig:rice-maf},
 Table~\ref{tab:maf-rice}). Pooled error thus gives little indication of
 how well either method recovers rare alleles on a particular arm.
 
-\begin{figure}[htbp]
+\begin{figure}
 \centering
 \plotfile{rice}
 \caption{\textbf{Imputation from phased rice arrays.}
@@ -555,7 +550,7 @@ and Beagle covers all retained sites on 2L, 2R, 3L and 3R. \ricepredictionrates{
 Bars show seconds per haplotype and peak memory. Intervals for dosage RMSE and centred $r^2$ use 10,000 paired diploid resamples. All batches ran pinned to distinct cores under concurrent load.}
 \label{fig:rice}
 \end{figure}
-\begin{figure}[htbp]
+\begin{figure}
 \centering
 \plotfile[0.66\linewidth]{rice-maf}
 \caption{\textbf{Rice accuracy by allele frequency.}
@@ -572,7 +567,6 @@ paired diploid resamples. Table~\ref{tab:maf-rice} gives the number of carriers 
 % Reserve the existing number for the model-sensitivity figure in Section 5.4.
 \edef\beforeModelFigure{\arabic{figure}}
 \stepcounter{figure}
-\FloatBarrier
 
 \subsection{Diploid inference for phasing and imputation}
 \label{sec:diploid-results}
@@ -601,7 +595,7 @@ Beagle (Figure~\ref{fig:joint}). Global phase error at typed heterozygotes
 was 26.8\% and 3.9\%, respectively. The batches took 452 seconds per
 diploid for \tsls{} and 20 for Beagle.
 
-\begin{figure}[htbp]
+\begin{figure}
 \centering
 \plotfile{phasing}
 \caption{\textbf{Phasing after removal of all phase labels.}
@@ -625,7 +619,7 @@ at a rare heterozygote had higher disagreement for both methods
 (Figure~\ref{fig:rice-maf}). Dense phasing of a whole arm took
 1,180--1,769 seconds per diploid for \tsls{} and 38--63 for Beagle.
 
-\begin{figure}[htbp]
+\begin{figure}
 \centering
 \plotfile{rice-phasing}
 \caption{\textbf{Dense phasing in rice.}
@@ -654,7 +648,7 @@ ranks two, four and eight, respectively. These estimates lay inside one
 another's bootstrap intervals. The small dosage gain was accompanied by
 little change in local phase agreement.
 
-\begin{figure}[htbp]
+\begin{figure}
 \centering
 \plotfile{joint}
 \caption{\textbf{Joint inference from unphased simulated arrays.}
@@ -668,7 +662,7 @@ hidden counts for the 50 diploids. Shading shows 95\% intervals from
  All batches ran pinned to distinct cores under concurrent load.}
 \label{fig:joint}
 \end{figure}
-\begin{figure}[htbp]
+\begin{figure}
 \centering
 \plotfile{phasing-rank}
 \caption{\textbf{Cost and accuracy of increasing the dense-phasing rank.}
@@ -681,7 +675,6 @@ pinned batch per configuration under concurrent load. Switch error and
 time use logarithmic vertical scales.}
 \label{fig:phasing-rank}
 \end{figure}
-\FloatBarrier
 
 \subsection{Sensitivity to the statistical model}
 \label{sec:models}
@@ -713,7 +706,7 @@ in these intervals at this rate.
 % Present the reserved figure with its interpretation and then resume numbering.
 \edef\afterDiploidFigures{\arabic{figure}}
 \setcounter{figure}{\beforeModelFigure}
-\begin{figure}[htbp]
+\begin{figure}
 \centering
 \plotfile{models}
 \caption{\textbf{Copying model and switch rate.}
@@ -728,7 +721,6 @@ vary by donor count.}
 \label{fig:models}
 \end{figure}
 \setcounter{figure}{\afterDiploidFigures}
-\FloatBarrier
 
 \subsection{Inference from measured crop genotypes}
 \label{sec:crop}
@@ -758,7 +750,7 @@ all four arms (Table~\ref{tab:rice}). Here lower RMSE means closer
 agreement with the supplied WGS dosages. The
 complete WGS genotypes may include calls filled by prior imputation.
 
-\begin{table}[htbp]
+\begin{table}
 \centering
 \caption{\textbf{Joint inference on rice arrays.}
 Each comparison uses 37,870 reference haplotypes. The 50 paired accessions supplied measured HDRA calls on all
@@ -780,7 +772,7 @@ Input & Arm & $n$ & \tsls{} & Beagle & \tsls{} & Beagle & RMSE contrast \\
 \end{tabular}%
 }{\placeholder{40mm}{Run make to generate this table}{rice-rows.tex}}
 \end{table}
-\begin{figure}[htbp]
+\begin{figure}
 \centering
 \plotfile[0.45\linewidth]{rice-joint}
 \caption{\textbf{Loss of accuracy with measured rice arrays.}
@@ -792,7 +784,7 @@ cost of that change. Vertical lines show 95\% intervals from 10,000 diploid
 resamples for each bar alone. We estimated the paired differences quoted in the text from the same resamples. All batches ran pinned to distinct cores under concurrent load.}
 \label{fig:rice-joint}
 \end{figure}
-\begin{figure}[htbp]
+\begin{figure}
 \centering
 \plotfile[0.37\linewidth]{assays}
 \caption{\textbf{Completeness and agreement of measured rice array genotypes.}
@@ -802,7 +794,6 @@ assay calls. Discordance uses called genotypes and ignores phase.
 These are descriptive counts before inference.}
 \label{fig:assays}
 \end{figure}
-\FloatBarrier
 
 \section{Discussion and practical implications}
 
@@ -991,7 +982,7 @@ We excluded reference construction and scoring. For individual
 rice and viral matches we excluded index construction and measured
 traceback memory. Ranges in those figures describe variation across queries.
 
-\clearpage
+\newpage
 \appendix
 \section{Formal results and Lean theorem inventory}
 \label{app:formal}
@@ -1423,7 +1414,6 @@ Total weight of the genotypes & \texttt{Genealogy.conserving\_sum\_genoWeight} \
 \bottomrule
 \end{tabular}
 \end{table}
-\FloatBarrier
 \section{Accuracy by donor allele frequency}
 
 \begin{notes}
@@ -1433,7 +1423,7 @@ contain little information for separating methods. Reference size, task
 and interval are specified in each caption.
 \end{notes}
 
-\begin{table}[htbp]
+\begin{table}
 \centering
 \caption{\textbf{Imputation accuracy by allele frequency on simulated
 chromosome 20.} We supplied or withheld array phase for the same 50 diploids
@@ -1456,7 +1446,7 @@ Arrays & MAF (\%) & Sites & Carriers & \tsls{} & Beagle & \tsls{} & Beagle & \ts
 \end{tabular}%
 }{\placeholder{50mm}{Run make to generate this table}{maf-human-rows.tex}}
 \end{table}
-\begin{table}[htbp]
+\begin{table}
 \centering
 \caption{\textbf{Rice accuracy by allele frequency.} Imputation from phased
 synthetic arrays for 50 accessions at hidden sites across each whole arm. NRC is the percentage of exact genotype matches
@@ -1477,7 +1467,6 @@ Arm & MAF (\%) & Sites & Carriers & \tsls{} & Beagle & \tsls{} & Beagle & \tsls{
 \end{tabular}%
 }{\placeholder{80mm}{Run make to generate this table}{maf-rice-rows.tex}}
 \end{table}
-\FloatBarrier
 \small
 \bibliographystyle{unsrt}
 \bibliography{paper}

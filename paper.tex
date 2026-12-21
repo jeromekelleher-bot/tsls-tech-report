@@ -444,8 +444,7 @@ The small between-method accuracy difference depends on the model
 (Figure~\ref{fig:models}, discussed in Section~\ref{sec:models}).
 \item Which genotypes support the aggregate? Common variants dominate the
 simulated aggregate. The rarest class has few target carriers
-(Figure~\ref{fig:maf}, Table~\ref{tab:maf-human}, Section~\ref{sec:eval-metrics}). The phased and joint panels in that figure
-also use different donor counts. In the estimated rice ARGs, low pooled
+(Figure~\ref{fig:maf}, Table~\ref{tab:maf-human}, Section~\ref{sec:eval-metrics}). At 100,000 donors the two panels differ only in whether target phase is supplied. In the estimated rice ARGs, low pooled
 dosage error coexists with poor correlation at very rare variants.
 Compare the arm summaries in Figure~\ref{fig:rice} with the upper panel
 of Figure~\ref{fig:rice-maf} and the carrier counts in Table~\ref{tab:maf-rice}.
@@ -473,13 +472,10 @@ intervals from 10,000 paired diploid resamples.
 chromosome 20.} Site-centred dosage $r^2$ at hidden sites for the same
 50 French Canadian diploids, using conserving \tsls{} inference
 ($N_e=10\,000$, mismatch 0.0005, rank four for unphased arrays) and Beagle.
-Left, phased arrays with 100,000 reference haplotypes. Right, joint
-inference from unphased arrays with 10,000. Frequencies are those of the
-panel in use, so sites can change class between plots. The panels differ in
-both task and reference size. Vertical lines show 95\% intervals from
-10,000 paired diploid resamples.
-\emph{Note: the right plot will be replaced with results for 100,000
-reference haplotypes when available.}}
+Both panels use the same 100,000 donors, the same array mask and the same
+frequency classes. The left panel supplies marker phase and the right
+panel withholds it. Vertical lines show 95\% intervals from 10,000 paired
+diploid resamples.}
 \label{fig:maf}
 \end{figure}
 \begin{figure}[htbp]
@@ -857,8 +853,8 @@ both missingness and assay disagreement.
 We scored hidden dosage by RMSE and by pooled squared correlation after
 centring predictions and truth separately at each site. We grouped sites
 by donor minor allele frequency within each panel. Figure~\ref{fig:maf}
-compares frequency profiles for phased imputation at 100,000 Canadian
-donors and joint inference at 10,000. Figure~\ref{fig:rice-maf} shows
+compares phased imputation with joint inference on the same 100,000
+Canadian donors. Figure~\ref{fig:rice-maf} shows
 phased imputation and dense phasing on each rice arm. Tables~\ref{tab:maf-human}
 and~\ref{tab:maf-rice} give the corresponding counts and accuracy measures.
 
@@ -1323,8 +1319,8 @@ and interval are specified in each caption.
 \begin{table}
 \centering
 \caption{\textbf{Imputation accuracy by allele frequency on simulated
-chromosome 20.} The same 50 diploids with phased arrays and 100,000
-reference haplotypes, or unphased arrays and 10,000. Minor allele
+chromosome 20.} We supplied or withheld array phase for the same 50 diploids
+with the same 100,000 reference haplotypes. Minor allele
 frequencies (MAF) refer to the reference panel. Carriers are hidden
 genotypes with at least one minor allele. IQS is the imputation quality
 score. Sensitivity is the percentage of carriers called as carriers and

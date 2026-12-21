@@ -242,7 +242,7 @@ in every timing record. Do not mix model stage timings with scaling.
 On 19 December the user asked for results by donor minor allele frequency.
 Plot the existing strata for phased imputation and dense phasing on all
 four rice arms, and for imputation in the largest committed Canadian panel
-of each task (100,000 donors phased, 10,000 joint). Use centred r² and
+of each task (initially 100,000 donors phased, 10,000 joint). Use centred r² and
 switch error, and tabulate carriers and links. Keep the pooled figures.
 Replace the pooled table of ten imputation measures, which common variants
 dominate, with r², IQS and carrier sensitivity by frequency class. Give
@@ -345,3 +345,10 @@ Use within-query-set minima, linearly interpolated quartiles, maxima
 and sample standard deviations across observed query costs. Exclude
 index construction. These summaries describe query variation under
 concurrent load and are distinct from bootstrap intervals for accuracy.
+
+### Matched Canadian frequency comparison on 21 December
+
+Use the completed 100,000-donor phased and rank-four joint rows for both
+sides of Figure 6 and the appendix table. The targets, array mask, donor
+frequencies and hidden sites are identical. This replaces the interim
+10,000-donor joint panel using existing measurements.

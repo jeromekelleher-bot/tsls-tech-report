@@ -880,3 +880,11 @@ prediction cost. Verified the table contents against the preceding commit
 and checked the captions and references in the rebuilt PDF. The suite
 reported 128 passed and seven skipped. Review files are local in
 data/supplementary-tables/. Next action is author review on PR 46.
+
+Supplementary Data now opens with Table S1. The human paired dosage
+contrast appears in Results §4.2, the rice dosage intervals in the Figure 5
+caption, and the shared rice phasing-link counts in Methods §7.9. Tables
+S1 and S2 explain the rare-class denominators. Checked the values against
+the committed results and confirmed first-citation order in the rebuilt
+PDF. The suite reported 128 passed and seven skipped. Local review files
+are in data/supplement-opening/. Next action is author review on PR 46.

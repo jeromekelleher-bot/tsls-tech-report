@@ -614,3 +614,15 @@ The protocol retains the reproducibility details. All 14 figure references
 resolve. Checked the revised PDF on pages 20–22 and ran all 123 Python
 tests. This prose revision used existing measurements. Next action is review
 of the shorter draft on PR 37.
+
+### PR 37 review • 21 December
+
+Revised the evaluation Methods and rice captions to specify model settings,
+paired query prefixes, eligible sites and phase links, timing conditions,
+and the basis for the 41-accession rescore. Rebuilt the tables from the
+committed data and confirmed Table 1 displays four arms at both n=50 and
+n=41. Checked all figure references and the rendered Methods. All 123 tests
+passed. No benchmarks were run. Review logs and page images are local under
+data/pr37-*. Section 5.3 now has an author note for the later account of the
+Canadian rank-two and rank-eight comparisons against rank four. The next
+manuscript pass can fill it from the committed rank-specific results.

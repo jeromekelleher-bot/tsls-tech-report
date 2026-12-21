@@ -5,6 +5,10 @@ of 50 diploids per species. Keep the same order within and across tasks.
 The primary unit of uncertainty is the diploid. A haploid solve uses
 both homologues as two queries from that individual.
 
+The 21 December restructuring uses the existing evaluation to support a
+design report. Posterior path sampling enters the algorithm description
+only. The existing protocol, measurements and held comparisons stand.
+
 ## Inputs and outcomes
 
 | Task | Input per target | Evaluation |

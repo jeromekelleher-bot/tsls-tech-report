@@ -46,8 +46,9 @@ change here and in the protocol before scheduling affected work.
   on the evaluation targets.
 - **Scope:** Viterbi, phased imputation, dense phasing and joint inference.
   Viterbi includes the sc2ts experiment. Threading, placement and
-  stochastic traceback are deferred. Do not schedule, plot or write them
-  back into the report unless the user restores them.
+  stochastic traceback experiments are deferred. For the design report,
+  describe posterior path sampling as a forward–backward operation.
+  Keep threading and placement out of the manuscript.
 - **Before publishing:** check task, cohort identity, donor count, sites,
   map, mask, rank and method against PROTOCOL.md. Compare paired runs
   only at identical intervals. Separate sensitivity results. Keep failed
@@ -136,3 +137,9 @@ confirmed rice posterior retries on separate cores as RAM permits.
 
 For the requested variation summaries use individual matching costs.
 Use existing outputs only. Do not rerun expensive benchmarks for spread.
+
+## 21 December manuscript decision
+
+Use the technical design, inference workflows and their empirical evaluation
+as the structure of paper.tex. Keep this pass in author notes. Preserve the
+original manuscript, evidence, captions, references and formal results.

@@ -217,8 +217,9 @@ On dense rice WGS, mean matching times per query across the four arms were
 for \tsls{} (Figure~\ref{fig:rice-matching}), a speedup of 19.7 to 24.3
 times. The engines agreed in score for all
 400 queries. Mean traceback memory per query was 11.6 to 13.1 times smaller
-with \tsls{}. To limit computation, we report the array comparisons for
-prefixes of the original query order. The prefix length varies by arm and input.
+with \tsls{}. Because \texttt{tsinfer} 0.5.1 was slow and memory hungry,
+some comparisons cover only a prefix of the original query order. The prefix
+length varies by arm and input, and a range over fewer queries is narrower.
 Each ratio uses the same queries for both engines.
 
 \begin{figure}[htbp]
@@ -232,14 +233,13 @@ $d_j$ in Morgans between consecutive sites on the nested association mapping
 Both engines used the same ancestor checkpoint and query order on each
 rice arm.
 Points show means per query on logarithmic scales, with bars from the minimum
-to the maximum over all completed queries. Where no bar is visible the range
-is smaller than the point. Grey labels divide the mean for
-\texttt{tsinfer} by the mean for \tsls{}. Matching time excludes index construction.
-Traceback memory is the allocation reported by the matcher. It leaves
-out the index and the ARG. Filled points show complete comparisons. Open points are
-partial comparisons and average the completed queries. Labels below each arm
-give completed queries relative to the original plan of 1,000 across all
-arms and inputs.}
+to the maximum over the $n$ query haplotypes given below each arm. Where no
+bar is visible the range is smaller than the point. Grey labels divide the
+mean for \texttt{tsinfer} by the mean for \tsls{}. Matching time excludes
+index construction. Traceback memory is the allocation reported by the
+matcher. It leaves out the index and the ARG. Some arms and inputs have fewer
+queries because \texttt{tsinfer} 0.5.1 was slow and memory hungry, and their
+ranges are narrower as a result.}
 \label{fig:rice-matching}
 \end{figure}
 
@@ -263,8 +263,8 @@ interval as in Figure~\ref{fig:rice-matching}, with mean
 $5.9\times10^{-7}$. The constant rate uses 0.01 in every interval.
 Points and bars show the mean and range over queries on logarithmic scales,
 as in Figure~\ref{fig:rice-matching}. Grey labels divide \texttt{tsinfer} by
-\tsls{}. Counts give completed and planned queries. Open points are
-partial comparisons and average the completed queries.}
+\tsls{}. Labels give the number $n$ of query haplotypes. As in
+Figure~\ref{fig:rice-matching}, fewer queries give narrower ranges.}
 \label{fig:rice-parameters}
 \end{figure}
 

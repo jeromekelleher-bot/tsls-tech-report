@@ -162,7 +162,7 @@ arm give completed/planned pairs. Incomplete comparisons use only the
 queries completed by both engines. Matching time excludes reference
 indexing. Memory covers only the allocation for reconstructing one
 query's copying path. Both engines used the same map and mismatch
-probability (Section~\ref{sec:eval-ancestors}).}
+probability (Methods~\S\ref{sec:eval-ancestors}).}
 \label{fig:rice-matching}
 \end{figure}
 
@@ -171,7 +171,9 @@ sequences that best explains an observed haplotype. We use Viterbi
 matching to find this copying path (Section~\ref{sec:viterbi-model}).
 Making this operation more efficient therefore has direct implications
 for the scale at which we can reconstruct genealogies. We compared the new
-matching engine in \tsls{} with that of \texttt{tsinfer}~0.5.1 using estimated rice genealogies. For
+matching engine in \tsls{} with that of \texttt{tsinfer}~0.5.1 by matching
+haplotypes to ancestors in estimated rice genealogies
+(Methods~\S\ref{sec:data} and~\S\ref{sec:eval-ancestors}). For
 haplotypes obtained from whole-genome sequence, \tsls{} was about twenty
 times faster and needed roughly an order of magnitude less memory to
 reconstruct the copying path. The gains were even larger for the
@@ -205,18 +207,21 @@ set size over the entire batch of 100 queries.}
 \end{figure}
 
 The advantage of the new matching engine is additional to that obtained
-through pruning. Even without pruning, \tsls{} was considerably faster
-than the aggressively pruned \texttt{tsinfer} matcher in our single-pass
-viral experiments (Figure~\ref{fig:matching-scale}A). The two stricter
+through pruning. In our single-pass tests on the Viridian ARG
+(Methods~\S\ref{sec:eval-viral}), even unpruned \tsls{} was considerably
+faster than the aggressively pruned \texttt{tsinfer} matcher
+(Figure~\ref{fig:matching-scale}A). The two stricter
 pruning budgets reduced \tsls{} matching times further. All three budgets
 preserved the optimal scores in these experiments (Figure~\ref{fig:matching}).
 We therefore expect substantial benefits from incorporating
 this machinery into both \texttt{tsinfer} and \texttt{sc2ts}.
 
 The ability to match against very large genealogies is important in its
-own right. In the human simulation, we used Viterbi to match 100 haplotypes
-from chromosome~20 against a reference genealogy representing one million
-haplotypes in under 75 minutes, using less than 6\,GiB of peak batch memory
+own right. We tested Viterbi matching on increasingly large reference
+panels from the French Canadian chromosome~20 simulation
+(Methods~\S\ref{sec:data} and~\S\ref{sec:eval-viterbi}). Matching 100 haplotypes
+against a reference genealogy representing one million haplotypes took
+under 75 minutes, using less than 6\,GiB of peak batch memory
 (Figure~\ref{fig:matching-scale}B,C).
 
 \subsection{Imputation and phasing on a known genealogy}
@@ -251,8 +256,9 @@ for dosage RMSE and switch error.}
 
 How well does inference based on a genealogy perform relative to
 established methods that work directly with haplotype panels? We used
-Beagle, a widely used program for imputation and phasing, as a point of
-comparison \cite{impute,phase}. The simulated human data provide
+Beagle, a widely used program for imputation and phasing \cite{impute,phase},
+as a point of comparison for imputation from phased markers
+(Methods~\S\ref{sec:eval-phased}). The simulated human data provide
 a setting in which the genealogy, genotypes and phase are all known.
 As we increased the size of the reference panel, the accuracy of
 imputation improved considerably, with \tsls{} and Beagle following
@@ -263,14 +269,16 @@ chromosomes carries each of the alleles observed on a genotyping array.
 We must therefore infer the phase of the observed genotypes as well as
 predicting the genotypes at unobserved sites. Our diploid inference
 algorithm (Section~\ref{sec:diploid-model}) estimates relative phase
-between neighbouring heterozygotes and dosage at unobserved sites. With a
-reference containing 100,000 haplotypes, removing the phase information
-from the array genotypes made very little difference to the accuracy of
+between neighbouring heterozygotes and dosage at unobserved sites. With
+100,000 haplotypes in the reference, withholding marker phase in the joint
+inference comparison (Methods~\S\ref{sec:eval-diploid}) made very little
+difference to the accuracy of
 imputation for either method (Figures~\ref{fig:human-inference}A,B
 and~\ref{fig:maf}).
 
-The phasing experiments also illustrate an interesting feature of
-inference on an ARG. With 100,000 reference haplotypes in the human
+In the dense phasing experiment we scored phase both between neighbouring
+heterozygotes and across the whole chromosome (Methods~\S\ref{sec:eval-diploid}
+and~\S\ref{sec:eval-metrics}). With 100,000 reference haplotypes in the human
 simulation, both methods were extremely accurate at determining the
 relative phase of neighbouring heterozygous sites, making fewer than
 one switch error per 10,000 pairs. Yet at that reference size \tsls{} was
@@ -295,7 +303,7 @@ conventional haplotype panel. The computations are considerably more
 expensive than those of Beagle, but are feasible on large genealogies:
 joint phasing and imputation using the 100,000-haplotype reference
 averaged about seven and a half minutes per diploid for \tsls{} and
-20 seconds for Beagle. Peak memory for the \tsls{} batch was about
+20 seconds for Beagle in the batch timings (Methods~\S\ref{sec:eval-metrics}). Peak memory for the \tsls{} batch was about
 5\,GiB (Figure~\ref{fig:joint}).
 
 \subsection{Inference with estimated crop genealogies}
@@ -306,7 +314,7 @@ favourable circumstances, because we know the true genealogical
 relationships between the reference haplotypes. To explore the use of
 these methods with real genomic data, we used ARGs representing nearly
 19,000 diploid rice accessions to impute and phase genotypes across
-four chromosome arms.
+four chromosome arms (Methods~\S\ref{sec:data}).
 
 \begin{figure}
 \centering
@@ -322,8 +330,8 @@ on each whole chromosome arm.}
 \end{figure}
 
 We first considered imputation using observations taken directly from
-whole-genome sequence at the positions of genotyping array markers.
-This gives us the sparsity of array data while avoiding disagreements
+whole-genome sequence at the positions of genotyping array markers
+(Methods~\S\ref{sec:eval-phased}). This gives us the sparsity of array data while avoiding disagreements
 between the two genotyping technologies. With phase supplied at these
 markers, \tsls{} used forward--backward inference on each haplotype
 (Section~\ref{sec:forward-backward}). On these data, Beagle's
@@ -335,7 +343,8 @@ between common and rare variants in rice underline the importance of
 considering allele frequency when assessing imputation performance.
 
 For dense sequence genotypes, we used the diploid algorithm
-(Section~\ref{sec:diploid-model}) to infer phase on the rice ARGs.
+(Section~\ref{sec:diploid-model}) to infer phase on the rice ARGs
+and compared it with the supplied phase (Methods~\S\ref{sec:eval-diploid}).
 It gave broadly similar results to Beagle
 (Figures~\ref{fig:rice-inference}B and~\ref{fig:rice-phasing}). Both methods
 disagreed with the supplied phase at about a quarter of neighbouring
@@ -351,7 +360,8 @@ obtained from whole-genome sequence and from a high-density rice
 genotyping array. For joint phasing and imputation, \tsls{} used the same
 diploid algorithm with either source of observations. We could thus compare
 predictions from sequence genotypes at the array positions with predictions
-from the actual array calls, holding the reference ARG, accessions and markers fixed.
+from the actual array calls, holding the reference ARG, accessions and
+markers fixed (Methods~\S\ref{sec:eval-hdra}).
 
 \begin{figure}
 \centering
@@ -404,8 +414,9 @@ choices. Consider, for example, what happens when the ancestor we
 are copying disappears from the genealogy. The conserving and tree-node
 copying rules handle this differently (Section~\ref{sec:copying-model}),
 and the choice can have an appreciable effect on inference. We compared
-the two rules in forward--backward imputation from phased markers
-(Section~\ref{sec:forward-backward}). In the human simulations,
+the two rules by running forward--backward imputation
+(Section~\ref{sec:forward-backward}) on the same phased markers under
+each rule (Methods~\S\ref{sec:eval-models}). In the human simulations,
 changing the copying model sometimes changed imputation accuracy
 by as much as changing between \tsls{} and Beagle (Figure~\ref{fig:models}).
 In the more limited comparison in rice, the two models gave very similar
@@ -417,16 +428,15 @@ statistical benefit of using a genealogy.
 The diploid algorithm also introduces an explicit trade-off between
 computation and the accuracy with which we represent the distribution
 of possible phase assignments. The rank sets how many alternatives we
-retain (Section~\ref{sec:diploid-model}). Increasing it made the human
-phasing computations considerably more expensive, with little observable
-improvement in local phase accuracy in the
-settings evaluated (Figure~\ref{fig:phasing-rank}).
+retain (Section~\ref{sec:diploid-model}). In the human rank comparison
+(Methods~\S\ref{sec:eval-diploid}), increasing the rank made phasing considerably
+more expensive, with little observable improvement in local phase accuracy (Figure~\ref{fig:phasing-rank}).
 
 An important practical observation from Viterbi matching on the rice ARGs
 (Section~\ref{sec:viterbi-model}) is that having fewer observations does
 not necessarily make inference cheaper. The haplotypes masked to array
-markers were more expensive
-to match than their fully observed counterparts. This is consistent
+markers were more expensive to match than their fully observed counterparts
+(Methods~\S\ref{sec:eval-ancestors}). This is consistent
 with the fact that fewer observations provide less information with
 which to rule out competing copying paths. The way we parameterise
 the copying model can also have a substantial effect on computational

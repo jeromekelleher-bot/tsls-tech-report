@@ -838,3 +838,9 @@ protocol records a preference for per-arm scoring in future analyses.
 Rebuilt the manuscript, inspected the Results and caption, and ran all
 135 tests. No predictions were rescored. Review files are local in
 data/centromere-interpretation/. Next action is author review on PR 45.
+
+All four Results subsections now link datasets and analyses to their
+Evaluation methods subsections at first mention, using “(Methods §7.5)”
+for a single reference. Checked all nine Methods destinations in the PDF
+and inspected the rendered Results. All 135 tests passed. Review files
+are local in data/results-methods-refs/. Next action is author review on PR 45.

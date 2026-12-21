@@ -13,17 +13,17 @@ Start with **plot_data/pinned/derived/predictions.csv** for accuracy and cost, *
 
 | Page and plot command | Data available | What to plot |
 |---|---|---|
-| 1 · viterbi | derived/canada_viterbi.csv, six Canadian panels from 10 to 1 million donors | Wall seconds per haplotype, peak MiB, batch solve seconds and parent changes. At 1M the run took 44.09 s per haplotype and peaked at 5,995 MiB. |
+| 1 · viterbi | derived/canada_viterbi.csv, six Canadian panels from 10 to 1 million donors | Wall seconds per haplotype and peak MiB, from 100 donors upwards. At 1M the run took 44.09 s per haplotype and peaked at 5,995 MiB. |
 | 2 · matching | budgets/summary.csv, two engines × four budgets × eight mutation levels × ten queries | Median matching seconds and traceback MiB by budget for both engines, with points shaded by added mutations, ranges over the ten queries and fold improvement labelled. All 64 cells attained 10/10 optimal scores. At 20 mutations unpruned median times were 88.46 s for tsinfer and 2.47 s for tsls. |
 | 3 · rice-matching-draft | derived/rice_matching.csv, 626 of 1,000 paired primary queries | Use analysis=primary. Plot mean seconds and traceback MiB per query for both engines with fold improvement labelled. Bars span the minimum and maximum over all completed queries. Label each arm with the number n of query haplotypes rather than completed/planned. Fewer queries come from slow tsinfer runs and give narrower ranges. Plot the nine 2L sensitivities separately. |
-| 4 · imputation | imputation/ and derived/predictions.csv | Canada, five panels from 10 to 100k. Plot time per haplotype, memory, dosage RMSE and centred r². |
+| 4 · imputation | imputation/ and derived/predictions.csv | Canada, five panels from 10 to 100k. Plot from 100 upwards: time per haplotype, memory, dosage RMSE and centred r². |
 | 5 · maf | imputation/quality.csv and top-level quality.csv | The manuscript uses Canada 100k phased and 10k joint. The pinned data also contain 100k joint. Label any updated comparison explicitly. |
 | 6 · rice | rice/ and derived/predictions.csv | Four matched 100k-site windows in the PDF. All four whole arms are also available. Whole-arm dosage RMSE ranges from 0.0671 to 0.0794 for tsls and 0.0653 to 0.0762 for Beagle. |
 | 7 · rice-maf | rice/quality.csv and rice-phasing/quality.csv | Four arms × four donor frequency bins. Use r² for imputation and switch disagreement for phasing. Include counts of carriers and links. |
-| 8 · models | models/accuracy.csv and paths.csv, plus pinned/models/posterior.csv | Canadian grid of 100, 1k and 10k donors, two transition models and rates 0.1, 0.3, 1, 3 and 10. Plot accuracy against switch odds. Departure mass and parent changes are available separately. |
-| 9 · phasing | phasing/ and derived/predictions.csv | Five Canadian panels through 100k, both methods. Show seconds per diploid, peak memory, switch and Hamming errors. |
+| 8 · models | models/accuracy.csv and paths.csv, plus pinned/models/posterior.csv | Canadian grid of 100, 1k and 10k donors, two transition models and rates 0.1, 0.3, 1, 3 and 10. Plot accuracy against switch odds for 1k and 10k donors. Departure mass and parent changes are available separately. |
+| 9 · phasing | phasing/ and derived/predictions.csv | Five Canadian panels through 100k, both methods. From 100 upwards, show seconds per diploid, peak memory, switch and Hamming errors. |
 | 10 · rice-phasing | rice-phasing/ and derived/predictions.csv | All four 100k-site windows. Whole-arm results for 2L, 3L and 3R. Rice measures agreement with stored phase. |
-| 11 · joint | joint/ and derived/predictions.csv | Five Canadian panels through 100k, both methods. Show seconds per diploid, peak memory, RMSE and centred r². |
+| 11 · joint | joint/ and derived/predictions.csv | Five Canadian panels through 100k, both methods. From 100 upwards, show seconds per diploid, peak memory, RMSE and centred r². |
 | 12 · rice-joint | rice-joint/quality.csv, with paired differences in rice-joint/contrasts.csv and pinned/contrasts.csv | Dosage RMSE for synthetic and measured HDRA inputs. Contrasts are measured minus synthetic, paired by target. All four 100k-site windows and paired whole arms 2L, 3L and 3R. Whole-arm 2R has synthetic results only. In the 100k windows only 3R has shared phase links, just four. Prefer dosage for the main contrast. Leave undefined switch differences blank. |
 | 13 · assays | array_qc.csv | Missingness and discordance in the descriptive 10k-site pilot. Keep separate from prediction accuracy. |
 

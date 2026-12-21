@@ -116,8 +116,6 @@ def scaling(task):
         fields = [
             ("per_target_s", "Seconds / haplotype"),
             ("peak_mib", "Peak memory (MiB)"),
-            ("solve_s", "Matching time (s)"),
-            ("breakpoints", "Parent changes"),
         ]
     else:
         data = list(predictions(task))
@@ -135,7 +133,12 @@ def scaling(task):
                     row[key] = 100 * float(row[key])
         else:
             fields.extend([("rmse", "Dosage RMSE"), ("r2", "Centred dosage $r^2$")])
-    fig, axes = plt.subplots(2, 2, figsize=(7, 5.25), layout="constrained")
+    # Plot reference panels from 100 haplotypes upwards.
+    data = [r for r in data if r["n"] != "10"]
+    nrows = len(fields) // 2
+    fig, axes = plt.subplots(
+        nrows, 2, figsize=(7, 0.5 + 2.375 * nrows), layout="constrained", squeeze=False
+    )
     for ax, (key, label) in zip(axes.flat, fields, strict=True):
         style(ax, label)
         for method, colour in COLOURS.items():
@@ -150,7 +153,7 @@ def scaling(task):
                 colour,
                 "s" if method == "beagle" else "o",
             )
-        if key.endswith("_s") or key == "breakpoints":
+        if key.endswith("_s"):
             ax.set_yscale("log")
             ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:g}"))
             ax.yaxis.set_minor_formatter(NullFormatter())
@@ -775,9 +778,9 @@ def model_sensitivity():
         (r["arm"], r["model"], float(r["rate"])): r for r in load("paths", "models")
     }
     fig, axes = plt.subplots(
-        2, 3, figsize=(9.4, 5.4), sharex="col", layout="constrained"
+        2, 2, figsize=(7.2, 5.4), sharex="col", layout="constrained"
     )
-    for col, arm in enumerate(("100", "1000", "10000")):
+    for col, arm in enumerate(("1000", "10000")):
         axes[0, col].set_title(f"{int(arm):,} donors")
         nominal = paths[arm, "conserving", 1]
         for row, (metric, label) in enumerate(

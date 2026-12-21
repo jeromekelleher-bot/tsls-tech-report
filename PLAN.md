@@ -535,9 +535,8 @@ queue and the 33 Figure 3 holds.
 ### Design-report outline • 21 December
 
 [paper.tex](paper.tex) is the author-note skeleton for narrative review.
-[paper-original.tex](paper-original.tex) is byte-identical to the manuscript
-at upstream c07f7f5. Both build with the existing figures, tables and
-bibliography. Figure 9 keeps its number and appears with Section 5.4,
+The original manuscript is available as `paper.tex` at upstream c07f7f5.
+Figure 9 keeps its number and appears with Section 5.4,
 after the diploid results. Appendix A retains the complete formal statements,
 assumptions and theorem inventory. Appendix B holds the frequency tables.
 

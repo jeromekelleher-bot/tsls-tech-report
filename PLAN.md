@@ -571,3 +571,8 @@ Python suite passed (123 tests with the isolated historical comparator).
 Verified the unchanged inventory and all main-text proposition references
 against the source, and inspected the typeset equations and proof references.
 This manuscript pass used existing results and launched no benchmarks.
+Built the project with Lean 4.36.0 and the pinned Mathlib revision.
+Lean resolved all 47 distinct declarations cited in the proof references.
+Evaluating the four-donor example confirmed that rank four reverses the
+second-link call. The build emitted module-system import warnings in
+ArgLS/Chain.lean. Verification logs are in data/section3-*.log.

@@ -2,7 +2,7 @@
 PYTHON := uv run --locked python
 NAMES := viterbi matching imputation phasing joint assays maf rice-maf matching-scale
 NAMES += $(notdir $(wildcard plot_data/rice*))
-NAMES += phasing-rank models rice-matching-draft rice-parameters
+NAMES += phasing-rank models rice-matching-draft rice-parameters human-inference
 FIGURES := $(addprefix figures/,$(addsuffix .pdf,$(NAMES)))
 .PHONY: figures lean test summarise check-canadian clean
 

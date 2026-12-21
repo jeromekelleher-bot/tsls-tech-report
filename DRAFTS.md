@@ -60,5 +60,5 @@ transcribed from the [archived analysis of the saved phase calls](https://github
 For the within-haplotype rice masking comparison, sum matching seconds in
 pinned/matching.csv on the NAM map at mismatch 1e-20. For each arm and
 engine retain WGS batches with the same query offsets and counts as the
-completed synthetic-array batches. Figure 3 shows all completed queries
+completed synthetic-array batches. The rice matching figure shows all completed queries
 for each input.

@@ -741,11 +741,7 @@ each target's WGS alleles at markers aligned to HDRA by position and
 alleles. The simulation gives known phase. In rice we assessed agreement
 with the supplied WGS genotypes and their SHAPEIT5 phase \cite{shapeit}.
 All 19,035 accessions have complete WGS genotypes, but the files do not
-identify which calls, if any, came from prior imputation. For each rice
-prediction task we also rescored the original predictions on 41 accessions,
-excluding the nine whose dosages differed from a donor's at no more than
-1\% of the markers in the chromosome~2 screen. Table~\ref{tab:rice}
-gives this comparison for measured arrays.
+identify which calls, if any, came from prior imputation.
 
 \subsection{Viterbi scaling on simulated chromosome 20}
 \label{sec:eval-viterbi}
@@ -828,17 +824,14 @@ Canadian panels of 10, 1,000 and 10,000 donors (Section~\ref{sec:diploid-results
 \subsection{Copying-model and switch-rate sensitivity}
 \label{sec:eval-models}
 
-On the same Canadian genealogies we compared conserving and tree-node
-transitions at five switch hazards spanning one tenth to ten times the
-primary rate. We measured dosage accuracy for phased arrays and counted
-mismatches and parent changes along dense Viterbi paths. For the arrays
-we also measured the posterior mass on parents that disappeared between
-sites. Figure~\ref{fig:models} shows the 1,000- and 10,000-donor panels.
-The accompanying accuracy and path tables in \path{plot_data/models}
-also cover 100 donors. We marked the nominal all-node odds for reference.
-On every panel the range of active donor counts was below 1\% of the
-median, our prespecified threshold for measuring all-node accuracy. In rice we held the rate fixed and compared dosage
-predictions under the two copying rules within each arm.
+For Figure~\ref{fig:models} we compared conserving and tree-node
+transitions on the same Canadian genealogies, with 1,000 or 10,000
+donors. We varied the switch hazard across five settings from one tenth to ten times the
+primary rate. At each setting we measured dosage accuracy
+for phased arrays and counted mismatches and parent changes along dense
+Viterbi paths. We calculated the all-node reference odds from the same
+map at the primary rate. In rice we held the rate fixed and compared
+phased imputation under the two copying rules within each arm.
 
 \subsection{Joint inference from measured rice arrays}
 \label{sec:eval-hdra}
@@ -846,7 +839,12 @@ predictions under the two copying rules within each arm.
 In the first 10,000 sites of each arm we measured HDRA missingness across
 all expected calls and disagreement with WGS among called genotypes
 (Figure~\ref{fig:assays}). We also evaluated joint inference from HDRA
-in those intervals (Table~\ref{tab:rice}). For the paired assay comparison
+in those intervals (Table~\ref{tab:rice}). We scored the same predictions
+for all 50 accessions and for the 41 remaining after we excluded targets
+whose dosages differed from a donor's at no more than 1\% of markers in
+the chromosome~2 screen.
+
+For the paired assay comparison
 we instead used the first 100,000 sites per arm. Within each method we
 replaced synthetic counts with measured HDRA calls for the same targets
 and markers (Figure~\ref{fig:rice-joint}). We retained missing calls

@@ -141,5 +141,9 @@ Use existing outputs only. Do not rerun expensive benchmarks for spread.
 ## 21 December manuscript decision
 
 Use the technical design, inference workflows and their empirical evaluation
-as the structure of paper.tex. Keep this pass in author notes. Preserve the
+as the structure of paper.tex. The outline pass uses author notes. Preserve the
 original manuscript, evidence, captions, references and formal results.
+
+The approved prose pass covers Section 3 and Appendix A. Cite the numbered
+model statements from the algorithm that uses them. Keep their hypotheses,
+proof sketches and Lean declaration references together in Appendix A.

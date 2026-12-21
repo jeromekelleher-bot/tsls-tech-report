@@ -215,9 +215,14 @@ Both engines used the same 80 queries, with $k=4$ and $\mu=0.0125$.}
 On dense rice WGS, mean matching times per query across the four arms were
 262.9 to 430.4 seconds for \texttt{tsinfer} 0.5.1 and 12.3 to 21.6 seconds
 for \tsls{} (Figure~\ref{fig:rice-matching}), a speedup of 19.7 to 24.3
-times. The engines agreed in score for all
-400 queries. Mean traceback memory per query was 11.6 to 13.1 times smaller
-with \tsls{}. Because \texttt{tsinfer} 0.5.1 was slow and memory hungry,
+times. Mean traceback memory per query was 11.6 to 13.1 times smaller
+with \tsls{}. The gap was larger for the two array inputs. On masked WGS,
+mean times were 876.7 to 1,916.5 seconds for \texttt{tsinfer} and 21.9 to
+34.1 seconds for \tsls{}, a speedup of 40.1 to 71.7 times. On measured HDRA
+they were 629.1 to 1,536.2 and 17.6 to 29.0 seconds, a speedup of 35.8 to
+53.0 times. Traceback memory was 53.4 to 67.1 and 46.1 to 56.6 times
+smaller, respectively. The engines agreed in score for all 684 completed
+queries. Because \texttt{tsinfer} 0.5.1 was slow and memory hungry,
 some comparisons cover only a prefix of the original query order. The prefix
 length varies by arm and input, and a range over fewer queries is narrower.
 Each ratio uses the same queries for both engines.

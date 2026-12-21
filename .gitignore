@@ -3,7 +3,10 @@
 __pycache__/
 .pytest_cache/
 .ruff_cache/
-/figures/
+/figures/*
+!/figures/*.pdf
+/figures/drafts.pdf
+/figures/threading.pdf
 /paper.aux
 /paper.bbl
 /paper.blg

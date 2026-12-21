@@ -290,7 +290,8 @@ between neighbouring heterozygotes and dosage at unobserved sites. With
 inference comparison (Methods~\S\ref{sec:eval-diploid}) made very little
 difference to the accuracy of
 imputation for either method (Figures~\ref{fig:human-inference}A,B
-and~\ref{fig:maf}).
+and~\ref{fig:maf}). Table~\ref{tab:maf-human} gives dosage accuracy and
+carrier sensitivity by donor allele frequency for both marker-phase conditions.
 
 In the dense phasing experiment we scored phase both between neighbouring
 heterozygotes and across the whole chromosome (Methods~\S\ref{sec:eval-diploid}
@@ -1290,14 +1291,32 @@ Total weight of the genotypes & \texttt{Genealogy.conserving\_sum\_genoWeight} \
 \bottomrule
 \end{tabular}
 \end{table}
-\section{Accuracy by donor allele frequency}
 
-\begin{notes}
-\item Read carrier and link counts alongside each estimate in
-Tables~\ref{tab:maf-human} and~\ref{tab:maf-rice}. The rarest classes
-contain little information for separating methods. Reference size, task
-and interval are specified in each caption.
-\end{notes}
+\begingroup
+\small
+\bibliographystyle{plainnat}
+\bibliography{paper}
+\endgroup
+
+\section*{Supplementary Data}
+\setcounter{figure}{0}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\setcounter{table}{0}
+\renewcommand{\thetable}{S\arabic{table}}
+
+The paired dosage contrasts answer two different questions. With 100,000
+Canadian donors and phased markers, the RMSE difference between programs
+(\tsls{} minus Beagle) was $-0.0014$ (95\% interval $-0.0021$ to
+$-0.0008$). In rice we also compared the two observation sources within
+each program. On 2L, the paired 95\% intervals for the increase in RMSE
+from WGS-derived to measured calls were 0.0255--0.0308 for \tsls{} and
+0.0113--0.0138 for Beagle. The corresponding phase comparison had only
+93--237 heterozygote links per arm that were informative under both inputs
+across all 50 accessions.
+
+Tables~\ref{tab:maf-human} and~\ref{tab:maf-rice} give carrier counts by
+donor allele frequency. Few carriers or informative phasing links in the
+rarest classes limit comparisons between methods.
 
 \begin{table}
 \centering
@@ -1322,6 +1341,7 @@ Arrays & MAF (\%) & Sites & Carriers & \tsls{} & Beagle & \tsls{} & Beagle & \ts
 \end{tabular}%
 }{\placeholder{50mm}{Run make to generate this table}{maf-human-rows.tex}}
 \end{table}
+
 \begin{table}
 \centering
 \caption{\textbf{Rice accuracy by allele frequency.} Imputation from phased
@@ -1342,50 +1362,6 @@ Arm & MAF (\%) & Sites & Carriers & \tsls{} & Beagle & \tsls{} & Beagle & \tsls{
 \input{figures/maf-rice-rows.tex}
 \end{tabular}%
 }{\placeholder{80mm}{Run make to generate this table}{maf-rice-rows.tex}}
-\end{table}
-\begingroup
-\small
-\bibliographystyle{plainnat}
-\bibliography{paper}
-\endgroup
-
-\section*{Supplementary Data}
-\setcounter{figure}{0}
-\renewcommand{\thefigure}{S\arabic{figure}}
-\setcounter{table}{0}
-\renewcommand{\thetable}{S\arabic{table}}
-
-The paired dosage contrasts answer two different questions. With 100,000
-Canadian donors and phased markers, the RMSE difference between programs
-(\tsls{} minus Beagle) was $-0.0014$ (95\% interval $-0.0021$ to
-$-0.0008$). In rice we also compared the two observation sources within
-each program. On 2L, the paired 95\% intervals for the increase in RMSE
-from WGS-derived to measured calls were 0.0255--0.0308 for \tsls{} and
-0.0113--0.0138 for Beagle. The corresponding phase comparison had only
-93--237 heterozygote links per arm that were informative under both inputs
-across all 50 accessions.
-
-\begin{table}
-\centering
-\caption{\textbf{Cost of prediction on whole rice arms.}
-For each batch of 50 diploids, $t$ is elapsed time in seconds divided by
-the number of haplotypes for phased imputation and by the number of diploids
-otherwise. The last two column groups report joint inference. $M$ is peak
-batch resident set size in GiB.
-Each standalone Beagle task includes donor export.}
-\label{tab:rice-cost}
-\small
-\IfFileExists{figures/rice-cost-rows.tex}{%
-\begin{tabular}{llrrrrrrrr}
-\toprule
-& & \multicolumn{2}{c}{Phased array} & \multicolumn{2}{c}{Dense phasing}
-& \multicolumn{2}{c}{WGS-derived array} & \multicolumn{2}{c}{Measured array} \\
-\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}
-Arm & Method & $t$ & $M$ & $t$ & $M$ & $t$ & $M$ & $t$ & $M$ \\
-\midrule
-\input{figures/rice-cost-rows.tex}
-\end{tabular}%
-}{\placeholder{40mm}{Run make to generate this table}{rice-cost-rows.tex}}
 \end{table}
 
 \begin{table}
@@ -1409,6 +1385,29 @@ Input & Arm & $n$ & \tsls{} & Beagle & \tsls{} & Beagle & RMSE contrast \\
 \input{figures/rice-rows.tex}
 \end{tabular}%
 }{\placeholder{40mm}{Run make to generate this table}{rice-rows.tex}}
+\end{table}
+
+\begin{table}
+\centering
+\caption{\textbf{Cost of prediction on whole rice arms.}
+For each batch of 50 diploids, $t$ is elapsed time in seconds divided by
+the number of haplotypes for phased imputation and by the number of diploids
+otherwise. The last two column groups report joint inference. $M$ is peak
+batch resident set size in GiB.
+Each standalone Beagle task includes donor export.}
+\label{tab:rice-cost}
+\small
+\IfFileExists{figures/rice-cost-rows.tex}{%
+\begin{tabular}{llrrrrrrrr}
+\toprule
+& & \multicolumn{2}{c}{Phased array} & \multicolumn{2}{c}{Dense phasing}
+& \multicolumn{2}{c}{WGS-derived array} & \multicolumn{2}{c}{Measured array} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}
+Arm & Method & $t$ & $M$ & $t$ & $M$ & $t$ & $M$ & $t$ & $M$ \\
+\midrule
+\input{figures/rice-cost-rows.tex}
+\end{tabular}%
+}{\placeholder{40mm}{Run make to generate this table}{rice-cost-rows.tex}}
 \end{table}
 
 \begin{figure}

@@ -167,7 +167,8 @@ survey and the 100,000-site copying-rule sensitivity at their measured
 intervals. Report the nine Canadian dense-phasing rank settings separately.
 
 In the LaTeX source, place each figure environment immediately before the
-paragraph that first cites it. Keep supplementary figures in Supplementary Data.
+paragraph that first cites it. Keep supplementary figures and tables in
+Supplementary Data. Number supplementary tables in order of first citation.
 Let the document class place all figures and tables. Use plain
 `\begin{figure}` and `\begin{table}` throughout, without placement options
 or float barriers.

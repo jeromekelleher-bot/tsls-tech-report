@@ -872,3 +872,11 @@ The manuscript now uses natbib author–year citations and an alphabetical
 bibliography. The Canadian dataset entry includes the creator and year
 listed on Zenodo. All 14 cited works resolve in the rebuilt PDF. The suite
 reported 128 passed and seven skipped. Review files are local in data/natbib/.
+
+Moved the two allele-frequency tables from Appendix B to Supplementary Data.
+The first Results citations now run from Table S1 through S4 in order,
+covering human frequency, rice frequency, measured rice arrays and rice
+prediction cost. Verified the table contents against the preceding commit
+and checked the captions and references in the rebuilt PDF. The suite
+reported 128 passed and seven skipped. Review files are local in
+data/supplementary-tables/. Next action is author review on PR 46.

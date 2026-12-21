@@ -349,7 +349,7 @@ concurrent load and are distinct from bootstrap intervals for accuracy.
 ### Matched Canadian frequency comparison on 21 December
 
 Use the completed 100,000-donor phased and rank-four joint rows for both
-sides of the Canadian frequency comparison and its appendix table. The targets, array mask, donor
+sides of the Canadian frequency comparison and its supplementary table. The targets, array mask, donor
 frequencies and hidden sites are identical. This replaces the interim
 10,000-donor joint panel using existing measurements.
 
@@ -374,6 +374,10 @@ the committed measurements, original settings and existing contrasts.
 The author-provided Results revision retains these comparisons. Plot the paired
 rice observation conditions as connected estimates and move the measured-array
 table with its 41-accession rescore to Supplementary Data. No runs change.
+
+The human and rice donor-frequency tables also appear in Supplementary Data.
+Cite each in its corresponding Results comparison and order the supplementary
+tables by first citation.
 
 For future human phasing analyses, prefer reporting accuracy separately
 for each chromosome arm. For per-arm Hamming error, choose the better

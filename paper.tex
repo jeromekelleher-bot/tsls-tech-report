@@ -410,47 +410,43 @@ when a copying parent leaves the tree. The conserving model then draws a new
 parent with weight $1/n_j$, and the tree-node model uses the ordinary switch
 weight $r_j/n_j$. Each such departure therefore costs a path a further
 factor of $r_j$ in the tree-node model. At the nominal rate $r_j$ averages
-$3.4\times10^{-3}$, $3.5\times10^{-4}$ and $3.5\times10^{-5}$ for 100, 1,000
+$3.5\times10^{-4}$ and $3.5\times10^{-5}$ for 1,000
 and 10,000 donors, so this model strongly avoids parents that are
 about to disappear. The models converge as $r_j$ approaches one.
 
 \paragraph{Choice of model.}
 At the nominal rate, the differences in dosage RMSE (conserving minus tree
-nodes) were $-0.00375$, $-0.00424$ and $-0.00198$ for 100, 1,000 and 10,000
-donors, or 2.3\%, 3.7\% and 3.4\% of the tree-node error. Dosage $r^2$ also
+nodes) were $-0.00424$ and $-0.00198$ for 1,000 and 10,000
+donors, or 3.7\% and 3.4\% of the tree-node error. Dosage $r^2$ also
 favoured the conserving model in every allele frequency class. The gap
-narrowed as the rate increased, as expected, and reversed at
-100 donors for the highest rate.
+narrowed as the rate increased, as expected.
 
-At 1,000 and 10,000 donors, these differences are about as large as those
+These differences are about as large as those
 between methods. RMSE was 0.1144 and 0.0588 with tree nodes, 0.1145 and 0.0587 with
 Beagle, and 0.1101 and 0.0568 with the conserving model. The advantage of
 \tsls{} at the nominal rate in Figure~\ref{fig:imputation} thus depends on the
 copying model at these panel sizes, and we cannot attribute it to the use of a
-genealogy alone. At 100 donors both models had lower error than Beagle
-(0.161 and 0.164 against 0.181).
+genealogy alone.
 
 Viterbi paths for the dense haplotypes suggest how the models differ. At the
 nominal rate the tree-node paths had 1.5 to 2.7 times as many mismatches and
 fewer changes of parent, consistent with keeping a longer-lived parent at the
-expense of fit. Only 0.51\% to 0.85\% of parent changes in the conserving
+expense of fit. Only 0.51\% to 0.70\% of parent changes in the conserving
 paths coincided with the previous parent leaving the tree. This describes
 single optimal paths through dense data. It does not measure the posterior
 weight on departing parents given a sparse array, and so does not show that
 departures are unimportant for imputation.
 
 \paragraph{Choice of rate.}
-The nominal rate did not give the lowest RMSE for either model. At 1,000 and
-10,000 donors the error fell at every step up to the highest rate. For the
+The nominal rate did not give the lowest RMSE for either model. At both
+panel sizes the error fell at every step up to the highest rate. For the
 conserving model it was then 2.9\% and 2.8\% below its nominal value, and the
-minimum may lie beyond the grid. At 100 donors the error was lowest at three
-times the nominal rate, and at ten times it was 10\% above the nominal value for
-the conserving model.
+minimum may lie beyond the grid.
 
 The nominal rate may fall too quickly as the panel grows. It is inversely
 proportional to the number of donors, so the expected number of ordinary
-switches per haplotype, $\sum_j r_j$, fell from 418 to 43 to 4.3. The
-conserving Viterbi paths changed parent 708, 291 and 76 times per
+switches per haplotype, $\sum_j r_j$, fell from 43 to 4.3. The
+conserving Viterbi paths changed parent 291 and 76 times per
 haplotype. These counts do not estimate a recombination rate, since
 a switch can also explain a mutation. We also held the mismatch
 probability fixed, and the best switch rate may depend on it.
@@ -464,7 +460,7 @@ probabilities become less extreme even if they are better calibrated.
 \paragraph{Consequences.}
 A comparison of models at the same $r_j$ can mostly reflect the rate. The
 all-node model spreads its switch weight over all $N$ nodes, so at the nominal
-rate its odds are 820, 190 and 51 times lower than those of the tree-node
+rate its odds are 190 and 51 times lower than those of the tree-node
 model (dotted lines). Since the two models are equivalent at equal odds, we
 would expect it to be less accurate here, because the tree-node error was
 still rising as the rate fell to the lowest we tested. We did not measure

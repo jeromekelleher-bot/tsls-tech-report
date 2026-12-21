@@ -7,10 +7,8 @@ for experimental choices and [issue log](ISSUES.md) for missing information.
 ## Read and build
 
 [paper.tex](paper.tex) is the design-report outline for the next writing pass.
-[paper-original.tex](paper-original.tex) preserves the preceding manuscript,
-including its full experimental descriptions. Both use the same figures,
-table rows and bibliography. After `make`, use `latexmk -pdf paper-original.tex`
-from the repository root to read the illustrated original.
+The [preceding manuscript](https://github.com/jeromekelleher/tsls-tech-report/blob/c07f7f5d30bb70ec7071fba91318172eae8ba101/paper.tex)
+contains the full experimental descriptions.
 
 For text edits, run `latexmk -pdf paper.tex` with TeX Live (including
 latex-extra). This works from a fresh checkout. Missing generated figures

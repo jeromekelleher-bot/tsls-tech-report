@@ -336,7 +336,7 @@ def phasing_rank():
 
 RICE_INPUTS = [
     ("wgs", "Whole-genome sequence"),
-    ("masked", "Sequence-derived array"),
+    ("masked", "WGS-derived array"),
     ("hdra", "Measured array"),
 ]
 
@@ -975,7 +975,7 @@ def rice_joint():
                 label="Beagle" if i else "tsls",
             )
         ax.set_xticks(
-            range(2), ["Sequence-\nderived array", "Measured\narray"], fontsize=10
+            range(2), ["WGS-\nderived array", "Measured\narray"], fontsize=10
         )
         ax.set_xlim(-0.3, 1.3)
         set_checked_ylim(ax, 0, 0.12)

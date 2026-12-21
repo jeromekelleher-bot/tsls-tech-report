@@ -144,7 +144,8 @@ Use the technical design, inference workflows and their empirical evaluation
 as the structure of paper.tex. The outline pass uses author notes. Preserve the
 original manuscript, evidence, captions, references and formal results.
 
-The approved prose pass covers Section 3 and Appendix A. Cite the numbered
+Place Model and algorithms immediately after Results. The approved prose
+pass covers Model and algorithms and Appendix A. Cite the numbered
 model statements from the algorithm that uses them. Keep their hypotheses,
 proof sketches and Lean declaration references together in Appendix A.
 
@@ -152,7 +153,7 @@ The approved prose pass also covers Section 7. Describe the experiments in
 the first-person plural, cite their figures in Methods and refer to the
 numbered Methods subsections from Results.
 
-The approved Results draft covers all five Section 5 comparisons. Use the
+The approved Results draft covers all five Results comparisons. Use the
 100,000-donor Canadian panel on both sides of the Canadian frequency comparison and whole-arm rice
 predictions for the primary figures and Table 1. Keep the 10,000-site assay
 survey and the 100,000-site copying-rule sensitivity at their measured

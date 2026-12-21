@@ -114,203 +114,6 @@ for adjacent observed heterozygotes and \verb|result.dosage| for expected
 allele counts. Missing entries stay missing in the phased haplotypes.
 \end{notes}
 
-\section{Model and algorithms}
-
-\subsection{Li and Stephens inference on tree sequences}
-
-For observations at sites $0,\ldots,L$, the weight of a complete copying
-path $z=(z_0,\ldots,z_L)$ is
-\[
- W(z)=s(z_0)e_0(z_0)\prod_{j=1}^L T_j(z_{j-1},z_j)e_j(z_j).
-\]
-In the Li and Stephens model \cite{li} the hidden state specifies the donor
-copied at a site. On a tree sequence we take the active set $S_j$ to be
-the nodes incident to an edge in the tree at site $j$, including ancestral
-nodes. Each $z_j$ belongs to $S_j$. Write $n_j=|S_j|>0$ and let $N$ be the
-total number of reference nodes. The donor allele is the ancestral allele updated by each mutation
-on the path from the root to the donor. At a site with $A_j$ alleles the emission $e_j(v)$
-equals $m_j=1-(A_j-1)\mu_j$ for a match to the allele $a_j(v)$, and
-$\mu_j$ for each alternative. A missing observation has weight $m_j$ for
-every donor. We assume nonnegative emission weights throughout.
-
-For $j>0$, let $C_j(u)=1$ if $u$ is active continuously from site $j-1$
-through site $j$, and zero otherwise. Even a tree containing no observation
-can interrupt copying. For $v\in S_j$, the transition weight is
-\[
- T_j(u,v)=(1-r_j)C_j(u)\mathbf{1}_{u=v}+b_j(u),\qquad 0\le r_j\le1 .
-\]
-The first term continues a copy. The second assigns the same weight to
-each possible destination, including the previous donor when available.
-The three choices in the
-\href{https://github.com/tskit-dev/tsls/blob/c3bcc601dea2d000507b11c117b9190e15c65b78/docs/likelihood_model.md}{model specification}
-differ in the denominator $D_j$ for a fresh draw and in their treatment of
-departure. We take $r_0=0$ and $s(v)=1/D_0$ on $S_0$. Initial and
-transition weights to inactive destinations are zero.
-\begin{center}
-\begin{tabular}{lccc}
-\toprule
-Model & $D_j$ & $b_j(u)$ if $C_j(u)=1$ & $b_j(u)$ if $C_j(u)=0$ \\
-\midrule
-\texttt{all\_nodes} & $N$ & $r_j/N$ & $r_j/N$ \\
-\texttt{tree\_nodes} & $n_j$ & $r_j/n_j$ & $r_j/n_j$ \\
-\texttt{conserving} & $n_j$ & $r_j/n_j$ & $1/n_j$ \\
-\bottomrule
-\end{tabular}
-\end{center}
-In \texttt{all\_nodes} only $n_j$ of the $N$ redraw shares reach active
-donors. The other $N-n_j$ shares are lost.
-Both nonconserving models lose the continuation weight when the donor
-disappears. Normalising $W$ by $Z=\sum_z W(z)>0$ conditions on the
-observations and on survival to the last site. The conserving model
-redistributes the entire weight of a departing donor.
-
-For a persistent donor the weight of staying is $d_j=1-r_j+r_j/D_j$.
-Thus a particular switch has odds $q_j=(r_j/D_j)/d_j$ relative to staying, whereas
-$r_j$ specifies the probability of a redraw, which has many possible
-destinations. At equal sitewise odds and rates below one, \texttt{all\_nodes}
-and \texttt{tree\_nodes} assign proportional weights to all paths. They
-give the same posteriors and maximisers, although $Z$ can differ
-(Propositions~\ref{prop:mass} and~\ref{prop:odds}).
-
-The transition combines a shared contribution from redraws with a term
-inherited from the same donor. Alleles likewise descend through a subtree
-until a mutation changes them. A vector of donor values can therefore be
-stored by recording a value at a subtree root and overriding it only where
-a descendant differs. The algorithms update this representation as the tree
-and observations change.
-
-\subsection{Forward--backward inference}
-
-Let $\alpha_j(v)$ be the total prefix weight through $j$ ending at $v$,
-and $\beta_j(v)$ the weight of all continuations after $j$ given $v$.
-Partitioning the paths by their neighbouring donor gives
-\begin{align*}
- \alpha_0(v)&=s(v)e_0(v), &
- \alpha_j(v)&=e_j(v)\sum_{u\in S_{j-1}}\alpha_{j-1}(u)T_j(u,v),\\
- \beta_L(u)&=1, &
- \beta_j(u)&=\sum_{v\in S_{j+1}}T_{j+1}(u,v)e_{j+1}(v)\beta_{j+1}(v).
-\end{align*}
-Every prefix ending at $v$ can be joined to every continuation there.
-Hence the node posterior is $\alpha_j(v)\beta_j(v)/Z$, where
-$Z=\sum_v\alpha_j(v)\beta_j(v)$. Common rescalings of the vectors cancel
-in this ratio when its denominator is computed from the same vectors.
-Summing over the donors carrying allele 1 gives the biallelic imputation
-probability
-\[
- p_j=\frac{\sum_{v\in S_j}\mathbf{1}_{a_j(v)=1}\alpha_j(v)\beta_j(v)}
-                {\sum_{v\in S_j}\alpha_j(v)\beta_j(v)} .
-\]
-The allele solver uses subtree sums and replays blocks of sites to recover
-these marginals. For two independently copying homologues with separately
-phased observations, the two path weights multiply. Their allele indicators
-are conditionally independent Bernoulli variables with probabilities $p,p'$.
-The probabilities of zero, one and two copies are $(1-p)(1-p')$,
-$p(1-p')+(1-p)p'$ and $pp'$, giving expected dosage $p+p'$.
-
-To sample a joint path, draw $z_L$ in proportion to $\alpha_L$. Once
-$z_{j+1}=v$ is drawn, the sampled suffix contributes the same factor for
-every predecessor. Draw $z_j=u$ in proportion to $\alpha_j(u)T_{j+1}(u,v)$.
-These conditionals sample $W(z)/Z$ (Proposition~\ref{prop:marginal}).
-A positive missing emission similarly cancels from any posterior, but its
-donor still connects two transitions. Removing the site requires composing
-those transitions and checking persistence (Proposition~\ref{prop:remove}).
-
-\subsection{Viterbi matching}
-
-Replacing the forward sum by a maximum gives the best prefix score
-$V_0(v)=s(v)e_0(v)$ and
-\[
- V_j(v)=e_j(v)\max_{u\in S_{j-1}}V_{j-1}(u)T_j(u,v).
-\]
-Choose a maximising final donor and successively take a predecessor that
-attained each maximum. Every such traceback maximises $W$.
-Ties can yield different donors or different breakpoint positions. Under
-constant odds a breakpoint can pass an equally well matched site when the
-two flanking stays are feasible (Propositions~\ref{prop:trace}
-and~\ref{prop:cost}).
-
-For a relative pruning threshold $\theta\ge0$, first compute the new scores
-from the retained predecessor scores. Leave every score at least $\theta$
-times the new maximum unchanged. Scores below the cutoff can be set to
-zero, reducing the number of distinct values carried forward. Suppose $A_j\mu_j\le1$ at every site. The
-ideal prefix weight $I_j=D_0^{-1}\prod_{h=0}^j m_h\prod_{h=1}^j d_h$
-takes the match and persistent-stay factors at every step, even if no
-single path can attain them. A path's weight relative to $I_j$ can only decrease
-on extension. If any complete path weighs at least $\theta I_L$, pruning
-preserves an optimal traceback in exact arithmetic. A return to the same
-donor after it disappears requires a redraw, so it counts as a switch even
-when the two recorded donor IDs agree. Proposition~\ref{prop:prune}
-derives the certificate and Corollary~\ref{prop:budget} gives its
-mismatch-budget form.
-
-\subsection{Diploid inference}\label{sec:diploid-model}
-
-For a biallelic unphased genotype let $F_j(u,v)$ be the prefix weight of
-the ordered donor pair. Independent copying gives the exact recursion
-\[
- F_0(u,v)=s(u)s(v)E_0(u,v),\qquad
- F_j(u,v)=E_j(u,v)[T_j^{\mathsf T}F_{j-1}T_j]_{uv}.
-\]
-Write $e_{j,a}(u)$ for the haploid emission of allele $a$. A homozygote
-$aa$ gives $E_j(u,v)=e_{j,a}(u)e_{j,a}(v)$, and a missing genotype gives
-$m_j^2$. At a heterozygote the emission is a sum,
-\[
- E_j(u,v)=e_{j,0}(u)e_{j,1}(v)+e_{j,1}(u)e_{j,0}(v).
-\]
-Each assignment individually factors, but summing over the unknown
-assignment makes the donor states dependent in general. Distributing these sums
-through the recursion gives
-\[
- F_j(u,v)=\sum_{\phi}\alpha^{(1,\phi)}_j(u)\,\alpha^{(2,\phi)}_j(v),
-\]
-where $\phi$ chooses the assignment at each observed heterozygote through
-$j$. Each factor is the haploid forward vector for the observations
-assigned by $\phi$ to that homologue.
-
-At every observed heterozygote the pass assigns the observed 0 allele to
-the first homologue and the 1 allele to the second. At the first
-heterozygote, exchangeability gives both assignments the same weight, so
-the pass doubles the weight of the retained assignment. At each later
-heterozygote, before applying the two emissions, it takes each history
-both in its current order and with the homologues exchanged. The two
-branches record whether the homologue assigned 0 at the last heterozygote
-processed is assigned 0 or 1 here. Thus the nearest heterozygote in
-the direction of the pass fixes the labels in $M$. Averaging $M$ and
-$M^{\mathsf T}$ recovers the symmetric ordered-pair matrix. With $h\ge1$
-heterozygotes the $2^{h-1}$ products contain $2^h n_j$ donor-vector
-entries before tree compression. A dense pair matrix has $n_j^2$ entries.
-
-The rank cap $R$ limits each pass to a mixture
-$M=\sum_k w_k p_k q_k^{\mathsf T}$ of at most $R$ products of donor
-distributions. On overflow, merge every adjacent pair of histories,
-halving the list. The two histories in each pair differ only in the
-oldest retained phase choice. Average each homologue's distribution with
-the component masses as weights, then take their product. The two
-marginals survive, while their dependence on the shared choice is lost.
-For $R=2^b$ no merge is needed through $b+1$ observed heterozygotes in
-that direction. At a cut after $j$, the forward count includes $j$ and
-the backward count covers $j+1,\ldots,L$
-(Propositions~\ref{prop:rank} and~\ref{prop:merge}).
-
-Let $M,B$ be the anchored matrices at that cut. A merge sums backward
-weights only over active donors. A nonzero weight on an inactive donor
-would change the merge even though no positive-weight path visits that
-donor at this site. The two label alignments give combined weights
-$H_{uv}=M_{uv}(B_{uv}+B_{vu})$. Summing $H_{uv}$ over
-pairs with $a_j(u)+a_j(v)=g$ and dividing by its sum over all pairs
-estimates the copied genotype probability $P_j(g)$. Hidden dosage is
-the posterior mean $P_j(1)+2P_j(2)$. At observed sites \tsls{}
-returns the supplied genotype. If $j$ and the next observed heterozygote
-anchor the two passes, $M_{uv}B_{uv}$ assigns their observed 0 alleles
-to the same homologue. The estimated probability of that orientation
-is $\sum_{uv}M_{uv}B_{uv}/\sum_{uv}H_{uv}$. Both estimates are
-exact when both directional counts satisfy the cap condition and the total
-weight is positive. With exact link probabilities, changing orientation
-below one half minimises the expected number of switch errors
-(Proposition~\ref{prop:decode}). After merging, the bound in
-Proposition~\ref{prop:loss} concerns error averaged over genotype sequences
-at a fixed site. All guarantees here concern the model in exact arithmetic.
-
 \section{Usage guidance}
 
 \begin{notes}
@@ -556,7 +359,7 @@ chromosome-wide orientation for each diploid. Shading gives 95\%
 diploid-bootstrap intervals for switch error.}
 \label{fig:phasing}
 \end{figure}
-% Reserve the existing number for the model-sensitivity figure in Section 5.4.
+% Reserve the existing number for the model-sensitivity figure.
 \edef\beforeModelFigure{\arabic{figure}}
 \stepcounter{figure}
 
@@ -722,6 +525,203 @@ Missingness uses all expected calls across 50 accessions. Discordance
 with WGS uses called genotypes.}
 \label{fig:assays}
 \end{figure}
+
+\section{Model and algorithms}
+
+\subsection{Li and Stephens inference on tree sequences}
+
+For observations at sites $0,\ldots,L$, the weight of a complete copying
+path $z=(z_0,\ldots,z_L)$ is
+\[
+ W(z)=s(z_0)e_0(z_0)\prod_{j=1}^L T_j(z_{j-1},z_j)e_j(z_j).
+\]
+In the Li and Stephens model \cite{li} the hidden state specifies the donor
+copied at a site. On a tree sequence we take the active set $S_j$ to be
+the nodes incident to an edge in the tree at site $j$, including ancestral
+nodes. Each $z_j$ belongs to $S_j$. Write $n_j=|S_j|>0$ and let $N$ be the
+total number of reference nodes. The donor allele is the ancestral allele updated by each mutation
+on the path from the root to the donor. At a site with $A_j$ alleles the emission $e_j(v)$
+equals $m_j=1-(A_j-1)\mu_j$ for a match to the allele $a_j(v)$, and
+$\mu_j$ for each alternative. A missing observation has weight $m_j$ for
+every donor. We assume nonnegative emission weights throughout.
+
+For $j>0$, let $C_j(u)=1$ if $u$ is active continuously from site $j-1$
+through site $j$, and zero otherwise. Even a tree containing no observation
+can interrupt copying. For $v\in S_j$, the transition weight is
+\[
+ T_j(u,v)=(1-r_j)C_j(u)\mathbf{1}_{u=v}+b_j(u),\qquad 0\le r_j\le1 .
+\]
+The first term continues a copy. The second assigns the same weight to
+each possible destination, including the previous donor when available.
+The three choices in the
+\href{https://github.com/tskit-dev/tsls/blob/c3bcc601dea2d000507b11c117b9190e15c65b78/docs/likelihood_model.md}{model specification}
+differ in the denominator $D_j$ for a fresh draw and in their treatment of
+departure. We take $r_0=0$ and $s(v)=1/D_0$ on $S_0$. Initial and
+transition weights to inactive destinations are zero.
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+Model & $D_j$ & $b_j(u)$ if $C_j(u)=1$ & $b_j(u)$ if $C_j(u)=0$ \\
+\midrule
+\texttt{all\_nodes} & $N$ & $r_j/N$ & $r_j/N$ \\
+\texttt{tree\_nodes} & $n_j$ & $r_j/n_j$ & $r_j/n_j$ \\
+\texttt{conserving} & $n_j$ & $r_j/n_j$ & $1/n_j$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+In \texttt{all\_nodes} only $n_j$ of the $N$ redraw shares reach active
+donors. The other $N-n_j$ shares are lost.
+Both nonconserving models lose the continuation weight when the donor
+disappears. Normalising $W$ by $Z=\sum_z W(z)>0$ conditions on the
+observations and on survival to the last site. The conserving model
+redistributes the entire weight of a departing donor.
+
+For a persistent donor the weight of staying is $d_j=1-r_j+r_j/D_j$.
+Thus a particular switch has odds $q_j=(r_j/D_j)/d_j$ relative to staying, whereas
+$r_j$ specifies the probability of a redraw, which has many possible
+destinations. At equal sitewise odds and rates below one, \texttt{all\_nodes}
+and \texttt{tree\_nodes} assign proportional weights to all paths. They
+give the same posteriors and maximisers, although $Z$ can differ
+(Propositions~\ref{prop:mass} and~\ref{prop:odds}).
+
+The transition combines a shared contribution from redraws with a term
+inherited from the same donor. Alleles likewise descend through a subtree
+until a mutation changes them. A vector of donor values can therefore be
+stored by recording a value at a subtree root and overriding it only where
+a descendant differs. The algorithms update this representation as the tree
+and observations change.
+
+\subsection{Forward--backward inference}
+
+Let $\alpha_j(v)$ be the total prefix weight through $j$ ending at $v$,
+and $\beta_j(v)$ the weight of all continuations after $j$ given $v$.
+Partitioning the paths by their neighbouring donor gives
+\begin{align*}
+ \alpha_0(v)&=s(v)e_0(v), &
+ \alpha_j(v)&=e_j(v)\sum_{u\in S_{j-1}}\alpha_{j-1}(u)T_j(u,v),\\
+ \beta_L(u)&=1, &
+ \beta_j(u)&=\sum_{v\in S_{j+1}}T_{j+1}(u,v)e_{j+1}(v)\beta_{j+1}(v).
+\end{align*}
+Every prefix ending at $v$ can be joined to every continuation there.
+Hence the node posterior is $\alpha_j(v)\beta_j(v)/Z$, where
+$Z=\sum_v\alpha_j(v)\beta_j(v)$. Common rescalings of the vectors cancel
+in this ratio when its denominator is computed from the same vectors.
+Summing over the donors carrying allele 1 gives the biallelic imputation
+probability
+\[
+ p_j=\frac{\sum_{v\in S_j}\mathbf{1}_{a_j(v)=1}\alpha_j(v)\beta_j(v)}
+                {\sum_{v\in S_j}\alpha_j(v)\beta_j(v)} .
+\]
+The allele solver uses subtree sums and replays blocks of sites to recover
+these marginals. For two independently copying homologues with separately
+phased observations, the two path weights multiply. Their allele indicators
+are conditionally independent Bernoulli variables with probabilities $p,p'$.
+The probabilities of zero, one and two copies are $(1-p)(1-p')$,
+$p(1-p')+(1-p)p'$ and $pp'$, giving expected dosage $p+p'$.
+
+To sample a joint path, draw $z_L$ in proportion to $\alpha_L$. Once
+$z_{j+1}=v$ is drawn, the sampled suffix contributes the same factor for
+every predecessor. Draw $z_j=u$ in proportion to $\alpha_j(u)T_{j+1}(u,v)$.
+These conditionals sample $W(z)/Z$ (Proposition~\ref{prop:marginal}).
+A positive missing emission similarly cancels from any posterior, but its
+donor still connects two transitions. Removing the site requires composing
+those transitions and checking persistence (Proposition~\ref{prop:remove}).
+
+\subsection{Viterbi matching}
+
+Replacing the forward sum by a maximum gives the best prefix score
+$V_0(v)=s(v)e_0(v)$ and
+\[
+ V_j(v)=e_j(v)\max_{u\in S_{j-1}}V_{j-1}(u)T_j(u,v).
+\]
+Choose a maximising final donor and successively take a predecessor that
+attained each maximum. Every such traceback maximises $W$.
+Ties can yield different donors or different breakpoint positions. Under
+constant odds a breakpoint can pass an equally well matched site when the
+two flanking stays are feasible (Propositions~\ref{prop:trace}
+and~\ref{prop:cost}).
+
+For a relative pruning threshold $\theta\ge0$, first compute the new scores
+from the retained predecessor scores. Leave every score at least $\theta$
+times the new maximum unchanged. Scores below the cutoff can be set to
+zero, reducing the number of distinct values carried forward. Suppose $A_j\mu_j\le1$ at every site. The
+ideal prefix weight $I_j=D_0^{-1}\prod_{h=0}^j m_h\prod_{h=1}^j d_h$
+takes the match and persistent-stay factors at every step, even if no
+single path can attain them. A path's weight relative to $I_j$ can only decrease
+on extension. If any complete path weighs at least $\theta I_L$, pruning
+preserves an optimal traceback in exact arithmetic. A return to the same
+donor after it disappears requires a redraw, so it counts as a switch even
+when the two recorded donor IDs agree. Proposition~\ref{prop:prune}
+derives the certificate and Corollary~\ref{prop:budget} gives its
+mismatch-budget form.
+
+\subsection{Diploid inference}\label{sec:diploid-model}
+
+For a biallelic unphased genotype let $F_j(u,v)$ be the prefix weight of
+the ordered donor pair. Independent copying gives the exact recursion
+\[
+ F_0(u,v)=s(u)s(v)E_0(u,v),\qquad
+ F_j(u,v)=E_j(u,v)[T_j^{\mathsf T}F_{j-1}T_j]_{uv}.
+\]
+Write $e_{j,a}(u)$ for the haploid emission of allele $a$. A homozygote
+$aa$ gives $E_j(u,v)=e_{j,a}(u)e_{j,a}(v)$, and a missing genotype gives
+$m_j^2$. At a heterozygote the emission is a sum,
+\[
+ E_j(u,v)=e_{j,0}(u)e_{j,1}(v)+e_{j,1}(u)e_{j,0}(v).
+\]
+Each assignment individually factors, but summing over the unknown
+assignment makes the donor states dependent in general. Distributing these sums
+through the recursion gives
+\[
+ F_j(u,v)=\sum_{\phi}\alpha^{(1,\phi)}_j(u)\,\alpha^{(2,\phi)}_j(v),
+\]
+where $\phi$ chooses the assignment at each observed heterozygote through
+$j$. Each factor is the haploid forward vector for the observations
+assigned by $\phi$ to that homologue.
+
+At every observed heterozygote the pass assigns the observed 0 allele to
+the first homologue and the 1 allele to the second. At the first
+heterozygote, exchangeability gives both assignments the same weight, so
+the pass doubles the weight of the retained assignment. At each later
+heterozygote, before applying the two emissions, it takes each history
+both in its current order and with the homologues exchanged. The two
+branches record whether the homologue assigned 0 at the last heterozygote
+processed is assigned 0 or 1 here. Thus the nearest heterozygote in
+the direction of the pass fixes the labels in $M$. Averaging $M$ and
+$M^{\mathsf T}$ recovers the symmetric ordered-pair matrix. With $h\ge1$
+heterozygotes the $2^{h-1}$ products contain $2^h n_j$ donor-vector
+entries before tree compression. A dense pair matrix has $n_j^2$ entries.
+
+The rank cap $R$ limits each pass to a mixture
+$M=\sum_k w_k p_k q_k^{\mathsf T}$ of at most $R$ products of donor
+distributions. On overflow, merge every adjacent pair of histories,
+halving the list. The two histories in each pair differ only in the
+oldest retained phase choice. Average each homologue's distribution with
+the component masses as weights, then take their product. The two
+marginals survive, while their dependence on the shared choice is lost.
+For $R=2^b$ no merge is needed through $b+1$ observed heterozygotes in
+that direction. At a cut after $j$, the forward count includes $j$ and
+the backward count covers $j+1,\ldots,L$
+(Propositions~\ref{prop:rank} and~\ref{prop:merge}).
+
+Let $M,B$ be the anchored matrices at that cut. A merge sums backward
+weights only over active donors. A nonzero weight on an inactive donor
+would change the merge even though no positive-weight path visits that
+donor at this site. The two label alignments give combined weights
+$H_{uv}=M_{uv}(B_{uv}+B_{vu})$. Summing $H_{uv}$ over
+pairs with $a_j(u)+a_j(v)=g$ and dividing by its sum over all pairs
+estimates the copied genotype probability $P_j(g)$. Hidden dosage is
+the posterior mean $P_j(1)+2P_j(2)$. At observed sites \tsls{}
+returns the supplied genotype. If $j$ and the next observed heterozygote
+anchor the two passes, $M_{uv}B_{uv}$ assigns their observed 0 alleles
+to the same homologue. The estimated probability of that orientation
+is $\sum_{uv}M_{uv}B_{uv}/\sum_{uv}H_{uv}$. Both estimates are
+exact when both directional counts satisfy the cap condition and the total
+weight is positive. With exact link probabilities, changing orientation
+below one half minimises the expected number of switch errors
+(Proposition~\ref{prop:decode}). After merging, the bound in
+Proposition~\ref{prop:loss} concerns error averaged over genotype sequences
+at a fixed site. All guarantees here concern the model in exact arithmetic.
 
 \section{Discussion and practical implications}
 

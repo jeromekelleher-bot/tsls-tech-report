@@ -346,9 +346,27 @@ whole of 2L, replacing synthetic counts by HDRA calls raised \tsls{}
 hidden-dosage RMSE by 0.0282 (Section~\ref{sec:crop}).
 \end{notes}
 
+\begin{samepage}
 \section{Results}
 
+We matched 100 simulated Canadian haplotypes against one million donors
+in 73.5 minutes with Viterbi and found that pruning sped up both matchers
+on viral queries (Section~\ref{sec:matching-results}).
+For imputation from phased arrays, larger Canadian panels improved dosage
+accuracy, while pooled accuracy in rice concealed poorer predictions at
+rare variants (Section~\ref{sec:imputation-results}). When we inferred
+phase, \tsls{} made few local switch errors on the largest Canadian panel,
+yet a gap in the genealogy left the relative phase of the two chromosome
+arms undetermined (Section~\ref{sec:diploid-results}). Increasing the
+switch rate reduced imputation error on both Canadian panels shown, while
+changing the copying rule at a fixed rate had little effect in the rice
+windows (Section~\ref{sec:models}). Finally, replacing synthetic rice
+genotypes with measured array calls reduced dosage agreement with WGS
+for both methods on all four arms (Section~\ref{sec:crop}).\par
+\end{samepage}
+
 \subsection{Computational performance of matching}
+\label{sec:matching-results}
 
 We increased the Canadian reference panel while matching the same 100
 dense chromosome~20 haplotypes at the same sites (Figure~\ref{fig:viterbi},
@@ -454,6 +472,7 @@ Figure~\ref{fig:rice-matching}, each range describes the indicated queries.}
 \FloatBarrier
 
 \subsection{Posterior inference for imputation}
+\label{sec:imputation-results}
 
 We first supplied the phase at each array marker and asked how accurately
 we could recover hidden diploid dosage as the Canadian reference grew

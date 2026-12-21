@@ -686,3 +686,10 @@ plots. All 132 tests passed and the reference and layout checks passed.
 The review PDF and updated rice plot are on the preview-results-21dec
 branch. The audit logs and page renderings remain local under data/pr41-*.
 No benchmark jobs were launched. Next action is review of the revised PR.
+
+### Results roadmap • 21 December
+
+PR 41 opens Section 5 with a paragraph linking the five comparisons to
+their main findings. Checked all five references and the rendered opening
+on page 6. The full suite passed (132 tests). The build log and review
+page are local under data/pr41-roadmap*. Next action is author review.

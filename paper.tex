@@ -3,6 +3,7 @@
 \usepackage{amsmath,amssymb,graphicx,booktabs}
 \usepackage[font=small,labelfont=bf]{caption}
 \usepackage{xcolor}
+\usepackage[round,authoryear]{natbib}
 \usepackage[hidelinks]{hyperref}
 
 % Keep captions and labels in the manuscript while figures are in preparation.
@@ -55,19 +56,19 @@ whole-genome sequence (WGS).
 
 \section{Introduction}
 
-The Li and Stephens model provides a statistical framework for describing a
-genome as a mosaic of sequences from a reference panel~\cite{li}. This idea underlies
-widely used methods for genotype imputation~\cite{impute} and phasing~\cite{phase}. Rather than
+The model of \citet{li} provides a statistical framework for describing a
+genome as a mosaic of sequences from a reference panel. This idea underlies
+widely used methods for genotype imputation~\citep{impute} and phasing~\citep{phase}. Rather than
 identifying a single best mosaic, we can average over possible copying paths to
 predict unobserved alleles and infer haplotypes.
 
 An ancestral recombination graph (ARG) provides a different representation of a
 reference panel, describing the changing genealogical relationships among
-genomes along a chromosome~\cite{lewanski2024era}. In addition to the observed haplotypes, an ARG
+genomes along a chromosome~\citep{lewanski2024era}. In addition to the observed haplotypes, an ARG
 provides sequences ancestral to them, and its representation as a tree sequence
-allows us to exploit shared ancestry in the computation~\cite{wong2024general,jeffery2026tskit}. Matching observed
+allows us to exploit shared ancestry in the computation~\citep{wong2024general,jeffery2026tskit}. Matching observed
 haplotypes to ancestral sequences is a fundamental operation in ARG inference
-using tsinfer~\cite{tsinfer} and sc2ts~\cite{sc2ts}.
+using tsinfer~\citep{tsinfer} and sc2ts~\citep{sc2ts}.
 
 Here we describe tsls, a standalone implementation of Li and Stephens inference
 on tree sequences. By separating the inference engine from the process of
@@ -198,7 +199,7 @@ completed pair (Figure~\ref{fig:rice-matching}).
 
 A rather different application of matching arises in \texttt{sc2ts}, which
 incrementally builds an ARG for SARS-CoV-2 as new genome sequences become
-available \cite{sc2ts}. New sequences
+available \citep{sc2ts}. New sequences
 often differ very little from genomes already represented in the ARG.
 We can exploit this by abandoning poorly scoring copying paths early
 in the search, a process known as pruning. The pruning budget sets how
@@ -271,7 +272,7 @@ for dosage RMSE and switch error.}
 
 How well does inference based on a genealogy perform relative to
 established methods that work directly with haplotype panels? We used
-Beagle, a widely used program for imputation and phasing \cite{impute,phase},
+Beagle, a widely used program for imputation and phasing \citep{impute,phase},
 as a point of comparison for imputation from phased markers
 (Methods~\S\ref{sec:eval-phased}). The simulated human data provides
 a setting in which the genealogy, genotypes and phase are all known.
@@ -468,7 +469,7 @@ path $z=(z_0,\ldots,z_L)$ is
 \[
  W(z)=s(z_0)e_0(z_0)\prod_{j=1}^L T_j(z_{j-1},z_j)e_j(z_j).
 \]
-In the Li and Stephens model \cite{li} the hidden state specifies the donor
+In the model of \citet{li}, the hidden state specifies the donor
 copied at a site. On a tree sequence we take the active set $S_j$ to be
 the nodes incident to an edge in the tree at site $j$, including ancestral
 nodes. Each $z_j$ belongs to $S_j$. Write $n_j=|S_j|>0$ and let $N$ be the
@@ -701,7 +702,7 @@ sensitivity (Table~\ref{tab:rice}).
 
 We held out 50 diploids from the published French Canadian chromosome~20
 simulation and varied the size of the reference by taking successively
-larger donor panels, each containing the previous one \cite{canada}.
+larger donor panels, each containing the previous one \citep{canada}.
 We retained the same 123,285 biallelic sites at every panel size. These sites
 segregated in the smallest panel of ten haplotypes, which favours common
 variants. For array experiments we exposed 24,805 markers and used the
@@ -709,14 +710,14 @@ remaining 98,480 sites to assess imputation.
 
 On the left and right arms of rice chromosomes~2 and~3 we used the same
 50 accessions with both whole-genome sequence (WGS) and High-Density
-Rice Array (HDRA) genotypes \cite{hdra,pairs}. We excluded these and
+Rice Array (HDRA) genotypes \citep{hdra,pairs}. We excluded these and
 50 further accessions used during method development before inferring the
 reference genealogies, leaving 18,935 diploid donors. Within the intervals
 covered by each genealogy we retained biallelic WGS SNPs with a unique
 position and a known ancestral allele. We constructed WGS-derived arrays by taking
 each target's WGS alleles at markers aligned to HDRA by position and
 alleles. The simulation gives known phase. In rice we assessed agreement
-with the supplied WGS genotypes and their SHAPEIT5 phase \cite{shapeit}.
+with the supplied WGS genotypes and their SHAPEIT5 phase \citep{shapeit}.
 All 19,035 accessions have complete WGS genotypes, but the files do not
 identify which calls, if any, came from prior imputation.
 
@@ -737,7 +738,7 @@ memory for the batch.
 \label{sec:eval-viral}
 
 We drew 80 samples from the final 90 days of the Viridian v2.3 ARG
-\cite{sc2ts}. In groups of ten, we introduced 0, 1, 2, 3, 4, 5, 10 or
+\citep{sc2ts}. In groups of ten, we introduced 0, 1, 2, 3, 4, 5, 10 or
 20 mutations at randomly chosen called sites. Copying the source sample
 therefore gave an upper bound on the minimum path cost. In both \tsls{}
 and \texttt{tsinfer} 0.5.1 we used switch odds
@@ -777,7 +778,7 @@ or constant $r=0.01$ with $\mu\in\{10^{-20},10^{-8}\}$
 
 We gave \tsls{} and Beagle~5.5 the same phased donors and target alleles
 at array markers, then compared predicted diploid dosages with the hidden
-genotypes \cite{impute,phase}. We varied donor panel size in Canada
+genotypes \citep{impute,phase}. We varied donor panel size in Canada
 (Figure~\ref{fig:human-inference}) and evaluated all retained sites
 on each rice arm (Figure~\ref{fig:rice-inference}). For \tsls{} we used the Canadian settings in
 Section~\ref{sec:eval-viterbi}. For rice prediction we used tree-node
@@ -863,7 +864,7 @@ traceback memory. Ranges in those figures describe variation across queries.
 \label{app:formal}
 
 The following propositions concern finite donor sets and exact arithmetic.
-The proofs use Lean~4 and Mathlib \cite{lean,mathlib}. They apply to any
+The proofs use Lean~4 and Mathlib \citep{lean,mathlib}. They apply to any
 genealogy with the specified active sets, persistence and weights,
 regardless of how it was constructed. They establish properties of the
 model. Correctness of the \tsls{} implementation and fit to real genomes
@@ -1344,7 +1345,7 @@ Arm & MAF (\%) & Sites & Carriers & \tsls{} & Beagle & \tsls{} & Beagle & \tsls{
 \end{table}
 \begingroup
 \small
-\bibliographystyle{unsrt}
+\bibliographystyle{plainnat}
 \bibliography{paper}
 \endgroup
 

@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := paper.pdf
 PYTHON := uv run --locked python
 NAMES := viterbi matching imputation phasing joint assays maf rice-maf
-NAMES += $(notdir $(wildcard plot_data/rice*))
+NAMES += $(notdir $(wildcard plot_data/rice*)) rice-inference
 NAMES += phasing-rank models rice-matching-draft rice-parameters
 FIGURES := $(addprefix figures/,$(addsuffix .pdf,$(NAMES)))
 .PHONY: figures lean test summarise check-canadian clean

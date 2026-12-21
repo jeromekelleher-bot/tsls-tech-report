@@ -40,6 +40,12 @@ All seven batches running at the stopping decision finished. The 33 unstarted ma
 
 The main rice setting uses the NAM map and mismatch probability 1e-20. WGS speedups are 21.3×, 19.7×, 21.0× and 24.3× in arm order. Both engines agreed on scores for all 400 WGS queries. Path agreement is a separate measure. Divide the sum of tsinfer 0.5.1 matching times by the sum of tsls matching times over identical queries. Exclude indexing and count paired agreement once. The historical sc2ts records in pinned/ belong to the cancelled design. Only budgets/ describes the replacement study.
 
+Use `rice-inference` for hidden-dosage agreement after phased imputation
+and switch disagreement after dense phasing of the same 50 accessions on
+the four whole arms. Both endpoints use the supplied WGS calls or phase.
+Vertical intervals resample diploids. Short windows and the 41-accession
+sensitivity are separate.
+
 ## Reading the tables
 
 - The 94 rows at this checkpoint in plot_data/pinned/derived/predictions.csv contain scored, pooled results for 50 diploids, rank 4, with both methods. Use species, panel, task, interval, input and method together. A 100k rice window means sites. A 100k Canadian panel means donors. The Canadian interval always contains 123,285 sites and the array uses 24,805 markers.

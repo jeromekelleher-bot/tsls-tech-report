@@ -626,3 +626,11 @@ passed. No benchmarks were run. Review logs and page images are local under
 data/pr37-*. Section 5.3 now has an author note for the later account of the
 Canadian rank-two and rank-eight comparisons against rank four. The next
 manuscript pass can fill it from the committed rank-specific results.
+
+### Methods scope • 21 December
+
+Section 7 now confines the copying-model comparison to the two Canadian
+panels shown in Figure 9 and the rice contrast discussed in Results. The
+41-accession rescore is described with the measured-array result in Table 1.
+The rank sensitivity author note in Section 5.3 remains for the next prose
+pass. Rebuilt the manuscript and ran all 123 tests.

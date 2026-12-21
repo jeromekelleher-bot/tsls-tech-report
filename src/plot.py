@@ -26,6 +26,7 @@ TASKS = [
     "viterbi",
     "imputation",
     "phasing",
+    "phasing-rank",
     "joint",
     "matching",
     "rice-matching-draft",
@@ -161,6 +162,63 @@ def scaling(task):
             ax.set_ylim(bottom=0)
     if task != "viterbi":
         axes[0, 0].legend(frameon=False, fontsize=9)
+    return fig
+
+
+def phasing_rank():
+    donors = (10, 1000, 10000)
+    ranks = (2, 4, 8)
+    quality = {}
+    for row in load("quality", "pinned"):
+        if (
+            row["task"] == "phasing"
+            and row["arm"] in {str(n) for n in donors}
+            and row["method"] == "tsls"
+            and row["group"] == row["stratum"] == "all"
+            and row["real"] == "False"
+        ):
+            key = int(row["arm"]), int(row["rank"])
+            if key in quality:
+                raise ValueError(f"Duplicate dense-phasing result for {key}")
+            quality[key] = row
+    timings = {r["job"]: r for r in load("timings", "pinned")}
+    fig, axes = plt.subplots(1, 3, figsize=(7.2, 3.0), layout="constrained")
+    for n, marker in zip(donors, ("o", "s", "^"), strict=True):
+        switch, low, high, hamming, seconds = [], [], [], [], []
+        for rank in ranks:
+            row = quality[n, rank]
+            suffix = "" if rank == 4 else f"-rank{rank}"
+            batch = timings[f"{n}-all-masked{suffix}/phasing-tsls"]
+            for field, value in (
+                ("n", str(n)), ("rank", str(rank)), ("sites", "123285"),
+                ("pairs", "50"), ("real", "False"), ("task", "phasing"),
+            ):
+                if batch[field] != value or row[field] != value:
+                    raise ValueError(f"Incompatible {field} at {n} donors, rank {rank}")
+            if batch["model"] != "conserving":
+                raise ValueError(f"Unexpected copying model at {n} donors, rank {rank}")
+            switch.append(100 * float(row["ser"]))
+            low.append(100 * float(row["ser_low"]))
+            high.append(100 * float(row["ser_high"]))
+            hamming.append(100 * float(row["hamming"]))
+            seconds.append(float(batch["wall_s"]) / int(batch["pairs"]))
+        for ax, y in zip(axes, (switch, hamming, seconds), strict=True):
+            (series,) = ax.plot(ranks, y, marker=marker, label=f"{n:,} donors")
+            if ax is axes[0]:
+                ax.fill_between(ranks, low, high, color=series.get_color(), alpha=0.22)
+    for ax, label in zip(
+        axes, ("Switch error (%)", "Global Hamming error (%)", "Seconds / diploid"),
+        strict=True,
+    ):
+        style(ax, label)
+        ax.set_xscale("log", base=2)
+        ax.set_xticks(ranks, labels=ranks)
+        ax.set_xlabel("Rank")
+    for ax in (axes[0], axes[2]):
+        ax.set_yscale("log")
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:g}"))
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="outside upper center",
+               ncols=3, frameon=False)
     return fig
 
 
@@ -866,6 +924,8 @@ def main(names):
             continue
         if task == "rice-phasing":
             fig = rice_phase()
+        elif task == "phasing-rank":
+            fig = phasing_rank()
         elif task == "assays":
             fig = assays()
         elif task == "rice-matching-draft":

@@ -520,9 +520,6 @@ Separate local link accuracy from agreement across a chromosome. Rice
 compares two statistical phasings. The lower panel of Figure~\ref{fig:rice-maf}
 shows weaker frequency dependence for phase disagreement than for dosage
 accuracy, with few informative links in the rarest class.
-\item \emph{Author note.} Add the rank sensitivity results here. Compare
-ranks two and eight with rank four for Canadian dense phasing and joint
-inference at 10, 1,000 and 10,000 donors (Section~\ref{sec:eval-diploid}).
 \item Explain the chromosome~20 centromere as a representation effect.
 The interval contains no edges between 25.6 and 29.4\,Mb. Even sampled donors lose continuity, so the
 conserving model redraws both parents independently. Either orientation
@@ -532,6 +529,21 @@ targets switched orientation across this gap. One wrong link can reverse
 an entire arm despite excellent local switch accuracy. The same ambiguity
 affects joint inference.
 \end{notes}
+
+We varied the rank at fixed donor count to ask how much phase accuracy
+the extra computation bought (Figure~\ref{fig:phasing-rank},
+Section~\ref{sec:eval-diploid}). Raising the rank from two to eight took
+5.5 to 7.9 times as long per diploid across the three panels. Within
+each panel the switch error changed by less than 0.02 percentage points
+across all three ranks. Global agreement depended more on which links
+were wrong. At 10,000 donors, Hamming error rose from 26.7\% to 29.5\%
+between ranks two and eight, even as switch error fell slightly.
+
+In the separate joint-inference comparison, increasing rank from two to
+eight at 10,000 donors reduced hidden-dosage RMSE from 0.05870 to 0.05829.
+Switch error at typed heterozygotes was 0.133\%, 0.128\% and 0.130\% at
+ranks two, four and eight, respectively. The small dosage gain thus came
+with no consistent improvement in phase.
 
 \begin{figure}
 \centering
@@ -572,6 +584,19 @@ hidden counts for the 50 diploids. Shading shows 95\% intervals from
 10,000 paired diploid resamples.
  All batches ran pinned to distinct cores under concurrent load.}
 \label{fig:joint}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\plotfile{phasing-rank}
+\caption{\textbf{Cost and accuracy of increasing the dense-phasing rank.}
+Each line follows one Canadian donor panel as we changed the rank of the
+conserving model on the same 50 diploids and 123,285 sites. Shading gives
+95\% diploid-bootstrap intervals for switch error. Hamming error uses
+the better of the two chromosome-wide orientations for each diploid.
+Elapsed seconds per diploid are batch wall time divided by 50, with one
+pinned batch per configuration under concurrent load. Switch error and
+time use logarithmic vertical scales.}
+\label{fig:phasing-rank}
 \end{figure}
 \FloatBarrier
 
@@ -812,7 +837,7 @@ gap. For joint inference we supplied unphased counts only at array markers
 and assessed hidden dosage and phase at typed heterozygotes
 (Figure~\ref{fig:joint}). We used rank four for both \tsls{} tasks and
 repeated dense phasing and joint inference at ranks two and eight on the
-Canadian panels of 10, 1,000 and 10,000 donors (Section~\ref{sec:diploid-results}).
+Canadian panels of 10, 1,000 and 10,000 donors (Figure~\ref{fig:phasing-rank} and Section~\ref{sec:diploid-results}).
 
 \subsection{Copying-model and switch-rate sensitivity}
 \label{sec:eval-models}

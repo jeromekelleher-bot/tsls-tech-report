@@ -49,6 +49,11 @@ The main rice setting uses the NAM map and mismatch probability 1e-20. WGS speed
 - The eight rice posterior retries completed. The posterior diagnostics and the paired copying-rule contrasts use the first 100k sites per arm. See pinned/models/posterior.csv and pinned/models/accuracy.csv.
 - Use `uv run --locked python src/plot.py rice-parameters` for the separate 2L parameter figure. Both rice matching figures use the derived matching CSV. Do not concatenate overlapping manuscript and checkpoint tables.
 
+Use `human-inference` for hidden-dosage RMSE with and without marker phase
+and dense local and global phase error in the same simulated reference.
+The two dosage panels share a linear scale and the two phase panels share
+a logarithmic percentage scale. Use the original task figures for costs.
+
 ## Timing and memory spread
 
 For box plots or interval plots, start with [matching_spread.csv](plot_data/pinned/matching_spread.csv). Select the NAM map at mismatch 1e-20 for the primary rice comparisons. Use the rows for 2L across all settings for the parameter figure. Each engine has a separate row per condition. See the [column guide](plot_data/pinned/README.md#variation-across-matching-queries) for units and definitions. The viral [summary](plot_data/budgets/summary.csv) uses the same quantile convention. Canadian Viterbi and prediction timings have one observation per panel and method. Their run-to-run spread cannot be estimated from these data.

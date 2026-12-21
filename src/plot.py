@@ -28,6 +28,7 @@ TASKS = [
     "viterbi",
     "imputation",
     "phasing",
+    "human-inference",
     "phasing-rank",
     "joint",
     "matching",
@@ -202,6 +203,55 @@ def scaling(task):
             ax.set_ylim(bottom=0)
     if task != "viterbi":
         axes[0, 0].legend(frameon=False, fontsize=9)
+    return fig
+
+
+def human_inference():
+    fig, axes = plt.subplots(2, 2, figsize=(7.5, 5.2), layout="constrained")
+    panels = (
+        ("imputation", "rmse", "A   Phased array", "Hidden-dosage RMSE"),
+        ("joint", "rmse", "B   Unphased array", "Hidden-dosage RMSE"),
+        ("phasing", "ser", "C   Adjacent heterozygotes", "Switch error (%)"),
+        ("phasing", "hamming", "D   Whole chromosome", "Hamming error (%)"),
+    )
+    axes[0, 1].sharey(axes[0, 0])
+    axes[1, 1].sharey(axes[1, 0])
+    for ax, (task, key, title, label) in zip(axes.flat, panels, strict=True):
+        data = [r for r in predictions(task) if int(r["n"]) >= 100]
+        style(ax, label)
+        ax.set_title(title, loc="left", fontsize=11)
+        if task == "phasing":
+            for row in data:
+                for field in (key, key + "_low", key + "_high"):
+                    if row.get(field):
+                        row[field] = 100 * float(row[field])
+            ax.set_yscale("log")
+            ax.set_yticks(
+                [0.001, 0.01, 0.1, 1, 10, 100],
+                labels=["0.001", "0.01", "0.1", "1", "10", "100"],
+            )
+        for method, colour in COLOURS.items():
+            rows = [r for r in data if r["method"] == method]
+            line(
+                ax,
+                rows,
+                key,
+                "Beagle" if method == "beagle" else "tsls",
+                colour,
+                "s" if method == "beagle" else "o",
+            )
+            if method == "beagle":
+                ax.lines[-1].set(linestyle="--", markerfacecolor="none")
+    axes[0, 0].set_ylim(bottom=0)
+    axes[1, 0].set_ylim(0.0003, 100)
+    for ax in axes[0]:
+        ax.set_xlabel("")
+    fig.legend(
+        *axes[0, 0].get_legend_handles_labels(),
+        ncols=2,
+        frameon=False,
+        loc="outside upper center",
+    )
     return fig
 
 
@@ -953,6 +1003,8 @@ def main(names):
             continue
         if task == "rice-phasing":
             fig = rice_phase()
+        elif task == "human-inference":
+            fig = human_inference()
         elif task == "phasing-rank":
             fig = phasing_rank()
         elif task == "assays":

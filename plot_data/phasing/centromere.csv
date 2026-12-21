@@ -1,0 +1,5 @@
+donors,task,method,rank,targets,targets_switching_across_gap
+100000,phasing,tsls,4,50,29
+100000,phasing,beagle,,50,0
+100000,joint,tsls,4,50,28
+100000,joint,beagle,,50,0

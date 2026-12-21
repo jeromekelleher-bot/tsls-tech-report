@@ -52,3 +52,13 @@ The main rice setting uses the NAM map and mismatch probability 1e-20. WGS speed
 ## Timing and memory spread
 
 For box plots or interval plots, start with [matching_spread.csv](plot_data/pinned/matching_spread.csv). Select the NAM map at mismatch 1e-20 for the primary rice comparisons. Use the rows for 2L across all settings for the parameter figure. Each engine has a separate row per condition. See the [column guide](plot_data/pinned/README.md#variation-across-matching-queries) for units and definitions. The viral [summary](plot_data/budgets/summary.csv) uses the same quantile convention. Canadian Viterbi and prediction timings have one observation per panel and method. Their run-to-run spread cannot be estimated from these data.
+
+The [Canadian centromere counts](plot_data/phasing/centromere.csv) record
+how many targets changed orientation between the last informative
+heterozygote before the gap and the first after it. The counts are
+transcribed from the [archived analysis of the saved phase calls](https://github.com/jeromekelleher-bot/tsls-tech-report/blob/e4b057f1912a0f391c4a3a267e8a78283184d872/DIAGNOSTICS.md#one-canadian-phase-decision-affects-both-chromosome-arms).
+For the within-haplotype rice masking comparison, sum matching seconds in
+pinned/matching.csv on the NAM map at mismatch 1e-20. For each arm and
+engine retain WGS batches with the same query offsets and counts as the
+completed synthetic-array batches. Figure 3 shows all completed queries
+for each input.

@@ -79,23 +79,61 @@ def line(ax, rows, key, label, colour, marker="o"):
     ax.set_xlabel("Reference haplotypes")
 
 
-def predictions(task, *, rice=False):
-    figure = "rice" if rice else task
-    source = figure if (SOURCE / figure / "quality.csv").exists() else None
-    timings = {r["job"]: r for r in load("timings", source)}
-    for row in load("quality", source):
+def rice_prediction_cells(rows, task):
+    """Require one whole-arm estimate per method and observation type."""
+    observations = ("False", "True") if task == "joint" else ("False",)
+    expected = {
+        (arm, method, real)
+        for arm in RICE_ARMS
+        for method in COLOURS
+        for real in observations
+    }
+    cells = {}
+    for row in rows:
         if (
             row["task"] != task
+            or row["stratum"] != "all"
+            or row["group"] != "all"
             or row["rank"] != "4"
             or row["pairs"] != "50"
-            or row["group"] != "all"
-            or row["stratum"] != "all"
-            or row["real"] != "False"
-            or row["arm"].isdecimal() == rice
+            or row["n"] != "37870"
+            or row["real"] not in observations
         ):
             continue
-        if rice and int(row["sites"]) != RICE_SITES[row["arm"]]:
-            continue
+        key = row["arm"], row["method"], row["real"]
+        if key not in expected or int(row["sites"]) != RICE_SITES[row["arm"]]:
+            raise click.ClickException(
+                f"Unexpected whole-arm {task} result: {key}, {row['sites']} sites"
+            )
+        if key in cells:
+            raise click.ClickException(f"Duplicate whole-arm {task} result: {key}")
+        cells[key] = row
+    if missing := expected - cells.keys():
+        raise click.ClickException(
+            f"Missing whole-arm {task} results: {sorted(missing)}"
+        )
+    return cells
+
+
+def predictions(task, *, rice=False):
+    if rice:
+        source = "rice" if task == "imputation" else f"rice-{task}"
+        cells = rice_prediction_cells(load("quality", source), task)
+        rows = [row for row in cells.values() if row["real"] == "False"]
+    else:
+        source = task if (SOURCE / task / "quality.csv").exists() else None
+        rows = [
+            row
+            for row in load("quality", source)
+            if row["task"] == task
+            and row["rank"] == "4"
+            and row["pairs"] == "50"
+            and row["group"] == row["stratum"] == "all"
+            and row["real"] == "False"
+            and row["arm"].isdecimal()
+        ]
+    timings = {r["job"]: r for r in load("timings", source)}
+    for row in rows:
         prefix = f"{row['arm']}-all-masked/"
         stages = [timings[prefix + task + "-" + row["method"]]]
         if row["method"] == "beagle":
@@ -480,11 +518,7 @@ def matching():
 
 def rice_imputation():
     rows = list(predictions("imputation", rice=True))
-    labels = sorted({r["arm"] for r in rows})
-    if len(labels) != 4 or len(rows) != 8:
-        raise click.ClickException(
-            "Paired rice imputation requires both methods on all four arms"
-        )
+    labels = RICE_ARMS
     fig, axes = plt.subplots(2, 2, figsize=(7, 5.2), layout="constrained")
     fields = [
         ("per_target_s", "Seconds / haplotype"),
@@ -523,7 +557,6 @@ def rice_imputation():
         ax.set_xticks(range(len(labels)), [a[3] + a[5].upper() for a in labels])
         ax.set_xlim(-0.5, len(labels) - 0.5)
     axes[0, 0].set_yscale("log")
-    axes[0, 0].set_ylim(bottom=1)
     fig.legend(
         *axes[0, 0].get_legend_handles_labels(),
         loc="outside upper center",
@@ -534,17 +567,8 @@ def rice_imputation():
 
 
 def rice_phase():
-    rows = [
-        r
-        for r in load("quality", "rice-phasing")
-        if r["stratum"] == r["group"] == "all"
-        and int(r["sites"]) == RICE_SITES[r["arm"]]
-        and r["rank"] == "4"
-        and r["pairs"] == "50"
-        and r["real"] == "False"
-    ]
-    arms = sorted({r["arm"] for r in rows})
-    assert len(arms) == 4 and len(rows) == 8
+    rows = rice_prediction_cells(load("quality", "rice-phasing"), "phasing").values()
+    arms = RICE_ARMS
     fig, axes = plt.subplots(1, 2, figsize=(7, 3.2), layout="constrained")
     for ax, (key, label) in zip(
         axes, [("ser", "Switch error (%)"), ("hamming", "Global disagreement (%)")]
@@ -717,23 +741,7 @@ def assays():
 
 
 def rice_joint():
-    rows = [
-        r
-        for r in load("quality", "rice-joint")
-        if r["task"] == "joint"
-        and r["stratum"] == r["group"] == "all"
-        and int(r["sites"]) == RICE_SITES[r["arm"]]
-        and r["rank"] == "4"
-        and r["pairs"] == "50"
-    ]
-    table = {(r["arm"], r["method"], r["real"]): r for r in rows}
-    if len(rows) != 16 or set(table) != {
-        (arm, method, real)
-        for arm in RICE_ARMS
-        for method in COLOURS
-        for real in ("False", "True")
-    }:
-        raise click.ClickException("Incomplete rice joint comparison")
+    table = rice_prediction_cells(load("quality", "rice-joint"), "joint")
     fig, axes = plt.subplots(
         1, 4, figsize=(7, 3.1), sharex=True, sharey=True, layout="constrained"
     )

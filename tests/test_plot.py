@@ -101,3 +101,23 @@ class TestCommittedStrata:
             for group in groups.values():
                 assert {r["n"] for r in group} == {"100000"}
                 assert sum(int(r["n_sites"]) for r in group) == 123_285
+
+
+class TestWholeArmPredictions:
+    @pytest.mark.parametrize("task", ["imputation", "phasing", "joint"])
+    @pytest.mark.parametrize("change", ["missing", "duplicate", "interval"])
+    def test_reject_incomplete_or_ambiguous_grid(self, task, change):
+        source = "rice" if task == "imputation" else f"rice-{task}"
+        rows = plot.load("quality", source)
+        cells = plot.rice_prediction_cells(rows, task)
+        assert len(cells) == (16 if task == "joint" else 8)
+        real = "True" if task == "joint" else "False"
+        row = cells[plot.RICE_ARMS[0], "beagle", real]
+        if change == "missing":
+            rows.remove(row)
+        elif change == "duplicate":
+            rows.append(row)
+        else:
+            row["sites"] = "100000"
+        with pytest.raises(click.ClickException, match="whole-arm"):
+            plot.rice_prediction_cells(rows, task)

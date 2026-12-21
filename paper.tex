@@ -223,8 +223,9 @@ set size over the entire batch of 100 queries.}
 \end{figure}
 
 The advantage of the new matching engine is additional to that obtained
-through pruning. In our single-pass tests on the Viridian ARG
-(Methods~\S\ref{sec:eval-viral}), even unpruned \tsls{} was considerably
+through pruning. We tested single-pass matching against the Viridian ARG,
+which contains 3,128,941 SARS-CoV-2 samples (Methods~\S\ref{sec:eval-viral}).
+Even unpruned \tsls{} was considerably
 faster than the aggressively pruned \texttt{tsinfer} matcher
 (Figure~\ref{fig:matching-scale}A). The two stricter
 pruning budgets reduced \tsls{} matching times further. All three budgets
@@ -742,9 +743,19 @@ memory for the batch.
 \subsection{Pruning in viral genome matching}
 \label{sec:eval-viral}
 
-We drew 80 samples from the final 90 days of the Viridian v2.3 ARG
-\citep{sc2ts}. In groups of ten, we introduced 0, 1, 2, 3, 4, 5, 10 or
-20 mutations at randomly chosen called sites. Copying the source sample
+We used the Viridian v2.3 ARG inferred by \texttt{sc2ts}
+\citep{sc2ts,viridian-arg}. Its 3,423,603 nodes and 3,424,934 edges encode
+511 local trees for the 3,128,941 sampled genomes.
+The ARG records 2,756,055 mutations at 29,640 sites. For matching, we
+retained only sites where the ancestral state and every derived state
+were A, C, G or T, leaving 2,603,373 mutations at 29,565 sites.
+
+We drew 80 distinct query genomes from the 3,947 samples in the final
+90 days represented in the ARG. At the retained sites, we treated ambiguous
+calls and deletions in the query alignments as missing. All 80 queries
+agreed with their source genomes in the ARG at every called site. In groups of ten,
+we introduced 0, 1, 2, 3, 4, 5, 10 or 20 additional mutations at randomly
+chosen called sites. Copying the source sample
 therefore gave an upper bound on the minimum path cost. In both \tsls{}
 and \texttt{tsinfer} 0.5.1 we used switch odds
 $q=1.1\mu^k/[\mu^k+(1-3\mu)^k]$, with $\mu=0.0125$ and $k=4$, so

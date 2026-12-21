@@ -693,3 +693,11 @@ PR 41 opens Section 5 with a paragraph linking the five comparisons to
 their main findings. Checked all five references and the rendered opening
 on page 6. The full suite passed (132 tests). The build log and review
 page are local under data/pr41-roadmap*. Next action is author review.
+
+The revised opening leads with the cost of matching rice samples to
+ancestors and explains why imputation and phase continuity pose different
+problems. Checked speed and traceback ratios against the arm, assay and map
+rows in plot_data/pinned/derived/rice_matching.csv. The sixfold result is
+the 2L constant-rate sensitivity. Section 5.1 reports the larger synthetic
+array speedup separately. The paper builds, page 6 was inspected, and all
+132 tests passed. The review build products are local under data/pr41-roadmap-context*.

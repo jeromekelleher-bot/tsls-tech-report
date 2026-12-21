@@ -349,20 +349,29 @@ hidden-dosage RMSE by 0.0282 (Section~\ref{sec:crop}).
 \begin{samepage}
 \section{Results}
 
-We matched 100 simulated Canadian haplotypes against one million donors
-in 73.5 minutes with Viterbi and found that pruning sped up both matchers
-on viral queries (Section~\ref{sec:matching-results}).
-For imputation from phased arrays, larger Canadian panels improved dosage
-accuracy, while pooled accuracy in rice concealed poorer predictions at
-rare variants (Section~\ref{sec:imputation-results}). When we inferred
-phase, \tsls{} made few local switch errors on the largest Canadian panel,
-yet a gap in the genealogy left the relative phase of the two chromosome
-arms undetermined (Section~\ref{sec:diploid-results}). Increasing the
-switch rate reduced imputation error on both Canadian panels shown, while
-changing the copying rule at a fixed rate had little effect in the rice
-windows (Section~\ref{sec:models}). Finally, replacing synthetic rice
-genotypes with measured array calls reduced dosage agreement with WGS
-for both methods on all four arms (Section~\ref{sec:crop}).\par
+To attach a sample to an inferred genealogy, a matcher must find a path
+through the reference ancestors and retain enough information to trace it
+back. On rice, \tsls{} recovered the same scores as \texttt{tsinfer}~0.5.1
+on all 684 completed pairs. On dense sequence the speedup was sixfold
+in the constant-rate comparison on 2L and about 20-fold with the rice
+genetic map. With that map, measured arrays yielded 36--53-fold speedups,
+and traceback memory fell by a factor of 12--67 across dense, synthetic
+array and measured array queries (Section~\ref{sec:matching-results}).
+
+Imputation requires averaging over plausible copying paths. Larger Canadian
+panels improved dosage accuracy, at greater computational cost for \tsls{}
+than for Beagle. In rice, pooled accuracy obscured how poorly both methods
+recovered rare alleles on three arms (Section~\ref{sec:imputation-results}).
+For phasing, continuity of the reference mattered even at high donor counts.
+On simulated chromosome~20, \tsls{} phased nearly all neighbouring
+heterozygotes correctly, yet a gap in the genealogy erased the information
+linking the two arms (Section~\ref{sec:diploid-results}). Two further
+comparisons show what determines dosage accuracy when the reference is
+fixed. With 1,000 Canadian donors, changing the copying rule affected error
+about as much as switching methods (Section~\ref{sec:models}). In rice,
+replacing synthetic genotypes with measured calls at the same markers
+increased error against WGS for both methods on every arm, showing the cost
+of missing and discordant calls (Section~\ref{sec:crop}).\par
 \end{samepage}
 
 \subsection{Computational performance of matching}
@@ -432,7 +441,11 @@ more than either changed when we varied the mismatch probability
 (Figure~\ref{fig:rice-parameters}). We compared engines on exactly the
 queries both completed. Their scores agreed on all 684 paired matches
 out of 1,000 planned. This included all 400 dense queries and 284 of the
-600 array queries. The sparse-query costs describe those completed prefixes.
+600 array queries. On those prefixes the speedup reached 72-fold for
+synthetic arrays on 3R. The choice of switch probability also affected
+the gain. On dense 2L sequence the speedup was sixfold at the constant
+probability of 0.01 and 21-fold with the NAM map at the same mismatch
+probability.
 
 \begin{figure}[htbp]
 \centering

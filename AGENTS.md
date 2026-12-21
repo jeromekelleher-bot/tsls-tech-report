@@ -1,8 +1,7 @@
 # Working on the tsls technical report
 
-Read this file, [PLAN.md](PLAN.md) and [PROTOCOL.md](PROTOCOL.md) at the
-start of each session. Follow the user's latest decisions and the applicable
-workspace instructions. Update these documents when decisions change.
+Use this file for standing project instructions and the manuscript's
+Evaluation methods for the study design. Update this file when decisions change.
 
 ## Scope
 
@@ -18,10 +17,9 @@ report's formal properties section changes, change the theorem too.
 
 ## Fixed study designs
 
-Keep the design simple. Change one factor per contrast. The protocol is
-the source of truth. Do not add a new cohort, parameter sweep, algorithm,
-mask, interval or endpoint to fill a missing result. Record any user
-change here and in the protocol before scheduling affected work.
+Keep the design simple. Change one factor per contrast. Do not add a new
+cohort, parameter sweep, algorithm, mask, interval or endpoint to fill a missing result. Record any user
+change here before scheduling affected work.
 
 - **Exactly 50 diploids per species.** Check ordered identities, both
   homologues and donor exclusion before production. A count alone is
@@ -34,14 +32,15 @@ change here and in the protocol before scheduling affected work.
   synthetic calls from those individuals' WGS. Selecting a mask must
   never select individuals. The masked list is excluded from evaluation.
   The 41-accession sensitivity is a rescore of the same predictions.
-- **sc2ts:** Use the replacement design in PROTOCOL.md, run with
+- **sc2ts:** Use the replacement design in Evaluation methods, run with
   src/budgets.py: recent ARG samples with a known number of added
   mutations, matched at k = 4 under four pruning thresholds. Stagger
-  the heavy matches using the common peak lock in VITERBI.md. The first
+  the heavy matches using the runner's common peak lock. The first
   design was cancelled on 19 December. Keep its partial results archived.
   Never schedule or retry it, or pool the two.
 - **Issue 12 (19 December)** adds a separate copying-model sensitivity
-  analysis. Follow PROTOCOL.md for rates, diagnostics and paired contrasts.
+  analysis. Use the fixed rates in src/schedule.py and the diagnostics
+  in src/copying.py.
   Keep all primary settings and results unchanged. Do not select a rate
   on the evaluation targets.
 - **Scope:** Viterbi, phased imputation, dense phasing and joint inference.
@@ -50,25 +49,23 @@ change here and in the protocol before scheduling affected work.
   describe posterior path sampling as a forward–backward operation.
   Keep threading and placement out of the manuscript.
 - **Before publishing:** check task, cohort identity, donor count, sites,
-  map, mask, rank and method against PROTOCOL.md. Compare paired runs
+  map, mask, rank and method against Evaluation methods. Compare paired runs
   only at identical intervals. Separate sensitivity results. Keep failed
   cells visible. Never borrow incompatible results to complete a figure.
   Update text, captions, plots and CSVs together at manuscript checkpoints.
 
 ## Starting and resuming work
 
-1. Check the branch, draft PR, working tree, running jobs and last handoff.
+1. Check the branch, PR, working tree and running jobs.
    Reconcile the task list with actual files and completed outputs. Keep
    unrelated changes intact. After PR 4, use separate figure branches from upstream main.
 2. Select the cheapest useful unfinished work across the whole paper. Give
    precedence to dependencies that unlock multiple sections. Advance other
    sections when an input or upstream feature is unavailable.
-3. Before a production run, record the design in the protocol, validate a
+3. Before a production run, document the design in Methods, validate a
    small case, commit the runner and estimate resources. Keep expensive
    panels, large batches and parameter sweeps for the final pass.
-4. Save progress at each coherent milestone. Update the handoff in PLAN.md
-   with completed work, active jobs and their output locations, unresolved
-   issues and the next concrete action. Keep machine-specific logs in data/.
+4. Save progress at each coherent milestone. Keep machine-specific logs in data/.
    Commit and push regularly to the bot fork. Never merge a PR.
    Checkpoint shared aggregates in a draft PR. As each figure becomes
    ready, open a focused PR with the corresponding text, data and plot.
@@ -98,7 +95,7 @@ benchmark design or launch competing timed jobs.
   workers pinned to distinct cores on one host. After the memory review,
   use adaptive primary admission with 40 GiB projected headroom. Retry a reduced cap once at the original
   limit after a confirmed OOM. The separate
-  model pool uses the adaptive admission policy in PROTOCOL.md.
+  model pool uses the adaptive admission policy in src/model_pool.py.
   Keep previous serial
   measurements separate. Record contention and check CPU against wall time.
   Use one coordinator, bounded
@@ -113,7 +110,7 @@ benchmark design or launch competing timed jobs.
 
 ## Implementation and review
 
-Use the flat structure in PLAN.md and follow tskit Python conventions.
+Keep the existing flat module structure and follow tskit Python conventions.
 Prefer a few cohesive modules, module-level imports, explicit None checks,
 named intermediate steps and dataclasses for structured results. Use uv
 for Python commands. Keep plotting in src/plot.py with Click entry points.

@@ -4,7 +4,7 @@ Each query is the aligned sequence of a recent ARG sample plus a fixed
 number of random mutations. Both engines match every query at each prune
 threshold. Run prepare once, then run for each engine and batch (in any
 order, one process each), then summarise on the resulting CSV files.
-Set PYTHONPATH for tsinfer 0.5.1 as described in VITERBI.md.
+Set PYTHONPATH for tsinfer 0.5.1 as described in README.md.
 """
 
 import collections

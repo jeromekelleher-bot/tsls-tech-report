@@ -55,22 +55,36 @@ whole-genome sequence (WGS).
 
 \section{Introduction}
 
-\begin{notes}
-\item Start from a practical choice. Given incomplete observations, which
-reference segments could explain them? The Li and Stephens model relates local
-allele agreement to continuity along a chromosome \cite{li}.
-\item In ARG construction, \texttt{tsinfer} uses matching to connect sequences
-to ancestors \cite{tsinfer}. A user who already has a reference genealogy can
-ask for a copying path, a probability for a hidden allele, or the relative phase
-of two markers while leaving the reference intact.
-\item Explain the two roles of the tree sequence. Internal nodes supply candidate ancestral
-haplotypes. Shared alleles and scores along branches let a solver operate on many
-donors together. Distinguish that computational advantage from the statistical
-effect of admitting ancestors as donors.
-\item Write for developers using the inference primitives and analysts choosing
-a workflow. Use simulated human panels to ask how costs scale at fixed sites,
-and paired rice sequence and array calls to ask what changes on an estimated ARG.
-\end{notes}
+The Li and Stephens model provides a statistical framework for describing a
+genome as a mosaic of sequences from a reference panel. This idea underlies
+widely used methods for genotype imputation and phasing. Rather than
+identifying a single best mosaic, we can average over possible copying paths to
+predict unobserved alleles and infer haplotypes.
+
+An ancestral recombination graph (ARG) provides a different representation of a
+reference panel, describing the changing genealogical relationships among
+genomes along a chromosome. In addition to the observed haplotypes, an ARG
+provides sequences ancestral to them, and its representation as a tree sequence
+allows us to exploit shared ancestry in the computation. Matching observed
+haplotypes to ancestral sequences is a fundamental operation in ARG inference
+using tsinfer and sc2ts.
+
+Here we describe tsls, a standalone implementation of Li and Stephens inference
+on tree sequences. By separating the inference engine from the process of
+constructing an ARG, we make the underlying statistical machinery available for
+a wider range of applications. Alongside efficient algorithms for finding
+optimal copying paths, tsls provides forward–backward inference and an
+approximate diploid extension supporting joint phasing and imputation.
+
+We demonstrate order-of-magnitude improvements over the matching engine in
+tsinfer 0.5, with substantial implications for the performance of both tsinfer
+and sc2ts, and show that matching against ARGs containing a million reference
+haplotypes is computationally feasible. Using simulated human data, we obtain
+imputation and phasing accuracy competitive with Beagle, and demonstrate the
+practical application of these methods to estimated ARGs representing nearly
+19,000 diploid rice accessions. Together, these results establish tsls as a
+general-purpose toolkit for statistical inference using ARGs.
+
 
 \section{Package design and interface}
 

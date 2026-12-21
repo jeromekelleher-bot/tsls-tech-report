@@ -967,6 +967,36 @@ def rice_table():
     (OUTPUT / "rice-rows.tex").write_text("\n".join(lines) + "\n")
 
 
+def rice_cost_table():
+    rows = load("predictions", "pinned/derived")
+    cells = {
+        (r["panel"], r["method"], r["task"], r["input"]): r
+        for r in rows
+        if r["species"] == "rice" and r["interval"] == "whole_arm"
+    }
+    lines = []
+    for arm in RICE_ARMS:
+        label = arm[3] + arm[5].upper()
+        for method in COLOURS:
+            fields = [label, "Beagle" if method == "beagle" else "tsls"]
+            for task, observation in (
+                ("imputation", "masked"),
+                ("phasing", "masked"),
+                ("joint", "masked"),
+                ("joint", "hdra"),
+            ):
+                row = cells[label, method, task, observation]
+                fields.extend(
+                    (
+                        f"{float(row['seconds_per_target']):,.1f}",
+                        f"{float(row['peak_mib']) / 1024:.1f}",
+                    )
+                )
+            lines.append(" & ".join(fields) + r" \\")
+    lines.append(r"\bottomrule")
+    (OUTPUT / "rice-cost-rows.tex").write_text("\n".join(lines) + "\n")
+
+
 def maf_rows(name, groups, metrics, phase=None):
     """Return one LaTeX row per allele frequency class."""
     labels = ["$<0.1$", "0.1--1", "1--5", r"$\ge 5$"]
@@ -1105,6 +1135,7 @@ def main(names):
             continue
         if task == "tables":
             rice_table()
+            rice_cost_table()
             maf_tables()
             continue
         if task == "rice-phasing":

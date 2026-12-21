@@ -27,11 +27,22 @@ Start with **plot_data/pinned/derived/predictions.csv** for accuracy and cost, *
 | 13 · rice-joint | rice-joint/quality.csv, with paired differences in rice-joint/contrasts.csv and pinned/contrasts.csv | Dosage RMSE for synthetic and measured HDRA inputs. Contrasts are measured minus synthetic, paired by target. Compare both methods on all four whole arms. Table 1 rescores the same measured-array predictions on 41 accessions. |
 | 14 · assays | array_qc.csv | Missingness and discordance in the descriptive 10k-site pilot. Keep separate from prediction accuracy. |
 
-Use `matching-scale` to compare one viral pass under each pruning budget
-with the absolute cost of matching simulated human chromosome 20. Viral
-points are the previously reported medians of eight mutation-group medians.
-The human panels retain both complete scaling curves for 100 query haplotypes.
-The four-arm rice matching plot labels each arm with its completed/planned count.
+## Main figures in the revised manuscript
+
+The numbered list above describes the original draft bundle. The composite
+figures read the same committed tables. Use `make` to build the manuscript
+in its current order.
+
+| Main figure | Plot command | Evidence |
+| --- | --- | --- |
+| 1 | rice-matching-draft | Paired rice matching time and traceback, with completed/planned counts |
+| 2 | matching-scale | Existing viral medians by budget and both human scaling curves |
+| 3 | human-inference | Phased and unphased hidden dosage, dense switch error and global Hamming error |
+| 4 | rice-inference | Hidden dosage and local phase disagreement with WGS on the four whole arms |
+| 5 | rice-joint | Matched synthetic and measured rice arrays |
+
+The figure and table source before the reorganisation is preserved at
+upstream commit 2a3956c.
 
 ## Matching coverage
 
@@ -46,12 +57,6 @@ All seven batches running at the stopping decision finished. The 33 unstarted ma
 
 The main rice setting uses the NAM map and mismatch probability 1e-20. WGS speedups are 21.3×, 19.7×, 21.0× and 24.3× in arm order. Both engines agreed on scores for all 400 WGS queries. Path agreement is a separate measure. Divide the sum of tsinfer 0.5.1 matching times by the sum of tsls matching times over identical queries. Exclude indexing and count paired agreement once. The historical sc2ts records in pinned/ belong to the cancelled design. Only budgets/ describes the replacement study.
 
-Use `rice-inference` for hidden-dosage agreement after phased imputation
-and switch disagreement after dense phasing of the same 50 accessions on
-the four whole arms. Both endpoints use the supplied WGS calls or phase.
-Vertical intervals resample diploids. Short windows and the 41-accession
-sensitivity are separate.
-
 ## Reading the tables
 
 - The 94 rows at this checkpoint in plot_data/pinned/derived/predictions.csv contain scored, pooled results for 50 diploids, rank 4, with both methods. Use species, panel, task, interval, input and method together. A 100k rice window means sites. A 100k Canadian panel means donors. The Canadian interval always contains 123,285 sites and the array uses 24,805 markers.
@@ -60,11 +65,6 @@ sensitivity are separate.
 - Use pinned/contrasts.csv for paired measured-minus-synthetic differences and their intervals. Multiply delta_ser by 100 for percentage points. Do not infer uncertainty by subtracting separate interval endpoints.
 - The eight rice posterior retries completed. The posterior diagnostics and the paired copying-rule contrasts use the first 100k sites per arm. See pinned/models/posterior.csv and pinned/models/accuracy.csv.
 - Use `uv run --locked python src/plot.py rice-parameters` for the separate 2L parameter figure. Both rice matching figures use the derived matching CSV. Do not concatenate overlapping manuscript and checkpoint tables.
-
-Use `human-inference` for hidden-dosage RMSE with and without marker phase
-and dense local and global phase error in the same simulated reference.
-The two dosage panels share a linear scale and the two phase panels share
-a logarithmic percentage scale. Use the original task figures for costs.
 
 ## Timing and memory spread
 

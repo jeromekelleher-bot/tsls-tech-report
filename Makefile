@@ -1,16 +1,12 @@
 .DEFAULT_GOAL := paper.pdf
 PYTHON := uv run --locked python
 NAMES := viterbi matching imputation phasing joint assays maf rice-maf
-NAMES += $(notdir $(wildcard plot_data/rice*))
+NAMES += rice rice-phasing rice-joint
 NAMES += phasing-rank models rice-matching-draft rice-parameters
 NAMES += matching-scale human-inference rice-inference
 FIGURES := $(addprefix figures/,$(addsuffix .pdf,$(NAMES)))
 .PHONY: figures lean test summarise check-canadian clean
 
-figures/matching-scale.pdf: plot_data/pinned/derived/canada_viterbi.csv
-figures/matching.pdf: plot_data/budgets/summary.csv
-figures/viterbi.pdf figures/imputation.pdf figures/rice.pdf figures/joint.pdf figures/phasing.pdf: plot_data/timings.csv plot_data/quality.csv
-figures/maf.pdf: plot_data/quality.csv
 TABLES := figures/rice-rows.tex figures/rice-cost-rows.tex figures/maf-human-rows.tex figures/maf-rice-rows.tex
 
 paper.pdf: paper.tex paper.bib $(FIGURES) $(TABLES)
@@ -29,10 +25,8 @@ drafts: figures $(TABLES)
 $(TABLES) &: src/plot.py plot_data/pinned/derived/predictions.csv $(wildcard plot_data/*.csv plot_data/*/*.csv) pyproject.toml uv.lock
 	$(PYTHON) src/plot.py tables
 
-figures/assays.pdf: plot_data/array_qc.csv
-figures/rice-matching-draft.pdf figures/rice-parameters.pdf: plot_data/pinned/derived/rice_matching.csv
-
-figures/%.pdf: src/plot.py pyproject.toml uv.lock $(wildcard plot_data/*/*.csv)
+# Use the committed PDFs. Rebuild a missing figure or explicitly refresh one with -B.
+figures/%.pdf:
 	$(PYTHON) src/plot.py $*
 
 test:
@@ -49,4 +43,4 @@ check-canadian:
 
 clean:
 	latexmk -C paper.tex
-	rm -f $(FIGURES) $(TABLES) figures/drafts.pdf
+	rm -f $(TABLES) figures/drafts.pdf

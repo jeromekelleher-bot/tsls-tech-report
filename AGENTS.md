@@ -114,7 +114,8 @@ Keep the existing flat module structure and follow tskit Python conventions.
 Prefer a few cohesive modules, module-level imports, explicit None checks,
 named intermediate steps and dataclasses for structured results. Use uv
 for Python commands. Keep plotting in src/plot.py with Click entry points.
-Read committed CSVs for every data figure. Keep data preparation and
+Read committed CSVs for every data figure. When data or plotting code
+changes, refresh and commit the affected figure PDFs. Keep data preparation and
 experiments out of the default paper build.
 
 Organise quick tests in pytest classes with fixtures. Run focused tests

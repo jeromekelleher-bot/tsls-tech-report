@@ -8,14 +8,16 @@ model proofs for the technical report on [tsls](https://github.com/tskit-dev/tsl
 [paper.tex](paper.tex) is the manuscript. Its Evaluation methods section
 describes the data, experimental comparisons and scoring.
 
-For text edits, run `latexmk -pdf paper.tex` with TeX Live (including
-latex-extra). This works from a fresh checkout. Missing generated figures
-and tables appear as labelled boxes.
+Run `make` to build paper.pdf with TeX Live (including latex-extra), uv
+and GNU Make 4.3 or later. The build uses the committed figure PDFs and
+generates the table rows from the committed CSVs. For text edits alone,
+`latexmk -pdf paper.tex` also works. Tables show placeholders until their
+rows have been generated.
 
-For the illustrated draft, also install uv and GNU Make 4.3 or later.
-Run `make` for paper.pdf, `make figures` for the data figures or
-`uv run --locked python src/plot.py joint` for a single figure. The build
-uses only committed sources and plot_data/ after the environment is synced.
+When a plot or its data changes, regenerate the affected PDF explicitly,
+for example with `make -B figures/joint.pdf`, and commit it with the source
+change. `make figures` generates missing PDFs, and `make clean` preserves
+the committed figures.
 The rice ancestor matching figure labels the number of completed paired
 queries per arm and input. Some comparisons cover only a prefix of the panel.
 

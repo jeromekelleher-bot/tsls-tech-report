@@ -793,3 +793,9 @@ The complete manuscript builds with resolved references. All 132 tests
 passed. The PDF and main-figure previews accompany PR 45. Logs and review
 pages are local in data/results-author/. No benchmark jobs are active.
 The 33 held extensions remain held. Next action is author review.
+
+The manuscript now uses the article class defaults for all 17 figures and
+five tables. The two matching figures follow the matching subsection in
+the source. The rendered Results heading and opening discussion precede
+Figure 1. Checked the PDF and all figure and table references. All 132
+tests passed. Local review files are in data/float-defaults/.

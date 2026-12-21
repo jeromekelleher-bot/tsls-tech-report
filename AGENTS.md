@@ -159,7 +159,9 @@ predictions for the primary figures and the measured-array table. Keep the 10,00
 survey and the 100,000-site copying-rule sensitivity at their measured
 intervals. Report the nine Canadian dense-phasing rank settings separately.
 
-Use standard LaTeX float placement for figures and tables throughout the manuscript.
+Let the document class place all figures and tables. Use plain
+`\begin{figure}` and `\begin{table}` throughout, without placement options
+or float barriers.
 
 The revised Results has four subsections and five main figures. Lead with
 rice ancestor matching, then single-pass viral pruning and human scaling.

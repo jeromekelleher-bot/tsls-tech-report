@@ -19,7 +19,9 @@ STRATA = {
     ">=0.05": "≥5",
 }
 RICE_ARMS = ("chr2-left-t24", "chr2-right-t40", "chr3-left-t34", "chr3-right-t30")
-RICE_SITES = dict(zip(RICE_ARMS, (964_303, 1_641_123, 1_310_855, 1_222_077), strict=True))
+RICE_SITES = dict(
+    zip(RICE_ARMS, (964_303, 1_641_123, 1_310_855, 1_222_077), strict=True)
+)
 TASKS = [
     "models",
     "rice-joint",
@@ -190,8 +192,12 @@ def phasing_rank():
             suffix = "" if rank == 4 else f"-rank{rank}"
             batch = timings[f"{n}-all-masked{suffix}/phasing-tsls"]
             for field, value in (
-                ("n", str(n)), ("rank", str(rank)), ("sites", "123285"),
-                ("pairs", "50"), ("real", "False"), ("task", "phasing"),
+                ("n", str(n)),
+                ("rank", str(rank)),
+                ("sites", "123285"),
+                ("pairs", "50"),
+                ("real", "False"),
+                ("task", "phasing"),
             ):
                 if batch[field] != value or row[field] != value:
                     raise ValueError(f"Incompatible {field} at {n} donors, rank {rank}")
@@ -207,7 +213,8 @@ def phasing_rank():
             if ax is axes[0]:
                 ax.fill_between(ranks, low, high, color=series.get_color(), alpha=0.22)
     for ax, label in zip(
-        axes, ("Switch error (%)", "Global Hamming error (%)", "Seconds / diploid"),
+        axes,
+        ("Switch error (%)", "Global Hamming error (%)", "Seconds / diploid"),
         strict=True,
     ):
         style(ax, label)
@@ -217,8 +224,12 @@ def phasing_rank():
     for ax in (axes[0], axes[2]):
         ax.set_yscale("log")
         ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:g}"))
-    fig.legend(*axes[0].get_legend_handles_labels(), loc="outside upper center",
-               ncols=3, frameon=False)
+    fig.legend(
+        *axes[0].get_legend_handles_labels(),
+        loc="outside upper center",
+        ncols=3,
+        frameon=False,
+    )
     return fig
 
 
@@ -528,7 +539,9 @@ def rice_phase():
         for r in load("quality", "rice-phasing")
         if r["stratum"] == r["group"] == "all"
         and int(r["sites"]) == RICE_SITES[r["arm"]]
-        and r["rank"] == "4" and r["pairs"] == "50" and r["real"] == "False"
+        and r["rank"] == "4"
+        and r["pairs"] == "50"
+        and r["real"] == "False"
     ]
     arms = sorted({r["arm"] for r in rows})
     assert len(arms) == 4 and len(rows) == 8
@@ -760,15 +773,23 @@ def rice_table():
         and r["real"] == "True"
     ]
     lines = []
-    for group, count, label in [("all", "50", "HDRA"), ("unrelated", "41", "HDRA subset")]:
+    for group, count, label in [
+        ("all", "50", "HDRA"),
+        ("unrelated", "41", "HDRA subset"),
+    ]:
         if lines:
             lines.append(r"\midrule")
         for arm in RICE_ARMS:
-            subset = [r for r in rows if r["arm"] == arm
-                      and r["group"] == group and r["pairs"] == count]
+            subset = [
+                r
+                for r in rows
+                if r["arm"] == arm and r["group"] == group and r["pairs"] == count
+            ]
             pair = {r["method"]: r for r in subset}
             if len(subset) != 2 or set(pair) != set(COLOURS):
-                raise ValueError(f"Incomplete measured-array comparison on {arm} for {group}")
+                raise ValueError(
+                    f"Incomplete measured-array comparison on {arm} for {group}"
+                )
             first = pair["tsls"]
             values = [label, arm[3] + arm[5].upper(), first["pairs"]]
             for key in ("rmse", "r2"):

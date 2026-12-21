@@ -352,3 +352,10 @@ Use the completed 100,000-donor phased and rank-four joint rows for both
 sides of Figure 6 and the appendix table. The targets, array mask, donor
 frequencies and hidden sites are identical. This replaces the interim
 10,000-donor joint panel using existing measurements.
+
+For the Results draft use all retained sites on 2L, 2R, 3L and 3R for
+both prediction methods, frequency strata, the paired assay contrast and
+the 41-accession rescore. Keep the assay QC and copying-rule sensitivity
+at 10,000 and 100,000 sites per arm respectively. Report the nine existing
+Canadian dense-phasing rank measurements with one timed batch per setting.
+This presentation change requires no reruns.

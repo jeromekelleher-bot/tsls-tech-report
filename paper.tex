@@ -48,7 +48,8 @@ supports matching, imputation and phasing.
 \item Close with the distinction the evaluation brings out. Large references
 are tractable for matching. Larger simulated panels improved imputation, but
 a gap in donor continuity erased phase across chromosome arms. In rice,
-measured marker calls gave less accurate hidden dosages than sequence-derived calls.
+measured marker calls gave less accurate hidden dosages than calls derived from
+whole-genome sequence (WGS).
 \end{notes}
 \end{abstract}
 
@@ -139,9 +140,9 @@ sites. Set the rice prediction model and distance-based rates
 (Section~\ref{sec:eval}). Use the diploid example above on the measured counts.
 Read an observed heterozygote from the phased rows and an unassayed site from
 the dosage vector. Use the same accession's whole-genome sequence (WGS) at the same markers for the
-sequence-derived comparison. Carry assay concordance, donor frequency and phase
+WGS-derived comparison. Carry assay concordance, donor frequency and phase
 provenance into the interpretation. Across the 50 paired accessions on the
-whole of 2L, replacing sequence-derived counts by HDRA calls raised \tsls{}
+whole of 2L, replacing WGS-derived counts by HDRA calls raised \tsls{}
 hidden-dosage RMSE by 0.0282 (Section~\ref{sec:crop}).
 \end{notes}
 
@@ -154,7 +155,7 @@ hidden-dosage RMSE by 0.0282 (Section~\ref{sec:crop}).
 \centering
 \plotfile{rice-matching-draft}
 \caption{\textbf{Matching rice haplotypes to ancestors on estimated ARGs.}
-Columns show whole-genome sequence, a sequence-derived array made by
+Columns show whole-genome sequence (WGS), a WGS-derived array made by
 masking the same haplotypes to array markers, and measured array observations. Points are means and
 bars span the range across paired queries. Labels give mean cost for
 \texttt{tsinfer}~0.5.1 divided by mean cost for \tsls{}. Counts beneath each
@@ -329,10 +330,11 @@ on each whole chromosome arm.}
 \label{fig:rice-inference}
 \end{figure}
 
-We first considered imputation using observations taken directly from
-whole-genome sequence at the positions of genotyping array markers
-(Methods~\S\ref{sec:eval-phased}). This gives us the sparsity of array data while avoiding disagreements
-between the two genotyping technologies. With phase supplied at these
+We had both whole-genome sequence (WGS) and measured array genotypes for
+the same 50 rice accessions. For each accession, we first supplied only
+its WGS genotypes at the array markers and compared the imputed dosages
+at the remaining sites with that accession's WGS genotypes
+(Methods~\S\ref{sec:eval-phased}). With phase supplied at the
 markers, \tsls{} used forward--backward inference on each haplotype
 (Section~\ref{sec:forward-backward}). On this data, Beagle's
 imputed dosages agreed somewhat more closely with the sequence genotypes
@@ -355,21 +357,19 @@ represent phasing errors.
 
 Genotyping arrays provide a particularly interesting test of the
 inference machinery because the observations are both sparse and
-potentially imperfect. For the same rice accessions, we had genotypes
-obtained from whole-genome sequence and from a high-density rice
-genotyping array. For joint phasing and imputation, \tsls{} used the same
+potentially imperfect. For joint phasing and imputation, \tsls{} used the same
 diploid algorithm with either source of observations. We could thus compare
-predictions from sequence genotypes at the array positions with predictions
+predictions from WGS genotypes at the array positions with predictions
 from the actual array calls, holding the reference ARG, accessions and
 markers fixed (Methods~\S\ref{sec:eval-hdra}).
 
 \begin{figure}
 \centering
 \plotfile{rice-joint}
-\caption{\textbf{Joint inference from sequence-derived and measured rice arrays.}
-Sequence-derived observations use the sequence genotype at each array
-marker position. Measured observations use the array call at that
-position. Both use the same 50 accessions, markers, 37,870 reference
+\caption{\textbf{Joint inference from WGS-derived and measured rice arrays.}
+At each marker, the WGS-derived observation is the accession's genotype
+from whole-genome sequence, and the measured observation is its array
+call. Both use the same 50 accessions, markers, 37,870 reference
 haplotypes and hidden sequence genotypes on each whole arm. Lines
 connect each method's dosage RMSE estimates. Bars give 95\%
 diploid-bootstrap intervals for individual estimates. The paired
@@ -379,7 +379,7 @@ and from 0.007 to 0.013 for Beagle.}
 \end{figure}
 
 The difference is striking (Figure~\ref{fig:rice-joint}). Using the measured
-array genotypes rather than their sequence-derived counterparts reduced
+array genotypes rather than their WGS-derived counterparts reduced
 agreement with the sequence genotypes for both methods, with a larger
 reduction for \tsls{}. In rice, as in other applications of reference-based
 inference, a missing observation provides no information about which
@@ -668,7 +668,7 @@ representation as well as the statistical model.
 settings when estimating matching resources. Dense WGS timing understates
 the cost seen with sparse calls. Report the map and mismatch probability.
 In the 2L replay the recombination setting mattered more. For phased
-imputation from sequence-derived arrays the two copying models gave similar dosage RMSE
+imputation from WGS-derived arrays the two copying models gave similar dosage RMSE
 in the 100,000-site windows at the tested rate.
 \item \emph{Reading a rice prediction.} Check call completeness and
 concordance where both assays observe a marker. Use donor-frequency classes
@@ -699,7 +699,7 @@ Rice Array (HDRA) genotypes \cite{hdra,pairs}. We excluded these and
 50 further accessions used during method development before inferring the
 reference genealogies, leaving 18,935 diploid donors. Within the intervals
 covered by each genealogy we retained biallelic WGS SNPs with a unique
-position and a known ancestral allele. We constructed sequence-derived arrays by taking
+position and a known ancestral allele. We constructed WGS-derived arrays by taking
 each target's WGS alleles at markers aligned to HDRA by position and
 alleles. The simulation gives known phase. In rice we assessed agreement
 with the supplied WGS genotypes and their SHAPEIT5 phase \cite{shapeit}.
@@ -743,7 +743,7 @@ parent. Joining can hide a switch if that parent disappears between sites.
 
 We matched each rice query to the same ancestors with \tsls{} and
 \texttt{tsinfer}~0.5.1 (Figure~\ref{fig:rice-matching}). On each arm we
-originally planned 100 queries each for WGS and the sequence-derived array.
+originally planned 100 queries each for WGS and the WGS-derived array.
 We used both haplotypes from each of 50 accessions, first in full and
 then masked to HDRA markers. Measured HDRA supplied one partial haplotype per accession
 from its homozygous calls, giving 50 planned queries per arm.
@@ -807,7 +807,7 @@ retained sites of each arm.
 In the first 10,000 sites of each arm we measured HDRA missingness across
 all expected calls and disagreement with WGS among called genotypes
 (Figure~\ref{fig:assays}). For joint inference we used all retained sites
-on each arm. Within each method we replaced sequence-derived counts with measured
+on each arm. Within each method we replaced WGS-derived counts with measured
 HDRA calls for the same targets and markers (Figure~\ref{fig:rice-joint}).
 We scored measured-array predictions for all 50 accessions and rescored
 them for the 41 remaining after we excluded targets whose dosages differed
@@ -1310,7 +1310,7 @@ Arrays & MAF (\%) & Sites & Carriers & \tsls{} & Beagle & \tsls{} & Beagle & \ts
 \begin{table}
 \centering
 \caption{\textbf{Rice accuracy by allele frequency.} Imputation from phased
-sequence-derived arrays for 50 accessions at hidden sites across each whole arm. NRC is the percentage of exact genotype matches
+WGS-derived arrays for 50 accessions at hidden sites across each whole arm. NRC is the percentage of exact genotype matches
 after excluding calls where prediction and truth are both reference
 homozygotes. Links are pairs of successive heterozygotes in the separate dense
 phasing experiment. Other columns are as in Table~\ref{tab:maf-human}.}
@@ -1345,7 +1345,7 @@ Canadian donors and phased markers, the RMSE difference between programs
 (\tsls{} minus Beagle) was $-0.0014$ (95\% interval $-0.0021$ to
 $-0.0008$). In rice we also compared the two observation sources within
 each program. On 2L, the paired 95\% intervals for the increase in RMSE
-from sequence-derived to measured calls were 0.0255--0.0308 for \tsls{} and
+from WGS-derived to measured calls were 0.0255--0.0308 for \tsls{} and
 0.0113--0.0138 for Beagle. The corresponding phase comparison had only
 93--237 heterozygote links per arm that were informative under both inputs
 across all 50 accessions.
@@ -1364,7 +1364,7 @@ Each standalone Beagle task includes donor export.}
 \begin{tabular}{llrrrrrrrr}
 \toprule
 & & \multicolumn{2}{c}{Phased array} & \multicolumn{2}{c}{Dense phasing}
-& \multicolumn{2}{c}{Sequence-derived array} & \multicolumn{2}{c}{Measured array} \\
+& \multicolumn{2}{c}{WGS-derived array} & \multicolumn{2}{c}{Measured array} \\
 \cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}
 Arm & Method & $t$ & $M$ & $t$ & $M$ & $t$ & $M$ & $t$ & $M$ \\
 \midrule
@@ -1457,7 +1457,7 @@ diploid-bootstrap intervals. At 100,000 donors, global Hamming error at typed he
 \begin{figure}
 \centering
 \plotfile{rice}
-\caption{\textbf{Imputation from phased sequence-derived rice arrays.}
+\caption{\textbf{Imputation from phased WGS-derived rice arrays.}
 Bars show cost for 50 accessions per whole arm. Points show hidden-dosage
 agreement with WGS, with 95\% diploid-bootstrap intervals.}
 \label{fig:rice}

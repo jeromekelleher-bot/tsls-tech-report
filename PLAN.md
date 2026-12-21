@@ -848,3 +848,11 @@ are local in data/results-methods-refs/. Next action is author review on PR 45.
 Checked every occurrence of “data” in the compiled manuscript and corrected
 two instances of plural agreement in Results. The PDF builds cleanly and
 all 135 tests pass. Local review files are in data/singular-data/.
+
+Results now identifies the 50 rice accessions with both WGS and measured
+array genotypes. It explains which WGS calls were supplied at markers and
+which were held out for scoring. Checked the shared accession order and
+marker mask in the production loader and the whole-arm paired summaries.
+The manuscript and plots now use “WGS-derived”. Rebuilt the PDF, inspected
+the revised labels and ran all 135 tests. Review files are local in
+data/wgs-derived/. Next action is author review on PR 45.

@@ -39,7 +39,7 @@ in its current order.
 | 2 | matching-scale | Existing viral medians by budget and both human scaling curves |
 | 3 | human-inference | Phased and unphased hidden dosage, dense switch error and global Hamming error |
 | 4 | rice-inference | Hidden dosage and local phase disagreement with WGS on the four whole arms |
-| 5 | rice-joint | Paired slopes for sequence-derived and measured rice arrays |
+| 5 | rice-joint | Paired slopes for WGS-derived and measured rice arrays |
 
 The figure and table source before the reorganisation is preserved at
 upstream commit 2a3956c.

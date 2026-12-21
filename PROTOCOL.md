@@ -374,3 +374,8 @@ the committed measurements, original settings and existing contrasts.
 The author-provided Results revision retains these comparisons. Plot the paired
 rice observation conditions as connected estimates and move the measured-array
 table with its 41-accession rescore to Supplementary Data. No runs change.
+
+For future human phasing analyses, prefer reporting accuracy separately
+for each chromosome arm. For per-arm Hamming error, choose the better
+orientation independently on each arm of each diploid. The present
+chromosome 20 comparison retains its original whole-chromosome score.

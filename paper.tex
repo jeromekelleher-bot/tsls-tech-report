@@ -243,7 +243,8 @@ Switch error is the percentage of neighbouring heterozygous pairs placed
 in the wrong phase relative to each other (logarithmic scale). Hamming
 error is the percentage of heterozygous sites assigned to the wrong
 chromosome after choosing the better overall orientation for each
-diploid (linear scale). Shading gives 95\% diploid-bootstrap intervals
+diploid (linear scale). This score includes the relative orientation of
+the arms across the trimmed centromeric interval. Shading gives 95\% diploid-bootstrap intervals
 for dosage RMSE and switch error.}
 \label{fig:human-inference}
 \end{figure}
@@ -279,14 +280,15 @@ across the chromosome as a whole (Figure~\ref{fig:human-inference}C,D).
 The methods had similar chromosome-wide errors at 100 and 1,000 reference haplotypes,
 but from 10,000 to 100,000 haplotypes the error for \tsls{} stayed near
 a quarter while Beagle's continued to fall.
-This apparent contradiction arises from a gap in the reference genealogy
-around the centromere. None of the copying states persists across the gap,
-so there is no information in the copying model used here to connect the
-phase on one chromosome arm to that on the other. We may thus reconstruct
-both arms almost perfectly but join them in the wrong orientation
-(Figure~\ref{fig:phasing}). Beagle
-does not have this problem because it works with reference haplotypes
-that retain their identity across the gap.
+This contrast depends on how the simulated ARG was prepared. The
+centromeric interval was deliberately trimmed out, so no copying state
+persists from one arm to the other. A single change in orientation across
+that gap can therefore reverse an entire arm in the \tsls{} reconstruction
+(Figure~\ref{fig:phasing}). The reference haplotypes supplied to Beagle
+retain their identity across the gap. Whether either method could reliably
+connect phase across a centromere in real data remains open. In future
+analyses we would report phasing accuracy separately for each arm, choosing
+its orientation independently when scoring Hamming error.
 
 These results demonstrate that we can perform useful statistical
 inference directly on an ARG without having to reduce it to a

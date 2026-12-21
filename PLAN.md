@@ -830,3 +830,11 @@ Verified the formula for all three budgets against the frozen benchmark,
 checked the PDF section destinations and inspected the rendered pages.
 All 135 tests passed. Review files are local in data/results-model-refs/.
 No benchmark jobs were launched. Next action is author review on PR 45.
+
+Section 4.2 now explains that the simulated ARG was deliberately trimmed
+at the centromere, while the reference haplotype labels span the gap.
+Figure 3D reports the original chromosome-wide Hamming error. The
+protocol records a preference for per-arm scoring in future analyses.
+Rebuilt the manuscript, inspected the Results and caption, and ran all
+135 tests. No predictions were rescored. Review files are local in
+data/centromere-interpretation/. Next action is author review on PR 45.

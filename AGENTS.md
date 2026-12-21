@@ -177,3 +177,7 @@ comparison and its close-donor rescore in Supplementary Data.
 In each Results subsection, name the operations used and cite the
 subsections of Model and algorithms that define them. Cite numbered
 mathematical statements from the model discussion rather than Results.
+
+For future human phasing analyses, prefer per-arm summaries. Interpret the
+current chromosome-wide result in light of the deliberately trimmed
+centromeric interval in the simulated ARG.

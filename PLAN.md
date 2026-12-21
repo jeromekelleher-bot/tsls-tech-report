@@ -590,3 +590,18 @@ Rebuilt the manuscript and Lean project, checked the rendered equations and
 cross-references, and ran all 123 Python tests. The proof inventory retains
 all 36 entries. Logs and rendered pages are local under data/pr36-review-*.
 No benchmarks were run. The updated draft is ready for review on PR 36.
+
+### Evaluation Methods draft • 21 December
+
+Drafted Section 7 on the evaluation-methods branch from upstream main after
+PR 36. Nine subsections cover the target panels, experiments and scoring.
+Results now refers back to the experiment-specific methods. The draft
+cites all 14 results figures, the measured-rice pilot table and the two
+appendix frequency tables. It uses the committed measurements and the
+existing protocol. The rice matching text retains 684 of 1,000 planned
+query pairs and the rice prediction text distinguishes the two window sizes.
+
+Rebuilt the manuscript, checked pages 20–23 and the references, and ran
+all 123 Python tests with the isolated 0.5.1 extension. No experiments were
+scheduled or reproduced in this pass. The build, review images and test
+log are local under data/eval-methods-*. Next action is manuscript review.

@@ -147,3 +147,7 @@ original manuscript, evidence, captions, references and formal results.
 The approved prose pass covers Section 3 and Appendix A. Cite the numbered
 model statements from the algorithm that uses them. Keep their hypotheses,
 proof sketches and Lean declaration references together in Appendix A.
+
+The approved prose pass also covers Section 7. Describe the experiments in
+the first-person plural, cite their figures in Methods and refer to the
+numbered Methods subsections from Results.

@@ -714,3 +714,10 @@ Earlier handoffs refer to the rice matching experiment by its former
 figure number, 3. Verified the rendered sequence and cross-references,
 checked the committed measurements and ran all 132 tests. The PDF preview
 is linked on PR 41. Review files are local under data/pr41-order*.
+
+Shortened all 15 figure captions on PR 41. Both rice matching captions
+refer to Section 7.4 for query counts. Methods records the planned 100
+dense and 100 synthetic queries per arm, 50 measured HDRA queries and
+the time and memory demands of tsinfer 0.5.1 that limited completion.
+Checked the rendered figures, Methods and references. All 132 tests passed.
+The audit logs and rendered pages are local under data/pr41-captions*.

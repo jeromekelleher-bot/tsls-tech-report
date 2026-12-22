@@ -496,6 +496,26 @@ other than the one copied. Both can be a single value or an array with a value
 for each site. We can apply the same solver to any number of targets, or to the
 same target with different probabilities.
 
+The package also provides functions for obtaining these probabilities. Given
+the positions of the sites and either a constant recombination rate or a genetic
+map in HapMap format, \verb|tsls.recombination_probabilities| returns a value
+of \texttt{r} for each site using Haldane's map function. These are the
+probabilities of recombination in a single meiosis. In the copying model we
+often want to scale the genetic distances, for example by the effective
+population size and the number of reference haplotypes
+(Section~\ref{sec:eval-viterbi}), and \verb|tsls.read_genetic_map| returns the
+map positions in Morgans from which we can do so. It can also be more natural to
+think in terms of odds: how much less likely is a switch to a particular node than
+continuing to copy the current one, or a mismatch than a match? The functions
+\verb|tsls.switch_odds| and \verb|tsls.mismatch_odds| calculate these
+quantities, and \verb|tsls.recombination_probability| and
+\verb|tsls.mismatch_probability| convert them back to the probabilities
+that we pass to a solver. The switch odds depend on the number of nodes among which
+a recombination chooses. This is \verb|ts.num_nodes| for the
+\verb|all_nodes| model, and otherwise \verb|index.num_tree_nodes|, which has a
+value for each site. Similarly, the mismatch odds depend on the number of alleles,
+given by \verb|index.num_alleles|.
+
 The two solvers take identical inputs but answer different questions. The
 Viterbi solver returns a single most likely path, consisting of segments listed
 from right to left along the chromosome. Each entry of \verb|path.parent| is

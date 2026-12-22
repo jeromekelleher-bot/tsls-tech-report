@@ -3,6 +3,19 @@
 \usepackage{amsmath,amssymb,graphicx,booktabs}
 \usepackage[font=small,labelfont=bf]{caption}
 \usepackage{xcolor}
+\usepackage{listings}
+\lstdefinestyle{python}{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  upquote=true,
+  keywordstyle=\color{blue!60!black},
+  stringstyle=\color{green!40!black},
+  commentstyle=\color{black!60},
+  emph={Index,Viterbi,AlleleProbabilities,Diploid},
+  emphstyle=\color{violet!80!black}}
 \usepackage[round,authoryear]{natbib}
 \usepackage[hidelinks]{hyperref}
 
@@ -449,7 +462,7 @@ Section~\ref{sec:crop}, and that we have observed a haplotype from another
 accession at the markers on a genotyping array. We would like to know which
 reference sequences it is copied from, and to predict its alleles at the
 remaining sites:
-\begin{verbatim}
+\begin{lstlisting}[style=python]
 index = tsls.Index(ts, alleles=alleles)
 
 viterbi = tsls.Viterbi(index, model="tree_nodes")
@@ -459,7 +472,7 @@ copied_nodes = path.parent
 posterior = tsls.AlleleProbabilities(index, model="tree_nodes")
 prob, _ = posterior.run(h, recombination=r, mismatch=mu)
 alt_probability = prob[:, 1]
-\end{verbatim}
+\end{lstlisting}
 
 The observations are aligned to the sites of the reference. The haplotype
 \texttt{h} is an array of 8-bit integers with an entry for every site in
@@ -497,11 +510,11 @@ indicates that the copied haplotypes do not support it.
 
 If phase is unknown, we change the observations and the solver but keep the
 index and the model of copying:
-\begin{verbatim}
+\begin{lstlisting}[style=python]
 diploid = tsls.Diploid(index, model="tree_nodes")
 result = diploid.run(g, recombination=r, mismatch=mu)
 dosage = result.dosage
-\end{verbatim}
+\end{lstlisting}
 Here \texttt{g} contains the number of copies of allele 1 at each site, or
 \verb|tsls.MISSING_DATA|, and every site must have exactly two alleles. The
 result combines imputation and phasing. The dosage is the expected number of

@@ -116,6 +116,9 @@ Validate the panel contents and metadata separately in this case.
 `uv run --locked python src/prepare.py --array-qc` checks donor pairing
 and target exclusion on each rice arm and rewrites plot_data/array_qc.csv
 from the HDRA matrix and WGS calls.
+`uv run --locked python src/marker_check.py DATA WORK plot_data/marker_frequency.csv`
+compares HDRA and WGS allele frequencies at the array markers. DATA is the
+rice data folder and WORK holds intermediate files. It needs bcftools.
 
 The primary batches used Ubuntu on an AWS m7a.xlarge with an AMD EPYC
 9R14, Python 3.12.3, the default extension build with GCC 13.3.0 and

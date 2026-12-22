@@ -120,6 +120,22 @@ from the HDRA matrix and WGS calls.
 compares HDRA and WGS allele frequencies at the array markers. DATA is the
 rice data folder and WORK holds intermediate files. It needs bcftools.
 
+### Pilot results in Usage guidance
+
+Usage guidance quotes some results that are not described elsewhere in the
+manuscript. These are their sources. The rice pilots are in the
+rice-arg-prototype repository at commit 7892536 and used earlier tsls versions.
+
+| Result | Source |
+| --- | --- |
+| RMSE 0.080 and 0.056 from best paths and posterior dosages | rice-arg-prototype `REPORT.md`. Scores 9,827 hidden sites of the first 10,000 on 2L, measured array input. The best paths use the WGS-only reference and give hard genotypes. The targets took part in ARG inference and only their sample nodes were removed. |
+| 1,575 to 1,818 errors among tied paths | rice-arg-prototype `results/paths/TIES.md`. 9,784 masked alleles in each of 100 haplotypes from excluded accessions. All rules gave 5,713 switches and 223 mismatches. The default rule gave 1,818, random ties 1,692 and a medoid rule, absent from the evaluated tsls, 1,575. |
+| RMSE 0.073, 0.079 and 0.070 on 2L | rice-arg-prototype `results/pilot-100k/` (`tsls.csv`, `beagle-summary.json`). Phased input, 96,156 hidden sites. The best of 11 tsls settings, Beagle defaults and tuned Beagle, all scored on the same 50 targets used for tuning. |
+| Ratio of 190 between all and active nodes | [paths.csv](plot_data/models/paths.csv), column `ratio_median` |
+| 1.3% of markers and 31% of discordance | [marker_frequency.csv](plot_data/marker_frequency.csv), from `src/marker_check.py` |
+| 2R 40% slower than 2L | `solve_s` in the 100,000-site imputation rows of [timings.csv](plot_data/pinned/timings.csv). Marker counts are in `DIAGNOSTICS.md` at commit e4b057f. |
+| Difference of 0.31 between windows and a full run | tsls `examples/imputation/README.md` at c3bcc60, "Windows need wide margins". Two 1000 Genomes individuals on chromosome 20p, 18,000 sites. |
+
 The primary batches used Ubuntu on an AWS m7a.xlarge with an AMD EPYC
 9R14, Python 3.12.3, the default extension build with GCC 13.3.0 and
 OpenJDK 21.0.13.1. The source versions and Python packages are locked.

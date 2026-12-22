@@ -183,6 +183,9 @@ rice genealogies. Close with copying-rule, rank and matching-cost
 sensitivities. Preserve the detailed figures and tables in the supplement
 and the preceding manuscript and plot sources in Git.
 
+Use the author-supplied Usage guidance narrative, within two pages. Keep the
+sources of its pilot results in the README table.
+
 Use the author-supplied Results narrative. Keep the detailed measured-array
 comparison and its close-donor rescore in Supplementary Data.
 In each Results subsection, name the operations used and cite the

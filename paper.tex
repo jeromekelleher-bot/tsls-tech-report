@@ -94,82 +94,24 @@ practical application of these methods to estimated ARGs representing nearly
 19,000 diploid rice accessions. Together, these results establish tsls as a
 general-purpose toolkit for statistical inference using ARGs.
 
-
-\section{Package design and interface}
-
-\begin{notes}
-\item Begin where a caller hands an existing reference to the engine.
-\texttt{tsinfer} uses a copying path to build an ARG. Here the caller can
-consume the path or a posterior directly. Pass a \texttt{tskit.TreeSequence} to \verb|tsls.Index|.
-The read-only index holds a copy in the C engine's representation, including
-integer-coded alleles. Codes follow tskit's allele numbering at each site
-unless the caller supplies an allele table for aligning external observations
-(\href{https://github.com/tskit-dev/tsls/blob/c3bcc601dea2d000507b11c117b9190e15c65b78/tsls/matching.py}{Python interface at the evaluated revision}).
-\item Build the index once per reference. Pass it to different solvers and reuse
-each solver for successive targets. Supply one entry per reference site. A haplotype holds allele indices
-as signed 8-bit integers. An unphased diploid holds biallelic counts.
-Use \verb|tsls.MISSING_DATA| for unknown entries. Select the copying model on
-the solver and pass recombination and per-alternative mismatch probabilities
-(scalars or site arrays) to its run.
-\item Show two examples on a biallelic rice reference. Assume a site-aligned
-allele table, a haplotype \texttt{h}, unphased counts \texttt{g}, and the rice
-prediction probabilities \texttt{r} and \texttt{mu}. First use one index for
-a best path and allele probabilities under the same model.
-\begin{verbatim}
-index = tsls.Index(ts, alleles=alleles)
-matcher = tsls.Viterbi(index, model="tree_nodes")
-path = matcher.run(h, r, mu)
-posterior = tsls.AlleleProbabilities(index, model="tree_nodes")
-prob, scale = posterior.run(h, r, mu)
-\end{verbatim}
-Read \verb|path.left|, \verb|path.right| and \verb|path.parent| as copying
-intervals returned right to left. Read \verb|prob[j, a]| as the posterior probability for allele
-\texttt{a} at site \texttt{j}. For node weights, \texttt{Forward} and
-\texttt{Backward} return compressed matrices. The backward run takes the
-forward normalisation factors. \texttt{LogLikelihood} returns a scalar and
-\texttt{PathSampler} returns a sampled path and the log likelihood given a seed.
-\item Then change the observation from a haplotype to allele counts.
-\begin{verbatim}
-solver = tsls.Diploid(index, model="tree_nodes")
-result = solver.run(g, r, mu, rank=4)
-\end{verbatim}
-Read \verb|result.haplotypes| for phased observed calls, \verb|result.same_phase|
-for adjacent observed heterozygotes and \verb|result.dosage| for expected
-allele counts. Missing entries stay missing in the phased haplotypes.
-\end{notes}
-
-\section{Usage guidance}
-
-\begin{notes}
-\item \emph{Match a haplotype.} Align its alleles to the reference sites and
-run Viterbi. Inspect the copied intervals and compare the matched haplotype
-with called observations to locate mismatches.
-\item \emph{Impute with phase supplied.} Keep the typed alleles on each
-homologue, masking other sites. Run the allele posterior on each homologue
-and add the two allele-1 probabilities for hidden-site dosage.
-\item \emph{Phase dense genotypes.} Supply biallelic counts from one
-individual to the diploid solver. Read the two phased rows at called sites.
-Use the link probabilities to assess how strongly successive heterozygotes
-support their relative orientation.
-\item \emph{Infer jointly from an unphased array.} Put the counts on the
-reference grid and mark untyped or uncalled entries missing. The same
-diploid run gives phase at observed markers and genotype probabilities or
-dosages elsewhere.
-\item \emph{Worked example for the prose pass.} Follow one paired rice
-accession along 2L. Load the donor-only arm ARG, align each high-density rice array
-(HDRA) marker by
-position and both alleles, and keep separate masks for assayed and called
-sites. Set the rice prediction model and distance-based rates
-(Section~\ref{sec:eval}). Use the diploid example above on the measured counts.
-Read an observed heterozygote from the phased rows and an unassayed site from
-the dosage vector. Use the same accession's whole-genome sequence (WGS) at the same markers for the
-WGS-derived comparison. Carry assay concordance, donor frequency and phase
-provenance into the interpretation. Across the 50 paired accessions on the
-whole of 2L, replacing WGS-derived counts by HDRA calls raised \tsls{}
-hidden-dosage RMSE by 0.0282 (Section~\ref{sec:crop}).
-\end{notes}
+The remainder of this report is organised as follows.
+\begin{enumerate}
+\item[\S\ref{sec:results}] \textbf{Results} evaluates the speed and memory use
+of haplotype matching, and the accuracy and cost of imputation and phasing, on
+viral, simulated human and rice ARGs.
+\item[\S\ref{sec:package}] \textbf{Package design and interface} describes the
+reusable reference index, the solvers that run on it, and their inputs and
+outputs.
+\item[\S\ref{sec:usage}] \textbf{Usage guidance} shows how to match, impute and
+phase haplotypes and genotypes, with a worked rice example.
+\item[\S\ref{sec:model}] \textbf{Model and algorithms} defines the copying
+models and the Viterbi, forward--backward and diploid algorithms.
+\item[\S\ref{sec:eval}] \textbf{Evaluation methods} describes the data,
+experimental comparisons and scoring behind the results.
+\end{enumerate}
 
 \section{Results}
+\label{sec:results}
 
 \subsection{Efficient matching against large ARGs}
 \label{sec:matching-results}
@@ -473,7 +415,84 @@ cost (Figure~\ref{fig:rice-parameters}). Both marker density and the choice
 of model therefore need to be considered when applying these methods to
 the rice data.
 
+\section{Package design and interface}
+\label{sec:package}
+
+\begin{notes}
+\item Begin where a caller hands an existing reference to the engine.
+\texttt{tsinfer} uses a copying path to build an ARG. Here the caller can
+consume the path or a posterior directly. Pass a \texttt{tskit.TreeSequence} to \verb|tsls.Index|.
+The read-only index holds a copy in the C engine's representation, including
+integer-coded alleles. Codes follow tskit's allele numbering at each site
+unless the caller supplies an allele table for aligning external observations
+(\href{https://github.com/tskit-dev/tsls/blob/c3bcc601dea2d000507b11c117b9190e15c65b78/tsls/matching.py}{Python interface at the evaluated revision}).
+\item Build the index once per reference. Pass it to different solvers and reuse
+each solver for successive targets. Supply one entry per reference site. A haplotype holds allele indices
+as signed 8-bit integers. An unphased diploid holds biallelic counts.
+Use \verb|tsls.MISSING_DATA| for unknown entries. Select the copying model on
+the solver and pass recombination and per-alternative mismatch probabilities
+(scalars or site arrays) to its run.
+\item Show two examples on a biallelic rice reference. Assume a site-aligned
+allele table, a haplotype \texttt{h}, unphased counts \texttt{g}, and the rice
+prediction probabilities \texttt{r} and \texttt{mu}. First use one index for
+a best path and allele probabilities under the same model.
+\begin{verbatim}
+index = tsls.Index(ts, alleles=alleles)
+matcher = tsls.Viterbi(index, model="tree_nodes")
+path = matcher.run(h, r, mu)
+posterior = tsls.AlleleProbabilities(index, model="tree_nodes")
+prob, scale = posterior.run(h, r, mu)
+\end{verbatim}
+Read \verb|path.left|, \verb|path.right| and \verb|path.parent| as copying
+intervals returned right to left. Read \verb|prob[j, a]| as the posterior probability for allele
+\texttt{a} at site \texttt{j}. For node weights, \texttt{Forward} and
+\texttt{Backward} return compressed matrices. The backward run takes the
+forward normalisation factors. \texttt{LogLikelihood} returns a scalar and
+\texttt{PathSampler} returns a sampled path and the log likelihood given a seed.
+\item Then change the observation from a haplotype to allele counts.
+\begin{verbatim}
+solver = tsls.Diploid(index, model="tree_nodes")
+result = solver.run(g, r, mu, rank=4)
+\end{verbatim}
+Read \verb|result.haplotypes| for phased observed calls, \verb|result.same_phase|
+for adjacent observed heterozygotes and \verb|result.dosage| for expected
+allele counts. Missing entries stay missing in the phased haplotypes.
+\end{notes}
+
+\section{Usage guidance}
+\label{sec:usage}
+
+\begin{notes}
+\item \emph{Match a haplotype.} Align its alleles to the reference sites and
+run Viterbi. Inspect the copied intervals and compare the matched haplotype
+with called observations to locate mismatches.
+\item \emph{Impute with phase supplied.} Keep the typed alleles on each
+homologue, masking other sites. Run the allele posterior on each homologue
+and add the two allele-1 probabilities for hidden-site dosage.
+\item \emph{Phase dense genotypes.} Supply biallelic counts from one
+individual to the diploid solver. Read the two phased rows at called sites.
+Use the link probabilities to assess how strongly successive heterozygotes
+support their relative orientation.
+\item \emph{Infer jointly from an unphased array.} Put the counts on the
+reference grid and mark untyped or uncalled entries missing. The same
+diploid run gives phase at observed markers and genotype probabilities or
+dosages elsewhere.
+\item \emph{Worked example for the prose pass.} Follow one paired rice
+accession along 2L. Load the donor-only arm ARG, align each high-density rice array
+(HDRA) marker by
+position and both alleles, and keep separate masks for assayed and called
+sites. Set the rice prediction model and distance-based rates
+(Section~\ref{sec:eval}). Use the diploid example above on the measured counts.
+Read an observed heterozygote from the phased rows and an unassayed site from
+the dosage vector. Use the same accession's WGS at the same markers for the
+WGS-derived comparison. Carry assay concordance, donor frequency and phase
+provenance into the interpretation. Across the 50 paired accessions on the
+whole of 2L, replacing WGS-derived counts by HDRA calls raised \tsls{}
+hidden-dosage RMSE by 0.0282 (Section~\ref{sec:crop}).
+\end{notes}
+
 \section{Model and algorithms}
+\label{sec:model}
 
 \subsection{Li and Stephens inference on tree sequences}
 \label{sec:copying-model}
@@ -680,33 +699,6 @@ below one half minimises the expected number of switch errors
 (Proposition~\ref{prop:decode}). After merging, the bound in
 Proposition~\ref{prop:loss} concerns error averaged over genotype sequences
 at a fixed site. All guarantees here concern the model in exact arithmetic.
-
-\section{Discussion and practical implications}
-
-\begin{notes}
-\item \emph{Algorithmic conclusions.} Relate the inference objective to the output. A best mosaic identifies
-copying intervals, allele marginals determine dosage, and link probabilities
-guide phasing. Which dependencies survive a tree boundary
-or a rank merge determines what a decoder can recover.
-\item \emph{Computational conclusions.} The fixed-site human experiment
-demonstrates the scale of matching. The viral comparison separates the
-benefit of pruning from the difference between engines. Posterior and
-diploid runs have distinct costs. Their accuracy depends on the reference
-representation as well as the statistical model.
-\item \emph{Planning a rice run.} Use the arm, observation type and HMM
-settings when estimating matching resources. Dense WGS timing understates
-the cost seen with sparse calls. Report the map and mismatch probability.
-In the 2L replay the recombination setting mattered more. For phased
-imputation from WGS-derived arrays the two copying models gave similar dosage RMSE
-in the 100,000-site windows at the tested rate.
-\item \emph{Reading a rice prediction.} Check call completeness and
-concordance where both assays observe a marker. Use donor-frequency classes
-and carrier counts beside pooled dosage error. Treat phase as agreement
-with statistically phased WGS, and the fully called WGS genotypes as a
-potentially imputed evaluation set. Condition conclusions on these arms,
-windows, informative links and paired accessions, including the close-donor
-sensitivity (Table~\ref{tab:rice}).
-\end{notes}
 
 \section{Evaluation methods}
 \label{sec:eval}

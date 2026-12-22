@@ -69,10 +69,12 @@ phasing accuracy competitive with Beagle. Applying tsls to estimated
 ARGs representing nearly 19,000 diploid rice accessions, we demonstrate
 a 20-fold speedup in dense haplotype matching and evaluate imputation
 and phasing across whole chromosome arms using both sequence and
-genotyping array data. Together, these developments substantially
-reduce the computational cost of ARG construction and provide a
-practical, general-purpose toolkit for statistical inference directly
-on ARGs.
+genotyping array data. These developments substantially reduce the
+computational cost of haplotype matching for ARG construction. Although
+Beagle was considerably faster for imputation and phasing in our
+experiments, tsls makes these operations available directly on
+genealogies, providing a general-purpose toolkit for developing
+ARG-based statistical methods.
 \end{abstract}
 
 \section{Introduction}
@@ -98,14 +100,23 @@ a wider range of applications. Alongside efficient algorithms for finding
 optimal copying paths, tsls provides forward–backward inference and an
 approximate diploid extension supporting joint phasing and imputation.
 
+The aim is not simply to reproduce existing methods for imputation and phasing,
+but to make the underlying inference operations available for applications in
+which the genealogies, ancestral sequences and copying paths are themselves of
+interest. A researcher working with an existing ARG can thus perform statistical
+inference within the same representation used for other analyses of genetic
+variation and ancestry.
+
 We demonstrate order-of-magnitude improvements over the matching engine in
 tsinfer 0.5, with substantial implications for the performance of both tsinfer
 and sc2ts, and show that matching against ARGs containing a million reference
 haplotypes is computationally feasible. Using simulated human data, we obtain
 imputation and phasing accuracy competitive with Beagle, and demonstrate the
 practical application of these methods to estimated ARGs representing nearly
-19,000 diploid rice accessions. Together, these results establish tsls as a
-general-purpose toolkit for statistical inference using ARGs.
+19,000 diploid rice accessions. These examples illustrate two distinct benefits
+of the package design: reducing the computational cost of a fundamental
+operation in ARG construction, and making the underlying statistical machinery
+available for analyses of existing ARGs.
 
 The remainder of this report is organised as follows.
 \begin{itemize}
@@ -122,6 +133,9 @@ paths and phase, parameter choice, reference data and computational cost.
 models and the Viterbi, forward--backward and diploid algorithms.
 \item \textbf{Evaluation methods} (Section~\ref{sec:eval}) describes the data,
 experimental comparisons and scoring behind the results.
+\item \textbf{Conclusions} (Section~\ref{sec:conclusions}) summarises the
+capabilities and limitations of the package and discusses its potential for
+developing new ARG-based statistical methods.
 \end{itemize}
 
 \section{Results}
@@ -521,6 +535,11 @@ heterozygotes have the same orientation, with allele 1 on the same homologue.
 The dosages at unobserved sites and the phase probabilities are generally
 approximate (Section~\ref{sec:diploid-model}).
 
+The haplotype interface accommodates sites with more than two alleles, whereas
+the diploid interface described here is restricted to biallelic sites. Both
+interfaces take discrete observations aligned to the sites of the reference,
+rather than genotype likelihoods.
+
 We can reuse each solver for successive targets or investigate the effect of
 changing the parameters for a particular target. The package provides functions
 for deriving recombination probabilities from genetic maps and converting
@@ -536,6 +555,9 @@ haplotype, or obtain the forward and backward values for individual nodes
 unchanged and reports results in terms of its sites, alleles and nodes. What we
 do with them is a separate decision, whether that is adding a new sample to an
 ARG, imputing genotypes or something else entirely.
+
+Full API documentation and further examples are available in the
+\href{https://tskit.dev/tsls/docs/stable/}{online documentation}.
 
 \section{Usage guidance}
 \label{sec:usage}
@@ -667,6 +689,14 @@ Beagle may be preferable, both in computational cost and accuracy. The value of
 \tsls{} is that we can perform these operations within the genealogical
 representation, opening up applications in which the inferred ancestors, copying
 paths and genealogies are themselves of interest.
+
+For a new application, we would therefore begin by checking the alignment and
+quality of the observations and selecting the solver according to the question of
+interest. We would use a small number of representative targets to investigate
+parameter choices, estimate computational costs and assess prediction accuracy
+across allele frequency classes. Where the aim is to evaluate inference on
+estimated genealogies, we would exclude the evaluation targets before
+constructing the reference ARG.
 
 \section{Model and algorithms}
 \label{sec:model}
@@ -1052,6 +1082,34 @@ and output for prediction and charged the full export to each Beagle task.
 We excluded reference construction and scoring. For individual
 rice and viral matches we excluded index construction and measured
 traceback memory. Ranges in those figures describe variation across queries.
+
+\section{Conclusions}
+\label{sec:conclusions}
+
+Separating Li and Stephens inference from the machinery used to construct an ARG
+allows us both to improve the efficiency of ARG inference and to use genealogies
+for a wider range of statistical analyses. The largest computational gains
+demonstrated here are in haplotype matching, with substantial reductions in time
+and traceback memory on large estimated genealogies. The same reference
+representation and copying models also provide a basis for computing posterior
+allele probabilities, sampling copying paths and performing joint phasing and
+imputation.
+
+Our comparisons with Beagle illustrate both the potential and the limitations of
+performing statistical inference directly on genealogies. On a known genealogy we
+obtained imputation and local phasing accuracy competitive with established
+methods, while the experiments with estimated rice genealogies highlighted the
+importance of the quality of both the reference data and the observations.
+Improving robustness to imperfect observations and reducing the computational
+cost of diploid inference would be particularly valuable for applications to
+large crop genomic datasets.
+
+The longer-term value of exposing this machinery lies in the opportunities it
+provides for developing methods that use genealogical information more directly.
+By providing access to the underlying inference operations independently of ARG
+construction, \tsls{} allows researchers to investigate new statistical models
+and applications without having to develop their own tree-sequence-based HMM
+algorithms.
 
 \newpage
 \appendix

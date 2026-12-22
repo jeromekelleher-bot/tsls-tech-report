@@ -148,8 +148,8 @@ as the structure of paper.tex. The outline pass uses author notes. Preserve the
 original manuscript, evidence, captions, references and formal results.
 
 Order the sections as Introduction, Results, Package design and interface,
-Usage guidance, Model and algorithms, then Evaluation methods. There is no
-Discussion section. Keep the section list at the end of the Introduction in
+Usage guidance, Model and algorithms, Evaluation methods, then Conclusions.
+There is no Discussion section. Keep the section list at the end of the Introduction in
 step with this order. The approved prose
 pass covers Model and algorithms and Appendix A. Cite the numbered
 model statements from the algorithm that uses them. Keep their hypotheses,

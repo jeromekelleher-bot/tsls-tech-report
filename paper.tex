@@ -102,8 +102,8 @@ viral, simulated human and rice ARGs.
 \item \textbf{Package design and interface} (Section~\ref{sec:package}) describes the
 reusable reference index, the solvers that run on it, and their inputs and
 outputs.
-\item \textbf{Usage guidance} (Section~\ref{sec:usage}) shows how to match, impute and
-phase haplotypes and genotypes, with a worked rice example.
+\item \textbf{Usage guidance} (Section~\ref{sec:usage}) gives practical advice on choosing
+outputs, calibrating parameters, checking data and estimating cost.
 \item \textbf{Model and algorithms} (Section~\ref{sec:model}) defines the copying
 models and the Viterbi, forward--backward and diploid algorithms.
 \item \textbf{Evaluation methods} (Section~\ref{sec:eval}) describes the data,
@@ -462,34 +462,120 @@ allele counts. Missing entries stay missing in the phased haplotypes.
 \section{Usage guidance}
 \label{sec:usage}
 
-\begin{notes}
-\item \emph{Match a haplotype.} Align its alleles to the reference sites and
-run Viterbi. Inspect the copied intervals and compare the matched haplotype
-with called observations to locate mismatches.
-\item \emph{Impute with phase supplied.} Keep the typed alleles on each
-homologue, masking other sites. Run the allele posterior on each homologue
-and add the two allele-1 probabilities for hidden-site dosage.
-\item \emph{Phase dense genotypes.} Supply biallelic counts from one
-individual to the diploid solver. Read the two phased rows at called sites.
-Use the link probabilities to assess how strongly successive heterozygotes
-support their relative orientation.
-\item \emph{Infer jointly from an unphased array.} Put the counts on the
-reference grid and mark untyped or uncalled entries missing. The same
-diploid run gives phase at observed markers and genotype probabilities or
-dosages elsewhere.
-\item \emph{Worked example for the prose pass.} Follow one paired rice
-accession along 2L. Load the donor-only arm ARG, align each high-density rice array
-(HDRA) marker by
-position and both alleles, and keep separate masks for assayed and called
-sites. Set the rice prediction model and distance-based rates
-(Section~\ref{sec:eval}). Use the diploid example above on the measured counts.
-Read an observed heterozygote from the phased rows and an unassayed site from
-the dosage vector. Use the same accession's WGS at the same markers for the
-WGS-derived comparison. Carry assay concordance, donor frequency and phase
-provenance into the interpretation. Across the 50 paired accessions on the
-whole of 2L, replacing WGS-derived counts by HDRA calls raised \tsls{}
-hidden-dosage RMSE by 0.0282 (Section~\ref{sec:crop}).
-\end{notes}
+Here we collect what we wish we had known before starting the analyses in this
+report. The numbers come from particular reference panels. They are reasons to
+make a check, not recommended settings.
+
+\subsection{Choose the output to match the question}
+\label{sec:usage-output}
+
+Use Viterbi matching when the copying path is itself the result, as when
+building an ARG. To predict alleles, average over paths. In an early pilot on
+10,000 rice sites, genotypes read from the best paths had an RMSE of 0.080,
+against 0.056 for posterior dosages from the same array calls.
+
+A path also says less about ancestry than it appears to, because many donors
+can explain the same observations. When we masked a tenth of the alleles in 100
+rice haplotypes, changing only the rule for choosing among equally good Viterbi
+paths moved the number of errors at the masked positions between 1,575 and
+1,818. We therefore do not interpret the identity of a donor, or the position of
+a switch, without further evidence. Repeating a match with different values of
+\verb|seed| shows how much the tied paths vary, and \verb|left_min| and
+\verb|left_max| give the range over which each breakpoint can move.
+
+The same caution applies to phase. The diploid solver always returns two complete
+haplotypes, but \verb|same_phase| gives the probability behind each link between
+neighbouring heterozygotes. Where it is close to one half the data do not determine
+the orientation, and we would end the phased block. In the human simulations no
+copying state survived the trimmed centromere, so the link across it carried no
+information and could reverse a whole arm (Section~\ref{sec:human-results}).
+Increasing the rank cannot repair this. Look for trees without edges before
+starting, and analyse chromosome arms separately.
+
+\subsection{Calibrate the copying parameters}
+\label{sec:usage-rates}
+
+Switch probabilities derived from a genetic map and an effective population size
+are only a starting point. In the human simulations, imputation from 1,000 or 10,000
+donors was still improving at ten times our nominal rate, the largest we
+tried (Figure~\ref{fig:models}). At 1,000 donors this increase also reduced the
+difference in RMSE between the two copying rules from 0.0042 to 0.0009, so
+copying rules should be compared only after tuning each one.
+
+The same $r_j$ also means different things in different models. The default,
+\verb|all_nodes|, shares each redraw among every node in the tree sequence,
+including those absent from the local tree. The 1,000-donor human reference has
+190 times as many nodes as its typical local tree, making a switch to any
+particular donor about 190 times less likely than under the other two models.
+Convert between them with \verb|switch_odds| and \verb|recombination_probability|
+(Section~\ref{sec:copying-model}).
+
+Calibration does not require the genotypes at untyped sites. Hide some typed
+alleles in a few targets, predict them over a grid of switch and mismatch
+probabilities, and extend the grid if the best value lies at its edge. Use the kind
+of observations that will be analysed, since measured arrays contain errors that
+WGS-derived ones do not. Tune any method used for comparison
+with equal care. On the first 100,000 sites of rice 2L, Beagle's default settings
+gave a higher RMSE than \tsls{} at the best of eleven settings (0.079 against 0.073),
+but tuning Beagle reduced it to 0.070 and reversed the ranking.
+
+\subsection{Check the reference and observations together}
+\label{sec:usage-data}
+
+When measuring accuracy, exclude the targets before inferring the ARG. If their sample
+nodes are removed afterwards, ancestors inferred with their help remain available
+to copy, which favours \tsls{} over methods that see only the remaining haplotypes.
+
+Align external genotypes by nucleotide, passing an explicit allele table to
+\verb|tsls.Index|, because allele~1 in a tree sequence need not be the alternate
+allele of a VCF file. Even matching position and both alleles is not sufficient.
+At 1.3\% of the 81,242 rice markers, allele frequencies in the full array cohort and
+the sequenced panel differed by more than 0.5. These markers accounted
+for 31\% of the disagreements between array and sequence in our 50 paired
+accessions, and at many of them the two alleles appear to be exchanged. We made this
+check only after the analyses in Section~\ref{sec:crop}, which retain these
+markers, and have not measured its effect on imputation. We would now make it first
+and set doubtful calls to missing.
+
+\subsection{Estimate cost on the real problem}
+\label{sec:usage-cost}
+
+The number of observed markers is a poor guide to running time. Over the first
+100,000 sites of each rice arm, 2R had the fewest typed markers (1,080, against
+1,840 on 2L), yet imputation took 35 seconds per haplotype rather than 25. Every
+site is still visited, and the work depends on the shape of the trees around each
+mutation. Time a few targets on part of the actual reference, including
+the most heterozygous individual for diploid inference. Begin at rank two or four and
+check a higher rank on those targets before using it throughout
+(Figure~\ref{fig:phasing-rank}).
+
+Dividing a chromosome into windows to save memory is risky, because copying paths
+carry information over long distances. In a separate human chromosome~20 analysis,
+windows of 6,000 sites with a further 4,000 on each side still changed some allele
+probabilities by as much as 0.31. Pruning is a safer economy when matching closely
+related sequences. If the cost of the returned path, counting every switch, is within
+the budget, the path is optimal. Otherwise, repeat the match with a larger budget
+(Section~\ref{sec:viterbi-model}).
+
+\subsection{Putting this into practice}
+\label{sec:usage-example}
+
+To impute a rice accession from its array genotypes on 2L, we would now start from
+an ARG of that arm inferred without it, screen the markers by allele
+frequency, and hide some of the remaining calls to choose the parameters. We would run
+\verb|Diploid| on the whole arm, keeping the dosages and link probabilities as well as
+the hard calls. For accessions that also have sequence, repeating the analysis with
+WGS-derived observations separates the effect of the assay from that of the
+model. Accuracy should be reported by allele frequency. On 2L, 99.7\% of genotypes
+imputed from phased markers agreed with sequence, yet the dosage $r^2$ was only 0.21
+for variants below 0.1\% frequency (Table~\ref{tab:maf-rice}).
+
+If imputed genotypes are all that is needed, a conventional method is usually the
+better tool. On our rice data Beagle was more accurate overall, more robust to
+measured arrays, and took seconds rather than minutes per accession. We would choose
+\tsls{} when the genealogy is part of the question: to match sequences to inferred
+ancestors, to use a reference that already exists as an ARG, or to study the copying
+model itself.
 
 \section{Model and algorithms}
 \label{sec:model}

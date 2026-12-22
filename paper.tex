@@ -419,46 +419,108 @@ the rice data.
 \section{Package design and interface}
 \label{sec:package}
 
-\begin{notes}
-\item Begin where a caller hands an existing reference to the engine.
-\texttt{tsinfer} uses a copying path to build an ARG. Here the caller can
-consume the path or a posterior directly. Pass a \texttt{tskit.TreeSequence} to \verb|tsls.Index|.
-The read-only index holds a copy in the C engine's representation, including
-integer-coded alleles. Codes follow tskit's allele numbering at each site
-unless the caller supplies an allele table for aligning external observations
-(\href{https://github.com/tskit-dev/tsls/blob/c3bcc601dea2d000507b11c117b9190e15c65b78/tsls/matching.py}{Python interface at the evaluated revision}).
-\item Build the index once per reference. Pass it to different solvers and reuse
-each solver for successive targets. Supply one entry per reference site. A haplotype holds allele indices
-as signed 8-bit integers. An unphased diploid holds biallelic counts.
-Use \verb|tsls.MISSING_DATA| for unknown entries. Select the copying model on
-the solver and pass recombination and per-alternative mismatch probabilities
-(scalars or site arrays) to its run.
-\item Show two examples on a biallelic rice reference. Assume a site-aligned
-allele table, a haplotype \texttt{h}, unphased counts \texttt{g}, and the rice
-prediction probabilities \texttt{r} and \texttt{mu}. First use one index for
-a best path and allele probabilities under the same model.
+In ARG inference, matching a haplotype is one step within a larger program.
+\texttt{tsinfer}, for example, uses each copying path to extend the
+genealogy that it is building. Once we have a genealogy, however, there are
+many other questions we might ask of it. We may want to know which ancestors
+best explain a newly sequenced genome, to predict the alleles that a genotyping
+array did not observe, or to phase a diploid individual. The answers take
+different forms, but the questions share a reference, a set of observations and
+a model of copying. The design of \tsls{} follows from this. We prepare the
+reference once, describe the observations and the copying process in much the
+same way for every analysis, and choose a solver according to the question. Here we
+describe
+\href{https://github.com/tskit-dev/tsls/tree/0.1.0a3}{version 0.1.0a3}.
+
+The reference is an existing tree sequence, which may have been simulated or
+estimated by any method. We need only its genealogy, and the sites and
+mutations that determine the allele carried by each node. Any node in the local
+tree can be copied, whether it represents a sampled haplotype or one of its
+ancestors, and so we can match against ancestral sequences that were never
+observed directly. From the tree sequence we build a \verb|tsls.Index|, a
+read-only copy of this information in the form required by the algorithms, with
+the alleles at each site represented by integers. The index contains nothing
+specific to a target, a copying model or a type of inference. We can therefore
+build it once and share it between analyses, including those running at the same
+time in different threads.
+
+As an example, suppose that \texttt{ts} is one of the rice genealogies from
+Section~\ref{sec:crop}, and that we have observed a haplotype from another
+accession at the markers on a genotyping array. We would like to know which
+reference sequences it is copied from, and to predict its alleles at the
+remaining sites:
 \begin{verbatim}
 index = tsls.Index(ts, alleles=alleles)
-matcher = tsls.Viterbi(index, model="tree_nodes")
-path = matcher.run(h, r, mu)
+
+viterbi = tsls.Viterbi(index, model="tree_nodes")
+path = viterbi.run(h, recombination=r, mismatch=mu)
+copied_nodes = path.parent
+
 posterior = tsls.AlleleProbabilities(index, model="tree_nodes")
-prob, scale = posterior.run(h, r, mu)
+prob, _ = posterior.run(h, recombination=r, mismatch=mu)
+alt_probability = prob[:, 1]
 \end{verbatim}
-Read \verb|path.left|, \verb|path.right| and \verb|path.parent| as copying
-intervals returned right to left. Read \verb|prob[j, a]| as the posterior probability for allele
-\texttt{a} at site \texttt{j}. For node weights, \texttt{Forward} and
-\texttt{Backward} return compressed matrices. The backward run takes the
-forward normalisation factors. \texttt{LogLikelihood} returns a scalar and
-\texttt{PathSampler} returns a sampled path and the log likelihood given a seed.
-\item Then change the observation from a haplotype to allele counts.
+
+The observations are aligned to the sites of the reference. The haplotype
+\texttt{h} is an array of 8-bit integers with an entry for every site in
+\texttt{ts}, giving either the index of the observed allele at that site or
+\verb|tsls.MISSING_DATA| ($-1$). A sequenced genome and a sparse array
+therefore have the same form and differ only in how many entries are missing.
+Here the table \texttt{alleles} lists the reference and alternate nucleotides
+at each site, so that 0 and 1 have the same meaning as in the VCF file
+containing the genotypes. Without this table, alleles are numbered as in tskit,
+where 0 is the ancestral state. The distinction is important because the
+reference nucleotide is not always ancestral.
+
+We specify the copying process in two parts. The \texttt{model} belongs to
+the solver, and determines which nodes we can switch to and what happens
+when the copied node leaves the genealogy (Section~\ref{sec:copying-model}).
+The default is \verb|all_nodes|, and here we choose \verb|tree_nodes| as in
+our rice analyses. The probabilities belong to each run. The value of
+\texttt{r} at a site is the probability of recombination since the previous
+site, and \texttt{mu} is the probability of observing each particular allele
+other than the one copied. Both can be a single value or an array with a value
+for each site. We can apply the same solver to any number of targets, or to the
+same target with different probabilities.
+
+The two solvers take identical inputs but answer different questions. The
+Viterbi solver returns a single most likely path, consisting of segments listed
+from right to left along the chromosome. Each entry of \verb|path.parent| is
+the node copied between the corresponding positions in \verb|path.left| and
+\verb|path.right|. These are nodes of the original tree sequence, so we can
+use tskit to find, for example, the reference samples that inherit from a
+copied ancestor. The second solver instead averages over all paths. The value of
+\verb|prob[j, a]| is the probability that the node copied at site \texttt{j}
+carries allele \texttt{a}, which provides our prediction where the target was
+not observed. Where it was observed, a low probability for the observed allele
+indicates that the copied haplotypes do not support it.
+
+If phase is unknown, we change the observations and the solver but keep the
+index and the model of copying:
 \begin{verbatim}
-solver = tsls.Diploid(index, model="tree_nodes")
-result = solver.run(g, r, mu, rank=4)
+diploid = tsls.Diploid(index, model="tree_nodes")
+result = diploid.run(g, recombination=r, mismatch=mu)
+dosage = result.dosage
 \end{verbatim}
-Read \verb|result.haplotypes| for phased observed calls, \verb|result.same_phase|
-for adjacent observed heterozygotes and \verb|result.dosage| for expected
-allele counts. Missing entries stay missing in the phased haplotypes.
-\end{notes}
+Here \texttt{g} contains the number of copies of allele 1 at each site, or
+\verb|tsls.MISSING_DATA|, and every site must have exactly two alleles. The
+result combines imputation and phasing. The dosage is the expected number of
+copies of allele 1, and is equal to the supplied count wherever there is one.
+The two rows of \verb|result.haplotypes| assign the observed alleles to
+homologues, leaving missing sites missing, and \verb|result.same_phase|
+estimates the probability that allele 1 is on the same homologue at each pair of
+neighbouring observed heterozygotes. The dosages and phase probabilities are
+generally approximate (Section~\ref{sec:diploid-model}).
+
+The remaining operations follow the same pattern. We can sample copying
+paths from their posterior distribution, calculate the likelihood of a
+haplotype, or obtain the forward and backward values for individual nodes
+(Section~\ref{sec:forward-backward}). In each case \tsls{} leaves the
+reference unchanged and reports results in terms of its sites, alleles and
+nodes. What we do with them is a separate decision, whether that is adding a new
+sample to an ARG, imputing genotypes or something else entirely.
+Section~\ref{sec:usage} discusses how to choose the parameters and
+interpret the results.
 
 \section{Usage guidance}
 \label{sec:usage}
@@ -619,7 +681,7 @@ can interrupt copying. For $v\in S_j$, the transition weight is
 The first term continues a copy. The second assigns the same weight to
 each possible destination, including the previous donor when available.
 The three choices in the
-\href{https://github.com/tskit-dev/tsls/blob/c3bcc601dea2d000507b11c117b9190e15c65b78/docs/likelihood_model.md}{model specification}
+\href{https://github.com/tskit-dev/tsls/blob/0.1.0a3/docs/likelihood_model.md}{model specification}
 differ in the denominator $D_j$ for a fresh draw and in their treatment of
 departure. We take $r_0=0$ and $s(v)=1/D_0$ on $S_0$. Initial and
 transition weights to inactive destinations are zero.

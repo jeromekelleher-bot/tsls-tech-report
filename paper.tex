@@ -671,8 +671,10 @@ results in ways that are difficult to anticipate. In an earlier experiment with
 real human data from chromosome~20p, using windows of 6,000 sites with a further
 4,000 sites on either side still changed some inferred allele probabilities by as
 much as 0.31. When matching closely related sequences, pruning offers an
-alternative. Under the conditions described in Section~\ref{sec:viterbi-model}, we
-can establish that a pruned match is optimal if the cost of the resulting path,
+alternative. We choose the largest numbers of mismatches and switches that we
+expect in a good path, and \verb|tsls.path_threshold| converts this budget to the
+\verb|prune_threshold| for a Viterbi run. Under the conditions described in
+Section~\ref{sec:viterbi-model}, we can establish that a pruned match is optimal if the cost of the resulting path,
 counting every switch, is within the pruning budget, and repeat the match with a
 larger budget otherwise.
 
